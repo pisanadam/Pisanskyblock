@@ -23,7 +23,7 @@ auction:
   duration-hours: 48
   min-price: 1
   max-price: 1000000000
-  blocked-materials: [ENCHANTED_BOOK]   # iki pazarda da satilamaz
+  blocked-materials: []   # pazara konamayacak esyalar (or: [ENCHANTED_BOOK])
 
 # Yeni oyuncuya verilecek baslangic anahtarlari
 starter-keys:

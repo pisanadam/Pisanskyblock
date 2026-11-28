@@ -3,136 +3,158 @@ pages:
     items:
       water_worker:
         material: ENCHANTED_BOOK
-        buy: 160
+        buy: -1
         sell: 40
         enchantments:
         - WATER_WORKER:1
+        hidden: true
       damage_arthropods:
         material: ENCHANTED_BOOK
-        buy: 1944.81
+        buy: -1
         sell: 486.21
         enchantments:
         - DAMAGE_ARTHROPODS:5
+        hidden: true
       binding_curse:
         material: ENCHANTED_BOOK
-        buy: 200
+        buy: -1
         sell: 50
         enchantments:
         - BINDING_CURSE:1
+        hidden: true
       breach:
         material: ENCHANTED_BOOK
-        buy: 1852.2
+        buy: -1
         sell: 463.05
         enchantments:
         - BREACH:4
+        hidden: true
       protection_explosions:
         material: ENCHANTED_BOOK
-        buy: 1481.76
+        buy: -1
         sell: 370.44
         enchantments:
         - PROTECTION_EXPLOSIONS:4
+        hidden: true
       channeling:
         material: ENCHANTED_BOOK
-        buy: 200
+        buy: -1
         sell: 50
         enchantments:
         - CHANNELING:1
+        hidden: true
       density:
         material: ENCHANTED_BOOK
-        buy: 3889.62
+        buy: -1
         sell: 972.41
         enchantments:
         - DENSITY:5
+        hidden: true
       depth_strider:
         material: ENCHANTED_BOOK
-        buy: 705.6
+        buy: -1
         sell: 176.4
         enchantments:
         - DEPTH_STRIDER:3
+        hidden: true
       dig_speed:
         material: ENCHANTED_BOOK
-        buy: 972.41
+        buy: -1
         sell: 243.11
         enchantments:
         - DIG_SPEED:5
+        hidden: true
       protection_fall:
         material: ENCHANTED_BOOK
-        buy: 926.1
+        buy: -1
         sell: 231.53
         enchantments:
         - PROTECTION_FALL:4
+        hidden: true
       fire_aspect:
         material: ENCHANTED_BOOK
-        buy: 336
+        buy: -1
         sell: 84
         enchantments:
         - FIRE_ASPECT:2
+        hidden: true
       protection_fire:
         material: ENCHANTED_BOOK
-        buy: 926.1
+        buy: -1
         sell: 231.53
         enchantments:
         - PROTECTION_FIRE:4
+        hidden: true
       arrow_fire:
         material: ENCHANTED_BOOK
-        buy: 160
+        buy: -1
         sell: 40
         enchantments:
         - ARROW_FIRE:1
+        hidden: true
       loot_bonus_blocks:
         material: ENCHANTED_BOOK
-        buy: 705.6
+        buy: -1
         sell: 176.4
         enchantments:
         - LOOT_BONUS_BLOCKS:3
+        hidden: true
       frost_walker:
         material: ENCHANTED_BOOK
-        buy: 336
+        buy: -1
         sell: 84
         enchantments:
         - FROST_WALKER:2
+        hidden: true
       impaling:
         material: ENCHANTED_BOOK
-        buy: 3111.7
+        buy: -1
         sell: 777.93
         enchantments:
         - IMPALING:5
+        hidden: true
       arrow_infinite:
         material: ENCHANTED_BOOK
-        buy: 200
+        buy: -1
         sell: 50
         enchantments:
         - ARROW_INFINITE:1
+        hidden: true
       knockback:
         material: ENCHANTED_BOOK
-        buy: 210
+        buy: -1
         sell: 52.5
         enchantments:
         - KNOCKBACK:2
+        hidden: true
       loot_bonus_mobs:
         material: ENCHANTED_BOOK
-        buy: 705.6
+        buy: -1
         sell: 176.4
         enchantments:
         - LOOT_BONUS_MOBS:3
+        hidden: true
       loyalty:
         material: ENCHANTED_BOOK
-        buy: 441
+        buy: -1
         sell: 110.25
         enchantments:
         - LOYALTY:3
+        hidden: true
       luck:
         material: ENCHANTED_BOOK
-        buy: 705.6
+        buy: -1
         sell: 176.4
         enchantments:
         - LUCK:3
+        hidden: true
       lure:
         material: ENCHANTED_BOOK
-        buy: 705.6
+        buy: -1
         sell: 176.4
         enchantments:
         - LURE:3
+        hidden: true
       mending:
         material: ENCHANTED_BOOK
         buy: -1
@@ -142,126 +164,146 @@ pages:
         hidden: true
       multishot:
         material: ENCHANTED_BOOK
-        buy: 160
+        buy: -1
         sell: 40
         enchantments:
         - MULTISHOT:1
+        hidden: true
       piercing:
         material: ENCHANTED_BOOK
-        buy: 463.05
+        buy: -1
         sell: 115.77
         enchantments:
         - PIERCING:4
+        hidden: true
       arrow_damage:
         material: ENCHANTED_BOOK
-        buy: 972.41
+        buy: -1
         sell: 243.11
         enchantments:
         - ARROW_DAMAGE:5
+        hidden: true
       protection_projectile:
         material: ENCHANTED_BOOK
-        buy: 926.1
+        buy: -1
         sell: 231.53
         enchantments:
         - PROTECTION_PROJECTILE:4
+        hidden: true
       protection_environmental:
         material: ENCHANTED_BOOK
-        buy: 463.05
+        buy: -1
         sell: 115.77
         enchantments:
         - PROTECTION_ENVIRONMENTAL:4
+        hidden: true
   page2:
     items:
       arrow_knockback:
         material: ENCHANTED_BOOK
-        buy: 336
+        buy: -1
         sell: 84
         enchantments:
         - ARROW_KNOCKBACK:2
+        hidden: true
       quick_charge:
         material: ENCHANTED_BOOK
-        buy: 441
+        buy: -1
         sell: 110.25
         enchantments:
         - QUICK_CHARGE:3
+        hidden: true
       oxygen:
         material: ENCHANTED_BOOK
-        buy: 705.6
+        buy: -1
         sell: 176.4
         enchantments:
         - OXYGEN:3
+        hidden: true
       riptide:
         material: ENCHANTED_BOOK
-        buy: 705.6
+        buy: -1
         sell: 176.4
         enchantments:
         - RIPTIDE:3
+        hidden: true
       damage_all:
         material: ENCHANTED_BOOK
-        buy: 972.41
+        buy: -1
         sell: 243.11
         enchantments:
         - DAMAGE_ALL:5
+        hidden: true
       silk_touch:
         material: ENCHANTED_BOOK
-        buy: 200
+        buy: -1
         sell: 50
         enchantments:
         - SILK_TOUCH:1
+        hidden: true
       damage_undead:
         material: ENCHANTED_BOOK
-        buy: 1944.81
+        buy: -1
         sell: 486.21
         enchantments:
         - DAMAGE_UNDEAD:5
+        hidden: true
       soul_speed:
         material: ENCHANTED_BOOK
-        buy: 1102.5
+        buy: -1
         sell: 275.63
         enchantments:
         - SOUL_SPEED:3
+        hidden: true
       sweeping_edge:
         material: ENCHANTED_BOOK
-        buy: 705.6
+        buy: -1
         sell: 176.4
         enchantments:
         - SWEEPING_EDGE:3
+        hidden: true
       swift_sneak:
         material: ENCHANTED_BOOK
-        buy: 275.63
+        buy: -1
         sell: 68.91
         enchantments:
         - SWIFT_SNEAK:3
+        hidden: true
       thorns:
         material: ENCHANTED_BOOK
-        buy: 882
+        buy: -1
         sell: 220.5
         enchantments:
         - THORNS:3
+        hidden: true
       durability:
         material: ENCHANTED_BOOK
-        buy: 441
+        buy: -1
         sell: 110.25
         enchantments:
         - DURABILITY:3
+        hidden: true
       vanishing_curse:
         material: ENCHANTED_BOOK
-        buy: 200
+        buy: -1
         sell: 50
         enchantments:
         - VANISHING_CURSE:1
+        hidden: true
       wind_burst:
         material: ENCHANTED_BOOK
-        buy: 24255
+        buy: -1
         sell: 6063.75
         enchantments:
         - WIND_BURST:3
+        hidden: true
       lunge:
         material: ENCHANTED_BOOK
-        buy: 18020
+        buy: -1
         sell: 4450
         enchantments:
         - LUNGE:3
+        hidden: true
   page3:
     items:
       damage_arthropods_lvl1:

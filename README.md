@@ -28,11 +28,11 @@ Ada koruma alanı: 500x500 (protection-range 250).
 | Komut | İş |
 |---|---|
 | `/is` | Ada menüsü (ilk girişte ada otomatik açılır) |
-| `/shop` (`/magaza`) | Sistem market |
+| `/shop` (`/magaza`) | Sistem market (büyü kitabı satmaz; kitaplar sadece kasalardan/büyü masasından, `/sat` ile markete satılabilir) |
 | `/sat` (`/sell`) | Satış penceresi (büyülü eşya/kitaplar dahil). `/sat el`: elindekini sat, `/sat fiyat`: değerine bak |
 | `/sellall <inventory\|hand\|eşya>` (`/hepsinisat`) | Toplu satış |
 | `/market <eşya>` | O eşyanın satın alma ekranını direkt açar (ör. `/market elmas`, `/market hopper`, `/market efficiency`) |
-| `/ah` (`/pazar`) | Oyuncu pazarı. **Skyblock ve SMP pazarları ayrı.** `/ah sat <fiyat>` elindekini satışa koyar, `/ah ilanlarim`, `/ah kutu` (teslim kutusu). Büyü kitabı satılamaz. Vergi %3, 48 saat, mod başına 10 ilan |
+| `/ah` (`/pazar`) | Oyuncu pazarı. **Skyblock ve SMP pazarları ayrı.** `/ah sat <fiyat>` elindekini satışa koyar, `/ah ilanlarim`, `/ah kutu` (teslim kutusu). Vergi %3, 48 saat, mod başına 10 ilan |
 | `/kasa` | Kasa menüsü (sol tık aç, sağ tık içerik) |
 | `/kasa anahtar` | Anahtarlarını listeler |
 | `/duel <oyuncu>` | Eşyalı duel isteği (`/duel kabul`, `/duel red`, `/duel pes`). Kazanan kaybedenin tüm eşyalarını alır |

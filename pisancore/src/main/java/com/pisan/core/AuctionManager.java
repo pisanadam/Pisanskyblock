@@ -26,7 +26,7 @@ import java.util.*;
 /**
  * Oyuncu pazari (/ah). Skyblock ve SMP pazarlari tamamen ayridir: ilan, satin alma ve
  * teslim kutusu oyuncunun aktif envanter moduna (InventoryManager) gore calisir.
- * Yasakli esyalar (varsayilan: buyu kitabi) iki pazarda da satisa konamaz.
+ * auction.blocked-materials listesindeki esyalar (varsayilan: yok) satisa konamaz.
  */
 public final class AuctionManager implements Listener, CommandExecutor, TabCompleter {
 
@@ -233,7 +233,7 @@ public final class AuctionManager implements Listener, CommandExecutor, TabCompl
             h.inv.setItem(49, button(Material.GOLD_INGOT, modeTitle(mode) + " Pazarı",
                     "&7Sayfa &f" + (pg + 1) + "/" + pages + " &8• &7İlan: &f" + list.size(),
                     "&7Satışa koy: &e/ah sat <fiyat>", "&7Vergi: &f%" + Math.round(tax() * 100),
-                    "&8Skyblock ve SMP pazarları ayrıdır.", "&cBüyü kitabı satılamaz."));
+                    "&8Skyblock ve SMP pazarları ayrıdır."));
             if (v == View.BROWSE) h.inv.setItem(47, button(Material.CHEST, "&aİlanlarım", "&7Kendi ilanlarını gör / kaldır"));
             else h.inv.setItem(47, button(Material.EMERALD, "&aPazara dön"));
             int n = box(p.getUniqueId(), mode).size();
@@ -358,7 +358,7 @@ public final class AuctionManager implements Listener, CommandExecutor, TabCompl
         price = Math.floor(price * 100) / 100.0;
         ItemStack hand = p.getInventory().getItemInMainHand();
         if (hand == null || hand.getType().isAir()) { p.sendMessage(pre() + "§cElinde satılacak eşya yok."); return; }
-        if (blocked(hand)) { p.sendMessage(pre() + "§cBüyü kitapları pazarda satılamaz."); return; }
+        if (blocked(hand)) { p.sendMessage(pre() + "§cBu eşya pazarda satılamaz."); return; }
         String mode = mode(p);
         if (visible(mode, p.getUniqueId()).size() >= maxListings() && !p.hasPermission("pisancore.admin")) {
             p.sendMessage(pre() + "§cEn fazla " + maxListings() + " ilanın olabilir."); return;
