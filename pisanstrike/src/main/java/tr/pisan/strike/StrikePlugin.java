@@ -1228,6 +1228,17 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       }
    }
 
+   /** Saldiri anindaki vurus gostergesi (vanilla sifirlamadan once okunur). */
+   final Map<UUID, Float> swingCharge = new HashMap<>();
+
+   @EventHandler(priority = EventPriority.LOWEST)
+   public void preAttack(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e) {
+      this.swingCharge.put(e.getPlayer().getUniqueId(), e.getPlayer().getAttackCooldown());
+      if (Boolean.getBoolean("strike.debug")) {
+         this.getLogger().info("attack " + e.getPlayer().getName() + " -> " + e.getAttacked().getName() + " charge " + e.getPlayer().getAttackCooldown() + " willAttack " + e.willAttack());
+      }
+   }
+
    @EventHandler
    public void interactEntity(PlayerInteractEntityEvent var1) {
       Game var2 = this.gameOf.get(var1.getPlayer().getUniqueId());
@@ -1495,9 +1506,25 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
    }
 
    /** 3D silah paketini oyuncuya gonderir (server.properties'e bagli kalmadan). */
+   static final String[] QUALITIES = {"dusuk", "orta", "yuksek"};
+   static final String[] QUALITY_NAMES = {"Düşük", "Orta", "Yüksek"};
+
+   /** Oyuncunun sectigi 3D model kalitesi (0 dusuk/varsayilan, 1 orta, 2 yuksek). */
+   int quality(Player p) {
+      Integer q = p.getPersistentDataContainer().get(new NamespacedKey(this, "kalite"), org.bukkit.persistence.PersistentDataType.INTEGER);
+      return q == null ? 0 : Math.max(0, Math.min(2, q));
+   }
+
    void sendPack(Player p) {
-      String url = this.getConfig().getString("resource-pack-url", "");
-      String sha = this.getConfig().getString("resource-pack-sha1", "");
+      int q = this.quality(p);
+      String suffix = q == 0 ? "" : "-" + QUALITIES[q];
+      String url = this.getConfig().getString("resource-pack-url" + suffix, "");
+      String sha = this.getConfig().getString("resource-pack-sha1" + suffix, "");
+      if (url == null || url.isBlank()) {
+         url = this.getConfig().getString("resource-pack-url", "");
+         sha = this.getConfig().getString("resource-pack-sha1", "");
+      }
+
       if (!p.isOnline() || url == null || url.isBlank()) {
          return;
       }
@@ -1511,6 +1538,50 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       }
 
       p.setResourcePack(url, hash, this.getConfig().getString("resource-pack-prompt", "§63D silah modelleri için paketi kabul et!"), false);
+   }
+
+   /** /3dkalite [dusuk|orta|yuksek] */
+   void qualityCommand(Player p, String[] a) {
+      int cur = this.quality(p);
+      if (a.length == 0) {
+         p.sendMessage("§63D model kalitesi: §e" + QUALITY_NAMES[cur]);
+         net.md_5.bungee.api.chat.TextComponent line = new net.md_5.bungee.api.chat.TextComponent("§7Seç: ");
+         String[] info = {"Varsayılan, eski/zayıf cihazlar için", "Daha düzgün modeller, çoğu bilgisayar için", "En detaylı modeller, güçlü bilgisayarlar için"};
+         for (int i = 0; i < 3; i++) {
+            net.md_5.bungee.api.chat.TextComponent b = new net.md_5.bungee.api.chat.TextComponent((i == cur ? "§a§l" : "§b") + "[" + QUALITY_NAMES[i] + "] ");
+            b.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND, "/3dkalite " + QUALITIES[i]));
+            b.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT,
+               new net.md_5.bungee.api.chat.hover.content.Text(info[i])));
+            line.addExtra(b);
+         }
+         p.spigot().sendMessage(line);
+         return;
+      }
+
+      String arg = a[0].toLowerCase(Locale.ROOT).replace("ü", "u").replace("ş", "s");
+      int q = -1;
+      for (int i = 0; i < 3; i++) {
+         if (arg.equals(QUALITIES[i]) || arg.equals(String.valueOf(i + 1))) {
+            q = i;
+         }
+      }
+
+      if (q < 0) {
+         p.sendMessage("§cKullanım: /3dkalite dusuk|orta|yuksek");
+         return;
+      }
+
+      if (q == cur) {
+         p.sendMessage("§7Zaten §e" + QUALITY_NAMES[q] + "§7 kalitedesin.");
+         return;
+      }
+
+      p.getPersistentDataContainer().set(new NamespacedKey(this, "kalite"), org.bukkit.persistence.PersistentDataType.INTEGER, q);
+      p.sendMessage("§a3D kalite: §e" + QUALITY_NAMES[q] + "§a. Yeni paket yükleniyor...");
+      if (q == 2) {
+         p.sendMessage("§7Kasma olursa §e/3dkalite orta§7 ya da §edusuk§7 yaz.");
+      }
+      this.sendPack(p);
    }
 
    @EventHandler
@@ -1574,6 +1645,9 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       if (var1 instanceof Player var5) {
          String var6 = var2.getName().toLowerCase(Locale.ROOT);
          switch (var6) {
+            case "3dkalite":
+               this.qualityCommand(var5, var4);
+               break;
             case "market":
                this.openShop(var5);
                break;
@@ -1587,8 +1661,17 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
                      var30x.getInventory().addItem(new ItemStack[]{var31x != null ? var31x.newWeapon(Weapon.get(var4[1])) : this.item(Weapon.get(var4[1]), null)});
                      var5.sendMessage("§a" + Weapon.get(var4[1]).name + " verildi: " + var30x.getName());
                   }
+               } else if (var4.length >= 1 && var4[0].equalsIgnoreCase("ates")) {
+                  // test: baktigin yone sapmasiz tek mermi (duvar delme denemesi icin)
+                  Game g = this.gameOf.get(var5.getUniqueId());
+                  Weapon w = Weapon.get(var4.length >= 2 ? var4[1] : "ak47");
+                  if (g == null || w == null || !w.gun()) {
+                     var5.sendMessage("§cMacta degilsin ya da silah yok.");
+                  } else {
+                     g.bullet(var5, g.players.get(var5.getUniqueId()), w, var5.getEyeLocation(), var5.getEyeLocation().getDirection());
+                  }
                } else {
-                  var5.sendMessage("§7/strikeadmin ver <silah> [oyuncu] · silahlar: " + String.join(", ", Weapon.ALL.keySet()));
+                  var5.sendMessage("§7/strikeadmin ver <silah> [oyuncu] | ates [silah] · silahlar: " + String.join(", ", Weapon.ALL.keySet()));
                }
                break;
             case "hizli":

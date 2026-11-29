@@ -76,6 +76,11 @@ CS2 tarzı oyun plugini. Kaynak, sunucudaki jar'dan geri çevrildi (Vineflower) 
 - 7 harita: Çöl, Liman, Köy, **Fabrika**, **Kar Üssü**, **Tapınak** (bomba) + Düello Arenası. Yeni haritalar `pisanstrike/tools/maps.py` ile tasarlanıp doğrulanır (bağlantı, CT/T mesafeleri) ve Java kodu üretilir; önizleme `pisanstrike/tools/maps-preview.png`.
 - Bıçak her vuruşta tek atar.
 - **Özel alım menüsü (modsuz):** Zümrüt / `/market`. Arka plan kaynak paketindeki özel yazı tipiyle sandık başlığına çizilir (`assets/pisanstrike/font/menu.json`, `textures/font/buy_menu.png`); satırlar tabanca, SMG, tüfek, keskin/pompalı/ağır, ekipman. 1.20.1 ve 26.3'te test edildi.
+- **3D kalite (`/3dkalite [dusuk|orta|yuksek]`):** oyuncu başına seçilir ve kaydedilir. Düşük varsayılan (eski cihazlar), orta ve yüksek daha detaylı modeller (`countercraft-hq-orta`, `countercraft-hq-yuksek`; `strike-pack/tools/make_tiers.py` ile üretilir). Bıçak da silahlarla aynı yöntemle indirgenir. Yüz sayısı: düşük ~31 bin, orta ~59 bin, yüksek ~98 bin (orijinal ~1,1 milyon). Ayar: `resource-pack-url[-orta|-yuksek]` + `resource-pack-sha1[-orta|-yuksek]`.
+- **Duvar delme:** tüfek 2 blok taşı, AWP 3 blok taşı delebilir; 1 blok taş hasarın ~%40'ını, 2 blok ~%70'ini alır. Tahta/cam daha kolay, demir zor. Test: `/strikeadmin ates [silah]` (bakılan yöne sapmasız tek mermi, `-Dstrike.debug=true` ile günlüğe yazar).
+- **Bıçak:** vuruş göstergesi doluyken tek atar, dolmadan vurulursa normalin %25'i (25 hasar).
+- **Dürbün:** AWP ve SSG 08'de ikinci yakınlaştırma kademesi (sağ tık: 1. kademe → 2. kademe → kapalı).
+- Yeni raunda sağ çıkan oyuncunun elindeki tüm silahların şarjörü ve yedek mermisi dolar.
 - Atış efektleri: namlu alevi (susturucuda sadece duman), kıvılcım, sağdan fırlayan kovan; şarjör değiştirirken silah iner ve namlu kalkar (paketteki `CustomModelData + 500` pozu).
 - Kaynak paketi hem 1.20.1 hem 1.21.4+/26.x istemcilerde test edildi: yeni sürümler el tutma açısını 180° ters uyguladığı için `items/` tanımları ayrı açılı alt modellere (`item/n/…`, şarjör pozu `item/rn/…`) gider. `pack.mcmeta`'da `max_format` 999 olunca 26.3 paketi tamamen reddediyordu; 120 kullanılıyor.
 - Parti en fazla 10 kişi. Parti Menüsü → **Takımlar**: lider herkesi Takım 1 / Takım 2'ye koyar (1v1'den 5v5'e, 1v5 gibi dengesiz düzenler de olur), "rastgele ve dengeli dağıt", "takımları değiştir".

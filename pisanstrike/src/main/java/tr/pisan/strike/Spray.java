@@ -112,25 +112,32 @@ final class Spray {
    // ------------------------------------------------------------------ duvar delme
    /** Silahin delme gucu (CS'teki penetration power'a karsilik). */
    static double power(Weapon w) {
+      // 1 Minecraft blogu CS'teki ince duvarlardan kalin oldugu icin degerler buna gore:
+      // tufek 2 blok tasi, AWP 3 blok tasi delebilir; tabanca/SMG ince duvari.
       if (w.id.equals("awp")) {
-         return 3.0;
+         return 5.5;
       } else if (w.id.equals("deagle") || w.id.equals("ssg08")) {
-         return 2.2;
+         return 4.0;
       }
 
       switch (w.kind) {
          case RIFLE:
          case HEAVY:
-            return 2.0;
+            return 3.5;
          case SNIPER:
-            return 2.5;
+            return 4.5;
          case SMG:
-            return 1.0;
+            return 2.0;
          case SHOTGUN:
-            return 0.5;
-         default:
             return 1.0;
+         default:
+            return 1.7;
       }
+   }
+
+   /** Delinen malzeme kadar hasar kaybi: 1 blok tas ~%40, 2 blok tas ~%70 kayip. */
+   static double damageAfter(double used) {
+      return Math.max(0.1, 1.0 - (0.1 + used * 0.18));
    }
 
    /** Malzeme sertligi: blogun 1 blokluk kalinligi bu kadar guc yer. Delinemezse +sonsuz. */
@@ -155,7 +162,7 @@ final class Spray {
       }
 
       if (n.contains("IRON") || n.contains("ANVIL") || n.contains("COPPER") || n.contains("NETHERITE") || n.contains("GOLD_BLOCK")) {
-         return 2.6;
+         return 3.0;
       }
 
       if (n.contains("CONCRETE") && !n.contains("POWDER") || n.contains("STONE") || n.contains("BRICK") || n.contains("ANDESITE")

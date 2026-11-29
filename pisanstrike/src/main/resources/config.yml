@@ -5,6 +5,11 @@ web-relay-key: ""
 # 3D silah kaynak paketi (plugin her oyuncuya girişte gönderir)
 resource-pack-url: ""
 resource-pack-sha1: ""
+# /3dkalite orta ve yuksek icin paketler (bos ise dusuk paket kullanilir)
+resource-pack-url-orta: ""
+resource-pack-sha1-orta: ""
+resource-pack-url-yuksek: ""
+resource-pack-sha1-yuksek: ""
 resource-pack-prompt: "§63D silah modelleri için paketi kabul et!"
 
 # Counter Craft silah sesleri (kaynak paketinde); false = Minecraft sesleri

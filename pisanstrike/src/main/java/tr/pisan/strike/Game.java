@@ -519,6 +519,7 @@ final class Game {
                   var8.hp = 100.0;
                   var8.roundKills = 0;
                   var8.scoped = false;
+                  var8.zoom = 0;
                   var8.spray = 0;
                   var8.plantTicks = var8.defuseTicks = 0;
                   if (!var12) {
@@ -531,6 +532,8 @@ final class Game {
                      if (var13 != null) {
                         var9.getInventory().remove(var13);
                      }
+
+                     this.refillAmmo(var9, var8);
                   }
 
                   var9.teleport(var11);
@@ -609,6 +612,22 @@ final class Game {
       var4.setHelmet(var2.helmet ? new ItemStack(Material.IRON_HELMET) : null);
       var4.setHeldItemSlot(1);
       this.speed(var1);
+   }
+
+   /** Yeni raunt: hayatta kalanin elindeki butun silahlarin sarjoru ve yedek mermisi dolar. */
+   void refillAmmo(Player p, Game.PS ps) {
+      if (ps.reloadingItem != null) {
+         ps.reloadingItem = null;
+         this.restoreModels(p);
+      }
+
+      for (ItemStack it : p.getInventory().getContents()) {
+         Weapon w = it == null ? null : this.plugin.weaponOf(it);
+         String uid = w == null || !w.gun() ? null : this.plugin.uidOf(it);
+         if (uid != null) {
+            this.ammo.put(uid, new int[]{w.mag, w.reserve});
+         }
+      }
    }
 
    ItemStack newWeapon(Weapon var1) {
@@ -940,10 +959,17 @@ final class Game {
       if (var2 != null && var2.alive) {
          Weapon var3 = this.plugin.weaponOf(var1.getInventory().getItemInMainHand());
          if (var3 != null && var3.scope) {
-            if (var2.scoped) {
+            if (var2.scoped && var3.kind == Weapon.Kind.SNIPER && var2.zoom == 1) {
+               // ikinci kademe (AWP, SSG 08): daha yakin, daha yavas
+               var2.zoom = 2;
+               var1.removePotionEffect(PotionEffectType.SLOW);
+               var1.addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 1000000, 5, false, false, false));
+               var1.playSound(var1.getLocation(), Sound.ITEM_SPYGLASS_USE, 1.0F, 1.3F);
+            } else if (var2.scoped) {
                this.unscope(var1, var2);
             } else {
                var2.scoped = true;
+               var2.zoom = 1;
                var1.addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 1000000, 3, false, false, false));
                var1.getInventory().setHelmet(scopeItem());
                this.setModel(var1.getInventory().getItemInMainHand(), 1098);
@@ -967,6 +993,7 @@ final class Game {
 
    void unscope(Player var1, Game.PS var2) {
       var2.scoped = false;
+      var2.zoom = 0;
       ItemStack var3 = var1.getInventory().getHelmet();
       if (var3 != null && var3.getType() == Material.CARVED_PUMPKIN) {
          var1.getInventory().setHelmet(var2.helmet ? new ItemStack(Material.IRON_HELMET) : null);
@@ -1290,6 +1317,10 @@ final class Game {
             double var22 = var21 ? (double)(var3.kind == Weapon.Kind.SHOTGUN ? 2 : 4) : (var19 < 0.7 ? 0.75 : (var19 < 1.0 ? 1.25 : 1.0));
             double var24 = var3.damage * Math.pow(var3.rangeMod, var17 * 40.0 / 500.0) * var10 * var22;
             var6.spawnParticle(Particle.BLOCK_CRACK, var14.toLocation(var6), 8, 0.05, 0.05, 0.05, Material.REDSTONE_BLOCK.createBlockData());
+            if (Boolean.getBoolean("strike.debug")) {
+               this.plugin.getLogger().info("hit " + var26.getName() + " dmg " + String.format("%.1f", var24) + " walls " + var12 + " alive " + (var27 != null && var27.alive));
+            }
+
             this.damage(var26, var27, var1, var3, var24, var21, var3.armorPen);
             return;
          }
@@ -1323,7 +1354,7 @@ final class Game {
 
             if (var42 < 3.0 && var43 <= var38 && var12 < 3) {
                var38 -= var43;
-               var10 *= Math.max(0.1, 1.0 - (0.15 + var43 * 0.32));
+               var10 *= Spray.damageAfter(var43);
                var8 -= var7.toVector().distance(var14) + var42;
                var7 = var41.toLocation(var6);
                var6.spawnParticle(Particle.BLOCK_CRACK, var7, 4, 0.05, 0.05, 0.05, var15.getBlockData());
@@ -1722,8 +1753,8 @@ final class Game {
             Vector var8 = var2.getLocation().getDirection().setY(0);
             Vector var9 = var2.getLocation().toVector().subtract(var1.getLocation().toVector()).setY(0);
             boolean var10 = var8.lengthSquared() > 0.0 && var9.lengthSquared() > 0.0 && var8.normalize().dot(var9.normalize()) > 0.5;
-            // Bicak her vurusta tek atar (zirhli rakip dahil). Eski CS2 degerleri: sag tik 65/180, sol tik 40/90.
-            double var11 = 1000.0;
+            // Vurus gostergesi doluyken tek atar; dolmadan vurulursa normalin %25'i.
+            double var11 = this.knifeDamage(var1, var3);
             if (this.ccOn()) {
                this.ccRaw(var1.getLocation(), "weapon.knife.hit_flesh", 1.0F);
             } else {
@@ -1734,8 +1765,27 @@ final class Game {
       }
    }
 
-   /** Bicakla bota vurus: tek atar (bekleme suresi oyuncuyla ayni). */
+   /** Bicakla bota vurus: oyuncuyla ayni kural (gosterge doluysa tek atar). */
    void knifeBot(Player var1, Bot var2) {
+      this.knifeBot(var1, var2, false);
+   }
+
+   /** Vurus gostergesi (sol tikta saldiri anindaki, sag tikta su anki) dolu mu? */
+   double knifeDamage(Player p, boolean stab) {
+      float charge = stab ? p.getAttackCooldown() : this.plugin.swingCharge.getOrDefault(p.getUniqueId(), 1.0F);
+      if (stab) {
+         p.resetCooldown(); // sag tikla gosterge atlatilamasin
+      }
+
+      double dmg = charge >= 0.9F ? 1000.0 : 25.0;
+      if (Boolean.getBoolean("strike.debug")) {
+         this.plugin.getLogger().info("knife " + p.getName() + (stab ? " stab" : " swing") + " charge " + String.format("%.2f", charge) + " dmg " + dmg);
+      }
+
+      return dmg;
+   }
+
+   void knifeBot(Player var1, Bot var2, boolean stab) {
       Game.PS var3 = this.players.get(var1.getUniqueId());
       if (var3 != null && var3.alive && var2.ps.alive && this.canShoot()) {
          long var4 = System.currentTimeMillis();
@@ -1746,7 +1796,7 @@ final class Game {
             } else {
                var1.getWorld().playSound(var1.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.0F, 1.4F);
             }
-            this.hitBy(var2.ps, var3, var1, Weapon.get("knife"), 1000.0, false, 0.85);
+            this.hitBy(var2.ps, var3, var1, Weapon.get("knife"), this.knifeDamage(var1, stab), false, 0.85);
          }
       }
    }
@@ -1765,7 +1815,7 @@ final class Game {
       if (var2 != null && var2.getHitEntity() instanceof Player var3) {
          this.knife(var1, var3, true);
       } else if (var2 != null && var2.getHitEntity() != null && this.botOf(var2.getHitEntity()) != null) {
-         this.knifeBot(var1, this.botOf(var2.getHitEntity()));
+         this.knifeBot(var1, this.botOf(var2.getHitEntity()), true);
       }
    }
 
@@ -2397,6 +2447,8 @@ final class Game {
       boolean pressUsed;
       int shotRequests;
       boolean scoped;
+      /** durbun kademesi: 0 yok, 1 normal, 2 ikinci yakinlastirma (keskin nisanci) */
+      int zoom;
       String reloadingItem;
       int spray;
       int plantTicks;
