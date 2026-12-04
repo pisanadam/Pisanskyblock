@@ -13,7 +13,7 @@ commands:
     description: PisanPvP'ye gec
   skyblock:
     aliases: [sb, adalar]
-    description: Pisanskyblock'a gec
+    description: Pisan Skyblock & SMP sunucusuna gec
   sfleague:
     aliases: [sf, lig, futbol]
     description: Pisan SF League'e gec

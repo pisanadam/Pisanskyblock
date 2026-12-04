@@ -39,12 +39,13 @@ servers:
       - "&71.8 + guncel surumler"
   skyblock:
     id: xSQJtk6ig0N4wEgt
-    name: "&a&lPisan Skyblock"
+    name: '&a&lPisan Skyblock & SMP'
     icon: GRASS_BLOCK
     slot: 12
     lore:
-      - "&7Minyonlar, kasalar, pazar"
-      - "&7Ada kur, zengin ol!"
+    - '&bSkyblock: &7ada kur, minyonlar, kasalar'
+    - '&aSMP: &725K survival dünyası'
+    - '&7Pazar, duel ve takas'
   sfleague:
     id: 1KthvwLvVD1EMKRZ
     name: "&b&lPisan SF League"
