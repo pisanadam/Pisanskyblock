@@ -28,6 +28,10 @@ commands:
     description: 3D silah modeli kalitesi (dusuk, orta, yuksek)
     usage: /3dkalite [dusuk|orta|yuksek]
     aliases: [kalite, 3dquality]
+  animkalite:
+    description: Silah animasyonu kalitesi (dusuk 20, orta 60, yuksek 120 kare)
+    usage: /animkalite [dusuk|orta|yuksek]
+    aliases: [animasyon]
   ayril:
     description: Mactan cik, lobiye don
     aliases: [lobi, leave]

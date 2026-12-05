@@ -979,7 +979,9 @@ final class Game {
                this.plugin.anim.stop(var1);
                var2.scoped = true;
                var2.zoom = 1;
-               var1.addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 1000000, 3, false, false, false));
+               // Minecraft'ta yavaslikla yakinlastirma ~2 katta doyuyor: keskin nisanci 1. kademe hafif (seviye 2),
+               // 2. kademe sinirda (seviye 6) olsun ki fark belirgin olsun. Tufek durbunleri (AUG/SG) tek kademe.
+               var1.addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 1000000, var3.kind == Weapon.Kind.SNIPER ? 1 : 3, false, false, false));
                var1.getInventory().setHelmet(scopeItem());
                this.setModel(var1.getInventory().getItemInMainHand(), 1098);
                var1.playSound(var1.getLocation(), Sound.ITEM_SPYGLASS_USE, 1.0F, 1.0F);

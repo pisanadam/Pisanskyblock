@@ -1527,6 +1527,11 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
          var2.sendTitle("§6§lPISAN §f§lSTRIKE", "§7Parti Menüsü ile maç kur", 10, 60, 20);
       });
       Bukkit.getScheduler().runTaskLater(this, () -> this.sendPack(var2), 20L);
+      Bukkit.getScheduler().runTaskLater(this, () -> {
+         if (var2.isOnline()) {
+            var2.sendMessage("§8» §7Oyun kasarsa: §e/3dkalite dusuk §7(silah modelleri) ve §e/animkalite dusuk §7(animasyonlar). Güçlü bilgisayarda §e/animkalite yuksek §7ile 120 kare.");
+         }
+      }, 200L);
       if (var2.getName().startsWith("(mobil)")) {
          Bukkit.getScheduler().runTaskLater(this, () -> {
             if (var2.isOnline() && !this.webVerified.contains(var2.getUniqueId())) {
@@ -1569,6 +1574,41 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       }
 
       p.setResourcePack(url, hash, this.getConfig().getString("resource-pack-prompt", "§63D silah modelleri için paketi kabul et!"), false);
+   }
+
+   /** /animkalite [dusuk|orta|yuksek]: cekme/sarjor animasyonunun kare sayisi (istemcide oynar). */
+   void animQualityCommand(Player p, String[] a) {
+      int cur = this.anim.tier(p);
+      if (a.length == 0) {
+         p.sendMessage("§6Animasyon kalitesi: §e" + Anim.TIER_NAMES[cur]);
+         net.md_5.bungee.api.chat.TextComponent line = new net.md_5.bungee.api.chat.TextComponent("§7Seç: ");
+         for (int i = 0; i < 3; i++) {
+            net.md_5.bungee.api.chat.TextComponent b = new net.md_5.bungee.api.chat.TextComponent((i == cur ? "§a§l" : "§b") + "[" + Anim.TIER_NAMES[i] + "] ");
+            b.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND, "/animkalite " + QUALITIES[i]));
+            line.addExtra(b);
+         }
+         p.spigot().sendMessage(line);
+         if (!this.anim.supported(p)) {
+            p.sendMessage("§7(Animasyonlar 1.21.4 ve üstü sürümlerde görünür.)");
+         }
+         return;
+      }
+
+      String arg = a[0].toLowerCase(Locale.ROOT).replace("ü", "u").replace("ş", "s");
+      int q = -1;
+      for (int i = 0; i < 3; i++) {
+         if (arg.equals(QUALITIES[i]) || arg.equals(String.valueOf(i + 1)) || arg.equals(String.valueOf(new int[]{20, 60, 120}[i]))) {
+            q = i;
+         }
+      }
+
+      if (q < 0) {
+         p.sendMessage("§cKullanım: /animkalite dusuk|orta|yuksek");
+         return;
+      }
+
+      this.anim.setTier(p, q);
+      p.sendMessage("§aAnimasyon kalitesi: §e" + Anim.TIER_NAMES[q]);
    }
 
    /** /3dkalite [dusuk|orta|yuksek] */
@@ -1679,6 +1719,9 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
          switch (var6) {
             case "3dkalite":
                this.qualityCommand(var5, var4);
+               break;
+            case "animkalite":
+               this.animQualityCommand(var5, var4);
                break;
             case "market":
                this.openShop(var5);

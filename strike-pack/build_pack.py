@@ -715,19 +715,47 @@ def anim_display(base_fp, pose, knife=False):
         out[k] = d
     return out
 
+# Cekme ve sarjor degistirme istemci tarafinda oynar: eklenti animasyon basinda silaha bir "bekleme
+# suresi" (cooldown) verir, istemci bu surenin ilerleyisini her ekran karesinde kendi hesaplar ve
+# minecraft:cooldown ozelligiyle dogru kareyi secer. Boylece animasyon sunucunun 20 tick'iyle sinirli
+# kalmaz. 120 kare/sn'lik tek bir set uretilir; 60'ta her 2., 20'de her 6. kare kullanilir.
+ANIM_CD_DRAW, ANIM_CD_RELOAD = 5, 6              # CMD: ANIM_CMD(5|6, silah, kalite 0/1/2)
+ANIM_CD_FPS = (20, 60, 120)
+DRAW_SECONDS = 0.5
+
+def anim_cd_frames(anim, cmd):
+    sec = DRAW_SECONDS if anim == ANIM_CD_DRAW else RELOAD_TIMES.get(cmd, 2.5)
+    return max(6, int(round(sec * 20)) * 6)      # 120 kare/sn, 6'nin kati (alt setler tam bolunsun)
+
 def anim_models(files, name, cmd, new_display_map, knife=False):
-    """Bir silahin butun animasyon karelerini uretir; (cmd, model) listesi dondurur."""
+    """Bir silahin animasyonlarini uretir; [(cmd, item_model_tanimi)] dondurur."""
     cases = []
-    anims = (ANIM_DRAW, ANIM_INSPECT) if knife else (ANIM_DRAW, ANIM_RELOAD, ANIM_INSPECT, ANIM_RECOIL)
-    for a in anims:
+    base = {"type": "minecraft:model", "model": f"{NS}:item/n/{name}"}
+    def frame_model(a, f, t, key):
+        path = f"{NS}:item/a/{name}/{key}_{f}"
+        files[f"assets/{NS}/models/item/a/{name}/{key}_{f}.json"] = json.dumps(
+            {"parent": f"{NS}:item/n/{name}", "display": anim_display(new_display_map, anim_pose(a, t), knife)},
+            separators=(",", ":")).encode()
+        return path
+    # tick ile adimlanan: inceleme, geri tepme
+    for a in ((ANIM_INSPECT,) if knife else (ANIM_INSPECT, ANIM_RECOIL)):
         n = anim_frames(a, cmd)
         for f in range(n):
-            t = f / max(1, n - 1)
-            path = f"{NS}:item/a/{name}/{a}_{f}"
-            files[f"assets/{NS}/models/item/a/{name}/{a}_{f}.json"] = json.dumps(
-                {"parent": f"{NS}:item/n/{name}", "display": anim_display(new_display_map, anim_pose(a, t), knife)},
-                separators=(",", ":")).encode()
-            cases.append((ANIM_CMD(a, cmd, f), path))
+            cases.append((ANIM_CMD(a, cmd, f), {"type": "minecraft:model", "model": frame_model(a, f, f / max(1, n - 1), str(a))}))
+    # istemci tarafinda (cooldown) oynayan: cekme, sarjor
+    for cd_anim, pose_anim in ((ANIM_CD_DRAW, ANIM_DRAW),) + (() if knife else ((ANIM_CD_RELOAD, ANIM_RELOAD),)):
+        n = anim_cd_frames(cd_anim, cmd)
+        paths = [frame_model(pose_anim, k, k / (n - 1), f"c{pose_anim}") for k in range(n)]
+        for tier, fps in enumerate(ANIM_CD_FPS):
+            step = 120 // fps
+            sub = list(range(0, n, step))
+            m = len(sub)
+            # cooldown 1 -> 0 iner; ilerleme = 1 - cooldown
+            entries = [{"threshold": round((m - 1 - j) / m, 6), "model": {"type": "minecraft:model", "model": paths[k]}}
+                       for j, k in enumerate(sub)]
+            entries.sort(key=lambda e: e["threshold"])
+            cases.append((ANIM_CMD(cd_anim, cmd, tier), {"type": "minecraft:range_dispatch", "property": "minecraft:cooldown",
+                                                          "entries": entries, "fallback": base}))
     return cases
 
 def anim_table():
@@ -889,7 +917,7 @@ def build(out):
         # 1.21.4+ : items/<item>.json. Eski istemciler "items" klasorunu tanimaz, o yuzden dogrudan ana
         # bolume konur (overlay gerekmez; 26.3 overlay/999 bicimindeki paketi tamamen reddediyordu).
         fallback = {"type": "minecraft:model", "model": f"minecraft:item/{item}"}
-        entries_new = [{"threshold": cmd, "model": {"type": "minecraft:model", "model": mdl}} for cmd, mdl in cases]
+        entries_new = [{"threshold": cmd, "model": mdl if isinstance(mdl, dict) else {"type": "minecraft:model", "model": mdl}} for cmd, mdl in cases]
         files[f"assets/minecraft/items/{item}.json"] = json.dumps(
             {"model": {"type": "minecraft:range_dispatch", "property": "minecraft:custom_model_data", "index": 0,
                        "fallback": fallback, "entries": entries_new},

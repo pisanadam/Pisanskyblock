@@ -17,9 +17,12 @@ import org.bukkit.inventory.ItemStack;
  */
 final class Anim {
    static final int DRAW = 1, RELOAD = 2, INSPECT = 3, RECOIL = 4;
+   /** Cekme ve sarjor istemci tarafinda oynar (paketteki minecraft:cooldown karelerine bakar). */
+   static final int CD_DRAW = 5, CD_RELOAD = 6;
+   static final String[] TIER_NAMES = {"Düşük (20 kare)", "Orta (60 kare)", "Yüksek (120 kare)"};
    static final int NEW_CLIENT_PROTOCOL = 769; // 1.21.4
 
-   private record State(String uid, int anim, int frames, int model, long startTick) {}
+   private record State(String uid, int anim, int frames, int model, long startTick, org.bukkit.Material cdItem) {}
 
    private final StrikePlugin plugin;
    private final Map<UUID, State> playing = new HashMap<>();
@@ -46,6 +49,16 @@ final class Anim {
    void forget(UUID id) {
       this.playing.remove(id);
       this.protocol.remove(id);
+   }
+
+   /** Oyuncunun animasyon kalitesi: 0 dusuk (20), 1 orta (60, varsayilan), 2 yuksek (120). */
+   int tier(Player p) {
+      Integer t = p.getPersistentDataContainer().get(new org.bukkit.NamespacedKey(this.plugin, "animkalite"), org.bukkit.persistence.PersistentDataType.INTEGER);
+      return t == null ? 1 : Math.max(0, Math.min(2, t));
+   }
+
+   void setTier(Player p, int t) {
+      p.getPersistentDataContainer().set(new org.bukkit.NamespacedKey(this.plugin, "animkalite"), org.bukkit.persistence.PersistentDataType.INTEGER, t);
    }
 
    static int frames(int anim, Weapon w) {
@@ -84,7 +97,20 @@ final class Anim {
          return false;
       }
 
-      this.playing.put(p.getUniqueId(), new State(key, anim, frames(anim, w), w.model, this.tick));
+      if (cur != null && cur.cdItem != null) {
+         p.setCooldown(cur.cdItem, 0);
+      }
+
+      if (anim == DRAW || anim == RELOAD) {
+         // istemci tarafinda: bekleme suresi verilir, kareyi istemci her ekran karesinde secer
+         int ticks = frames(anim, w);
+         this.playing.put(p.getUniqueId(), new State(key, anim, ticks, w.model, this.tick, it.getType()));
+         this.apply(p, it, cmd(anim == DRAW ? CD_DRAW : CD_RELOAD, w.model, this.tier(p)));
+         p.setCooldown(it.getType(), ticks);
+         return true;
+      }
+
+      this.playing.put(p.getUniqueId(), new State(key, anim, frames(anim, w), w.model, this.tick, null));
       this.apply(p, it, cmd(anim, w.model, 0));
       return true;
    }
@@ -96,7 +122,12 @@ final class Anim {
 
    /** Animasyonu keser ve elindeki silahi normal (ya da durbun) modeline dondurur. */
    void stop(Player p) {
-      if (this.playing.remove(p.getUniqueId()) != null) {
+      State s = this.playing.remove(p.getUniqueId());
+      if (s != null) {
+         if (s.cdItem != null) {
+            p.setCooldown(s.cdItem, 0);
+         }
+
          this.restore(p);
       }
    }
@@ -129,11 +160,17 @@ final class Anim {
          int f = (int) (this.tick - s.startTick);
          if (!same || f >= s.frames) {
             i.remove();
+            if (s.cdItem != null) {
+               p.setCooldown(s.cdItem, 0);
+            }
+
             this.restore(p);
             continue;
          }
 
-         this.apply(p, it, cmd(s.anim, s.model, f));
+         if (s.cdItem == null) {
+            this.apply(p, it, cmd(s.anim, s.model, f));
+         }
       }
    }
 
