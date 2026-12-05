@@ -470,10 +470,14 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       // ozel karakterler gorunmez, sadece baslik kalir.
       int rows = Math.max(3, Math.min(6, var3 / 9));
       String glyph = String.valueOf((char) ('\ue000' + (rows - 2)));
-      net.kyori.adventure.text.Component title = net.kyori.adventure.text.Component.text("\uf808" + glyph + "\uf8b1")
-         .font(net.kyori.adventure.key.Key.key("pisanstrike", "menu"))
-         .color(net.kyori.adventure.text.format.NamedTextColor.WHITE)
-         .append(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(" " + var4));
+      // arka plan ve baslik kardes bilesen: baslik ozel yazi tipini miras almasin
+      net.kyori.adventure.text.Component title = net.kyori.adventure.text.Component.text()
+         .append(net.kyori.adventure.text.Component.text("\uf808" + glyph + "\uf8b1")
+            .font(net.kyori.adventure.key.Key.key("pisanstrike", "menu"))
+            .color(net.kyori.adventure.text.format.NamedTextColor.WHITE))
+         .append(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(" " + var4)
+            .font(net.kyori.adventure.key.Key.key("minecraft", "default")))
+         .build();
       return this.menuC(var1, var2, var3, title);
    }
 

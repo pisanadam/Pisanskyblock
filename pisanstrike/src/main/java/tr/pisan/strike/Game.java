@@ -291,7 +291,7 @@ final class Game {
          }
       }
 
-      this.say((a != null && a != v ? this.color(a) + a.name + " " : "") + "§7[" + wn + "]" + (head ? " §c⊕" : "") + " " + this.color(v) + v.name);
+      // olum mesaji artik ustteki olum akisinda (sohbet kalabalik olmasin)
       this.feed(a != null && a != v ? a.name : null, a, w, a != null && a.lastWall && w != null && w.gun(), head, v);
       v.bot.die();
       if (this.mode == Game.Mode.DM) {
@@ -1512,7 +1512,7 @@ final class Game {
 
       String var10 = var4 == null ? "" : this.color(var4);
       String var9 = this.color(var2);
-      this.say((var4 != null && var4 != var2 ? var10 + var4.name + " " : "") + "§7[" + var7 + "]" + (var6 ? " §c⊕" : "") + " " + var9 + var2.name);
+      // olum mesaji artik ustteki olum akisinda (sohbet kalabalik olmasin)
       this.feed(var4 != null && var4 != var2 ? var4.name : null, var4, var5, var4 != null && var4.lastWall && var5 != null && var5.gun(), var6, var2);
       this.dropAll(var1, var2);
       var1.getInventory().clear();
