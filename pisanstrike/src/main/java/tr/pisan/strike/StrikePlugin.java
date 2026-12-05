@@ -466,9 +466,15 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
    }
 
    Inventory menu(String var1, int var2, int var3, String var4) {
-      StrikePlugin.Menu var5 = new StrikePlugin.Menu(var1, var2);
-      var5.inv = Bukkit.createInventory(var5, var3, var4);
-      return var5.inv;
+      // Kaynak paketindeki ozel arka plan (satir sayisina gore) + renkli baslik. Paket yoksa
+      // ozel karakterler gorunmez, sadece baslik kalir.
+      int rows = Math.max(3, Math.min(6, var3 / 9));
+      String glyph = String.valueOf((char) ('\ue000' + (rows - 2)));
+      net.kyori.adventure.text.Component title = net.kyori.adventure.text.Component.text("\uf808" + glyph + "\uf8b1")
+         .font(net.kyori.adventure.key.Key.key("pisanstrike", "menu"))
+         .color(net.kyori.adventure.text.format.NamedTextColor.WHITE)
+         .append(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(" " + var4));
+      return this.menuC(var1, var2, var3, title);
    }
 
    static String teamTag(StrikePlugin.Party p, UUID id) {

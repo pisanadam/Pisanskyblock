@@ -292,6 +292,7 @@ final class Game {
       }
 
       this.say((a != null && a != v ? this.color(a) + a.name + " " : "") + "§7[" + wn + "]" + (head ? " §c⊕" : "") + " " + this.color(v) + v.name);
+      this.feed(a != null && a != v ? a.name : null, a, w, a != null && a.lastWall && w != null && w.gun(), head, v);
       v.bot.die();
       if (this.mode == Game.Mode.DM) {
          v.respawnAt = System.currentTimeMillis() + 2500L;
@@ -396,6 +397,7 @@ final class Game {
          for (Player var10 : this.online()) {
             var10.sendMessage(var7.toString());
             this.bar.removePlayer(var10);
+            this.hideFeed(var10);
             this.plugin.toLobby(var10);
          }
 
@@ -423,6 +425,7 @@ final class Game {
       Game.PS var2 = this.players.remove(var1.getUniqueId());
       if (var2 != null) {
          this.bar.removePlayer(var1);
+         this.hideFeed(var1);
          if (var2.alive) {
             this.dropAll(var1, var2);
          }
@@ -694,6 +697,9 @@ final class Game {
 
          if (this.ticks % 10 == 0) {
             this.updateBoard();
+            if (!this.feed.isEmpty()) {
+               this.refreshFeed();
+            }
          }
       }
    }
@@ -1328,6 +1334,10 @@ final class Game {
             double var34 = var33 ? (double)(var3.kind == Weapon.Kind.SHOTGUN ? 2 : 4) : (var31 < 0.7 ? 0.75 : (var31 < 1.0 ? 1.25 : 1.0));
             double var36 = var3.damage * Math.pow(var3.rangeMod, var29 * 40.0 / 500.0) * var10 * var34;
             var6.spawnParticle(Particle.BLOCK_CRACK, var14.toLocation(var6), 8, 0.05, 0.05, 0.05, Material.REDSTONE_BLOCK.createBlockData());
+            if (var2 != null) {
+               var2.lastWall = var12 > 0;
+            }
+
             this.hitBy(var28.ps, var2, var1, var3, var36, var33, var3.armorPen);
             return;
          }
@@ -1342,6 +1352,10 @@ final class Game {
             var6.spawnParticle(Particle.BLOCK_CRACK, var14.toLocation(var6), 8, 0.05, 0.05, 0.05, Material.REDSTONE_BLOCK.createBlockData());
             if (Boolean.getBoolean("strike.debug")) {
                this.plugin.getLogger().info("hit " + var26.getName() + " dmg " + String.format("%.1f", var24) + " walls " + var12 + " alive " + (var27 != null && var27.alive));
+            }
+
+            if (var2 != null) {
+               var2.lastWall = var12 > 0;
             }
 
             this.damage(var26, var27, var1, var3, var24, var21, var3.armorPen);
@@ -1499,6 +1513,7 @@ final class Game {
       String var10 = var4 == null ? "" : this.color(var4);
       String var9 = this.color(var2);
       this.say((var4 != null && var4 != var2 ? var10 + var4.name + " " : "") + "§7[" + var7 + "]" + (var6 ? " §c⊕" : "") + " " + var9 + var2.name);
+      this.feed(var4 != null && var4 != var2 ? var4.name : null, var4, var5, var4 != null && var4.lastWall && var5 != null && var5.gun(), var6, var2);
       this.dropAll(var1, var2);
       var1.getInventory().clear();
       var1.setHealth(20.0);
@@ -2276,42 +2291,67 @@ final class Game {
    }
 
    void hud(Player var1, Game.PS var2) {
-      StringBuilder var3 = new StringBuilder();
-      var3.append("§a$").append(this.unlimited ? "∞" : String.valueOf(var2.money));
-      if (var2.alive) {
-         ItemStack var4 = var1.getInventory().getItemInMainHand();
-         Weapon var5 = this.plugin.weaponOf(var4);
-         String var6 = this.plugin.uidOf(var4);
-         if (var5 != null) {
-            var3.append("   §f").append(var5.name);
-            if (var5.gun() && var6 != null) {
-               int[] var7 = this.ammo.get(var6);
-               if (var2.reloadingItem != null) {
-                  var3.append(" §e[şarjör değişiyor]");
-               } else if (var7 != null) {
-                  var3.append(" ").append(var7[0] == 0 ? "§c" : (var7[0] <= var5.mag / 4 ? "§e" : "§f")).append(var7[0]).append("§7/").append(var7[1]);
-               }
-
-               if (var2.scoped) {
-                  var3.append(" §b[dürbün]");
-               }
-            }
-         }
-
-         var3.append("   §c❤ ").append((int)Math.ceil(var2.hp)).append("  §9⛨ ").append((int)var2.armor).append(var2.helmet ? "+K" : "");
-         int[] var8 = this.mode == Game.Mode.COMP ? this.siteAt(var1.getLocation()) : null;
-         if (var8 != null) {
-            var3.append("   §e[").append(var8 == this.map.siteA ? "A" : "B").append(" BÖLGESİ]");
-         }
-      } else {
-         var3.append("   §7ölü — izliyorsun");
-      }
-
-      var1.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(var3.toString()));
+      ItemStack it = var1.getInventory().getItemInMainHand();
+      Weapon w = var2.alive ? this.plugin.weaponOf(it) : null;
+      String uid = this.plugin.uidOf(it);
+      int[] am = w != null && w.gun() && uid != null ? this.ammo.get(uid) : null;
+      int[] site = var2.alive && this.mode == Game.Mode.COMP ? this.siteAt(var1.getLocation()) : null;
+      String s = site == null ? null : (site == this.map.siteA ? "A" : "B");
+      var1.sendActionBar(Hud.bar(this, var2, w, am, var2.reloadingItem != null, s));
    }
 
    void actionbar(Player var1, String var2) {
       var1.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(var2));
+   }
+
+   // ------------------------------------------------------------------ olum akisi (ust orta, silah simgeli)
+   private record FeedLine(net.kyori.adventure.text.Component text, long until) {}
+   private final java.util.ArrayDeque<FeedLine> feed = new java.util.ArrayDeque<>();
+   private final List<net.kyori.adventure.bossbar.BossBar> feedBars = new ArrayList<>();
+
+   void feed(String killer, Game.PS kps, Weapon w, boolean wall, boolean head, Game.PS victim) {
+      net.kyori.adventure.text.format.TextColor kc = kps == null ? null : this.teamColor(kps);
+      this.feed.addFirst(new FeedLine(Hud.feed(killer, kc, w, wall, head, victim.name, this.teamColor(victim)), System.currentTimeMillis() + 6000L));
+      while (this.feed.size() > 4) {
+         this.feed.removeLast();
+      }
+
+      this.refreshFeed();
+   }
+
+   net.kyori.adventure.text.format.TextColor teamColor(Game.PS p) {
+      return p.group < 0 ? net.kyori.adventure.text.format.NamedTextColor.WHITE
+         : (this.groupSide[p.group] == 0 ? net.kyori.adventure.text.format.TextColor.color(0xF0A040) : net.kyori.adventure.text.format.TextColor.color(0x6FC3FF));
+   }
+
+   void refreshFeed() {
+      long now = System.currentTimeMillis();
+      this.feed.removeIf(f -> f.until < now);
+      while (this.feedBars.size() < this.feed.size()) {
+         this.feedBars.add(net.kyori.adventure.bossbar.BossBar.bossBar(net.kyori.adventure.text.Component.empty(), 0.0F,
+            net.kyori.adventure.bossbar.BossBar.Color.PINK, net.kyori.adventure.bossbar.BossBar.Overlay.PROGRESS));
+      }
+
+      int i = 0;
+      for (FeedLine f : this.feed) {
+         this.feedBars.get(i++).name(f.text);
+      }
+
+      for (Player p : this.online()) {
+         for (int j = 0; j < this.feedBars.size(); j++) {
+            if (j < this.feed.size()) {
+               p.showBossBar(this.feedBars.get(j));
+            } else {
+               p.hideBossBar(this.feedBars.get(j));
+            }
+         }
+      }
+   }
+
+   void hideFeed(Player p) {
+      for (net.kyori.adventure.bossbar.BossBar b : this.feedBars) {
+         p.hideBossBar(b);
+      }
    }
 
    void updateBoard() {
@@ -2470,6 +2510,8 @@ final class Game {
       boolean pressUsed;
       int shotRequests;
       boolean scoped;
+      /** son isabet duvar arkasindan miydi (olum akisinda duvar simgesi) */
+      boolean lastWall;
       /** durbun kademesi: 0 yok, 1 normal, 2 ikinci yakinlastirma (keskin nisanci) */
       int zoom;
       String reloadingItem;

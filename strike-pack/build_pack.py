@@ -570,11 +570,35 @@ def buy_menu_png():
                 d.line([x + 1, y + 16, x + 16, y + 16], fill=tuple(int(v * 0.55) for v in col) + (255,))
     buf = io.BytesIO(); img.save(buf, "PNG"); return buf.getvalue()
 
+# Diger butun Strike menuleri icin satir sayisina gore genel arka planlar (\ue001: 3 sira ... \ue004: 6 sira)
+MENU_GLYPHS = {3: "\ue001", 4: "\ue002", 5: "\ue003", 6: "\ue004"}
+
+def generic_menu_png(rows):
+    from PIL import ImageDraw
+    W, H = 176, 222
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    bottom = 17 + rows * 18 + 1
+    d.rounded_rectangle([0, 0, W - 1, bottom], radius=4, fill=(22, 25, 30, 255), outline=(10, 11, 13, 255))
+    d.rectangle([1, 1, W - 2, 15], fill=(15, 17, 21, 255))
+    # turuncu ince cizgi ve sol ustte kucuk vurgu
+    d.rectangle([1, 15, W - 2, 16], fill=(230, 140, 40, 255))
+    d.rectangle([1, 1, 2, 14], fill=(230, 140, 40, 255))
+    for r in range(rows):
+        y = 17 + r * 18
+        for c in range(9):
+            x = 7 + c * 18
+            d.rectangle([x, y, x + 17, y + 17], fill=(34, 39, 46, 255), outline=(50, 57, 66, 255))
+            d.line([x + 1, y + 16, x + 16, y + 16], fill=(26, 30, 36, 255))
+            d.line([x + 1, y + 1, x + 16, y + 1], fill=(44, 50, 58, 255))
+    buf = io.BytesIO(); img.save(buf, "PNG"); return buf.getvalue()
+
 def menu_font_json():
-    return {"providers": [
-        {"type": "space", "advances": {"\uf801": -1, "\uf808": -8, "\uf8b1": -177}},
-        {"type": "bitmap", "file": f"{NS}:font/buy_menu.png", "ascent": 13, "height": 222, "chars": ["\ue000"]},
-    ]}
+    provs = [{"type": "space", "advances": {"\uf801": -1, "\uf808": -8, "\uf8b1": -177}},
+             {"type": "bitmap", "file": f"{NS}:font/buy_menu.png", "ascent": 13, "height": 222, "chars": ["\ue000"]}]
+    for rows, ch in MENU_GLYPHS.items():
+        provs.append({"type": "bitmap", "file": f"{NS}:font/menu_{rows}.png", "ascent": 13, "height": 222, "chars": [ch]})
+    return {"providers": provs}
 
 def model_json(m, kind):
     span = m.fit()
@@ -710,11 +734,101 @@ def anim_table():
     """Eklentinin okudugu kare sayilari: assets/pisanstrike/anim.json (bilgi amacli)."""
     return {"draw": ANIM_FRAMES_FIXED[ANIM_DRAW], "inspect": ANIM_FRAMES_FIXED[ANIM_INSPECT], "recoil": ANIM_FRAMES_FIXED[ANIM_RECOIL]}
 
+
+# ------------------------------------------------------------------ HUD (aksiyon cubugu + olum akisi)
+# pisanstrike:hud yazi tipi: beyaz simgeler (yazi rengiyle boyanir), koyu kutular ve kaydirma bosluklari.
+HUD_ICONS = ["health", "armor", "armor_helmet", "ammo", "money", "headshot", "pistol", "smg", "rifle", "sniper",
+             "shotgun", "heavy", "knife", "grenade", "bomb", "skull", "wall", "kit"]
+HUD_PANELS = {"": 76, "": 136, "": 120}   # sol, sag, orta (izleme)
+
+def _hud_icon(name):
+    from PIL import ImageDraw
+    im = Image.new("RGBA", (16, 9), (0, 0, 0, 0)); d = ImageDraw.Draw(im); W = (255, 255, 255, 255)
+    if name == "health":
+        d.rectangle([3, 0, 5, 8], fill=W); d.rectangle([0, 3, 8, 5], fill=W); im = im.crop((0, 0, 9, 9))
+    elif name in ("armor", "armor_helmet"):
+        d.polygon([(0, 0), (8, 0), (8, 4), (4, 8), (0, 4)], fill=W)
+        d.polygon([(2, 2), (6, 2), (6, 4), (4, 6), (2, 4)], fill=(255, 255, 255, 120))
+        if name == "armor_helmet":
+            d.rectangle([10, 1, 14, 2], fill=W); d.rectangle([9, 3, 15, 6], fill=W); im = im.crop((0, 0, 16, 9))
+        else:
+            im = im.crop((0, 0, 9, 9))
+    elif name == "ammo":
+        for x in (0, 4, 8):
+            d.rectangle([x, 2, x + 2, 8], fill=W); d.rectangle([x, 0, x + 2, 1], fill=(255, 255, 255, 170))
+        im = im.crop((0, 0, 11, 9))
+    elif name == "money":
+        d.ellipse([0, 0, 8, 8], fill=W); d.line([4, 1, 4, 7], fill=(0, 0, 0, 0)); d.line([2, 3, 6, 3], fill=(0, 0, 0, 0)); d.line([2, 5, 6, 5], fill=(0, 0, 0, 0))
+        im = im.crop((0, 0, 9, 9))
+    elif name == "headshot":
+        d.ellipse([0, 0, 8, 8], outline=W); d.line([4, 0, 4, 8], fill=W); d.line([0, 4, 8, 4], fill=W); im = im.crop((0, 0, 9, 9))
+    elif name == "pistol":
+        d.rectangle([0, 1, 9, 3], fill=W); d.rectangle([5, 4, 8, 8], fill=W); im = im.crop((0, 0, 10, 9))
+    elif name == "smg":
+        d.rectangle([0, 2, 12, 4], fill=W); d.rectangle([7, 5, 9, 8], fill=W); d.rectangle([3, 5, 4, 7], fill=W); d.rectangle([12, 3, 14, 5], fill=W); im = im.crop((0, 0, 15, 9))
+    elif name == "rifle":
+        d.rectangle([0, 2, 15, 3], fill=W); d.rectangle([4, 4, 7, 4], fill=W); d.rectangle([5, 5, 6, 8], fill=W)
+        d.rectangle([9, 4, 10, 7], fill=W); d.rectangle([12, 3, 15, 5], fill=W); im = im.crop((0, 0, 16, 9))
+    elif name == "sniper":
+        d.rectangle([0, 3, 15, 4], fill=W); d.rectangle([5, 0, 10, 1], fill=W); d.rectangle([7, 2, 8, 2], fill=W)
+        d.rectangle([11, 5, 12, 8], fill=W); d.rectangle([13, 4, 15, 6], fill=W); im = im.crop((0, 0, 16, 9))
+    elif name == "shotgun":
+        d.rectangle([0, 2, 15, 3], fill=W); d.rectangle([3, 4, 8, 5], fill=W); d.rectangle([11, 3, 15, 6], fill=W); im = im.crop((0, 0, 16, 9))
+    elif name == "heavy":
+        d.rectangle([0, 2, 15, 4], fill=W); d.rectangle([5, 5, 9, 8], fill=W); d.rectangle([2, 0, 3, 1], fill=W); im = im.crop((0, 0, 16, 9))
+    elif name == "knife":
+        d.polygon([(0, 4), (9, 2), (9, 5)], fill=W); d.rectangle([10, 3, 14, 5], fill=W); im = im.crop((0, 0, 15, 9))
+    elif name == "grenade":
+        d.ellipse([0, 2, 6, 8], fill=W); d.rectangle([2, 0, 5, 1], fill=W); im = im.crop((0, 0, 8, 9))
+    elif name == "bomb":
+        d.rectangle([0, 2, 10, 8], fill=W); d.rectangle([2, 4, 8, 6], fill=(255, 255, 255, 110)); d.line([9, 0, 11, 2], fill=W); im = im.crop((0, 0, 12, 9))
+    elif name == "skull":
+        d.ellipse([0, 0, 8, 6], fill=W); d.rectangle([2, 6, 6, 8], fill=W)
+        d.point([(2, 3), (3, 3), (5, 3), (6, 3)], fill=(0, 0, 0, 0)); im = im.crop((0, 0, 9, 9))
+    elif name == "wall":
+        for y in (0, 3, 6):
+            d.rectangle([0, y, 10, y + 1], fill=W)
+        d.line([5, 0, 5, 1], fill=(0, 0, 0, 0)); d.line([2, 3, 2, 4], fill=(0, 0, 0, 0)); d.line([8, 3, 8, 4], fill=(0, 0, 0, 0)); d.line([5, 6, 5, 7], fill=(0, 0, 0, 0))
+        im = im.crop((0, 0, 11, 9))
+    elif name == "kit":
+        d.rectangle([0, 2, 9, 8], fill=W); d.rectangle([3, 0, 6, 1], fill=W); d.line([4, 3, 4, 7], fill=(0, 0, 0, 0)); d.line([2, 5, 7, 5], fill=(0, 0, 0, 0))
+        im = im.crop((0, 0, 10, 9))
+    buf = io.BytesIO(); im.save(buf, "PNG"); return buf.getvalue()
+
+def _hud_panel(w):
+    from PIL import ImageDraw
+    im = Image.new("RGBA", (w, 13), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle([0, 0, w - 1, 12], radius=3, fill=(10, 12, 16, 150))
+    d.line([2, 12, w - 3, 12], fill=(230, 140, 40, 200))
+    buf = io.BytesIO(); im.save(buf, "PNG"); return buf.getvalue()
+
+def hud_font(files):
+    provs = []
+    adv = {}
+    for i, n in enumerate([1, 2, 4, 8, 16, 32, 64, 128]):
+        adv[chr(0xf300 + i)] = -n
+        adv[chr(0xf310 + i)] = n
+    provs.append({"type": "space", "advances": adv})
+    for i, name in enumerate(HUD_ICONS):
+        files[f"assets/{NS}/textures/font/hud/{name}.png"] = _hud_icon(name)
+        provs.append({"type": "bitmap", "file": f"{NS}:font/hud/{name}.png", "ascent": 8, "height": 9, "chars": [chr(0xe300 + i)]})
+    for ch, w in HUD_PANELS.items():
+        files[f"assets/{NS}/textures/font/hud/panel_{w}.png"] = _hud_panel(w)
+        provs.append({"type": "bitmap", "file": f"{NS}:font/hud/panel_{w}.png", "ascent": 10, "height": 13, "chars": [ch]})
+    files[f"assets/{NS}/font/hud.json"] = json.dumps({"providers": provs}, indent=1).encode()
+    # olum akisi pembe bossbar'lari: 1.20.2+ istemcilerde cubugun kendisi gorunmez (sadece yazi)
+    blank = io.BytesIO(); Image.new("RGBA", (182, 5), (0, 0, 0, 0)).save(blank, "PNG")
+    for part in ("pink_background", "pink_progress"):
+        files[f"assets/minecraft/textures/gui/sprites/boss_bar/{part}.png"] = blank.getvalue()
+
 def build(out):
     files = {}
     files[f"assets/{NS}/textures/item/palette.png"] = palette_png()
     files["assets/minecraft/textures/misc/pumpkinblur.png"] = scope_overlay_png()
     files[f"assets/{NS}/textures/font/buy_menu.png"] = buy_menu_png()
+    hud_font(files)
+    for rows in MENU_GLYPHS:
+        files[f"assets/{NS}/textures/font/menu_{rows}.png"] = generic_menu_png(rows)
     files[f"assets/{NS}/font/menu.json"] = json.dumps(menu_font_json(), indent=1).encode()
     # durbun acikken basa takilan balkabagi baskalarina gorunmesin: bos model
     files[f"assets/{NS}/models/item/scope_hidden.json"] = json.dumps({"textures": {"particle": f"{NS}:item/palette"}, "elements": []}).encode()
