@@ -105,7 +105,7 @@ final class Anim {
          // istemci tarafinda: bekleme suresi verilir, kareyi istemci her ekran karesinde secer
          int ticks = frames(anim, w);
          this.playing.put(p.getUniqueId(), new State(key, anim, ticks, w.model, this.tick, it.getType()));
-         this.apply(p, it, cmd(anim == DRAW ? CD_DRAW : CD_RELOAD, w.model, this.tier(p)));
+         this.apply(p, it, cmd(anim == DRAW ? CD_DRAW : CD_RELOAD, w.model, 0));
          p.setCooldown(it.getType(), ticks);
          return true;
       }

@@ -1,5 +1,5 @@
 name: PisanStrike
-version: 1.8.0
+version: 1.9.0
 main: tr.pisan.strike.StrikePlugin
 api-version: '1.20'
 description: CS2 tarzi oyun - silahlar, bomba, market, parti, harita secimi, 1v1 ve olum maci. Mod gerektirmez.
@@ -25,8 +25,8 @@ commands:
     usage: /dereceli [1v1|2v2|3v3|4v4|5v5|ayril|sira]
     aliases: [ranked, rank]
   3dkalite:
-    description: 3D silah modeli kalitesi (dusuk, orta, yuksek)
-    usage: /3dkalite [dusuk|orta|yuksek]
+    description: 3D silah modeli kalitesi (dusuk, orta, yuksek, ekstra, ultra)
+    usage: /3dkalite [dusuk|orta|yuksek|ekstra|ultra]
     aliases: [kalite, 3dquality]
   animkalite:
     description: Silah animasyonu kalitesi (dusuk 20, orta 60, yuksek 120 kare)

@@ -5,6 +5,10 @@ web-relay-key: ""
 # 3D silah kaynak paketi (plugin her oyuncuya girişte gönderir)
 resource-pack-url: ""
 resource-pack-sha1: ""
+# Kalite x animasyon paketleri (dolu ise asagidaki tekli ayarlar yerine bu kullanilir):
+# <packs-url>PisanStrike-<dusuk|orta|yuksek|ekstra|ultra>-<20|60|120>.zip, SHA1'leri packs-sha1 altinda
+packs-url: ""
+packs-sha1: {}
 # /3dkalite orta ve yuksek icin paketler (bos ise dusuk paket kullanilir)
 resource-pack-url-orta: ""
 resource-pack-sha1-orta: ""

@@ -1542,20 +1542,31 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
    }
 
    /** 3D silah paketini oyuncuya gonderir (server.properties'e bagli kalmadan). */
-   static final String[] QUALITIES = {"dusuk", "orta", "yuksek"};
-   static final String[] QUALITY_NAMES = {"Düşük", "Orta", "Yüksek"};
+   static final String[] QUALITIES = {"dusuk", "orta", "yuksek", "ekstra", "ultra"};
+   static final String[] QUALITY_NAMES = {"Düşük", "Orta", "Yüksek", "Ekstra Yüksek", "Ultra"};
+   static final int[] ANIM_FPS = {20, 60, 120};
 
    /** Oyuncunun sectigi 3D model kalitesi (0 dusuk/varsayilan, 1 orta, 2 yuksek). */
    int quality(Player p) {
       Integer q = p.getPersistentDataContainer().get(new NamespacedKey(this, "kalite"), org.bukkit.persistence.PersistentDataType.INTEGER);
-      return q == null ? 0 : Math.max(0, Math.min(2, q));
+      return q == null ? 0 : Math.max(0, Math.min(QUALITIES.length - 1, q));
    }
 
    void sendPack(Player p) {
       int q = this.quality(p);
-      String suffix = q == 0 ? "" : "-" + QUALITIES[q];
-      String url = this.getConfig().getString("resource-pack-url" + suffix, "");
-      String sha = this.getConfig().getString("resource-pack-sha1" + suffix, "");
+      String url, sha;
+      String base = this.getConfig().getString("packs-url", "");
+      if (base != null && !base.isBlank()) {
+         // her model kalitesi x animasyon kalitesi icin ayri paket (sadece secilen kare seti yuklenir)
+         String key = QUALITIES[q] + "-" + ANIM_FPS[this.anim.tier(p)];
+         url = base + "PisanStrike-" + key + ".zip";
+         sha = this.getConfig().getString("packs-sha1." + key, "");
+      } else {
+         String suffix = q == 0 ? "" : "-" + QUALITIES[q];
+         url = this.getConfig().getString("resource-pack-url" + suffix, "");
+         sha = this.getConfig().getString("resource-pack-sha1" + suffix, "");
+      }
+
       if (url == null || url.isBlank()) {
          url = this.getConfig().getString("resource-pack-url", "");
          sha = this.getConfig().getString("resource-pack-sha1", "");
@@ -1607,8 +1618,17 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
          return;
       }
 
+      if (q == cur) {
+         p.sendMessage("§7Zaten §e" + Anim.TIER_NAMES[q] + "§7 animasyondasın.");
+         return;
+      }
+
       this.anim.setTier(p, q);
-      p.sendMessage("§aAnimasyon kalitesi: §e" + Anim.TIER_NAMES[q]);
+      p.sendMessage("§aAnimasyon kalitesi: §e" + Anim.TIER_NAMES[q] + "§a. Yeni paket yükleniyor...");
+      if (q == 2) {
+         p.sendMessage("§7Kasma olursa §e/animkalite orta§7 ya da §edusuk§7 yaz.");
+      }
+      this.sendPack(p);
    }
 
    /** /3dkalite [dusuk|orta|yuksek] */
@@ -1617,8 +1637,9 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       if (a.length == 0) {
          p.sendMessage("§63D model kalitesi: §e" + QUALITY_NAMES[cur]);
          net.md_5.bungee.api.chat.TextComponent line = new net.md_5.bungee.api.chat.TextComponent("§7Seç: ");
-         String[] info = {"Varsayılan, eski/zayıf cihazlar için", "Daha düzgün modeller, çoğu bilgisayar için", "En detaylı modeller, güçlü bilgisayarlar için"};
-         for (int i = 0; i < 3; i++) {
+         String[] info = {"Varsayılan, eski/zayıf cihazlar için", "Daha düzgün modeller, çoğu bilgisayar için", "Detaylı modeller, iyi bilgisayarlar için",
+            "Çok detaylı modeller, güçlü bilgisayarlar için", "En detaylı modeller, çok güçlü bilgisayarlar için"};
+         for (int i = 0; i < QUALITIES.length; i++) {
             net.md_5.bungee.api.chat.TextComponent b = new net.md_5.bungee.api.chat.TextComponent((i == cur ? "§a§l" : "§b") + "[" + QUALITY_NAMES[i] + "] ");
             b.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND, "/3dkalite " + QUALITIES[i]));
             b.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT,
@@ -1631,14 +1652,14 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
 
       String arg = a[0].toLowerCase(Locale.ROOT).replace("ü", "u").replace("ş", "s");
       int q = -1;
-      for (int i = 0; i < 3; i++) {
-         if (arg.equals(QUALITIES[i]) || arg.equals(String.valueOf(i + 1))) {
+      for (int i = 0; i < QUALITIES.length; i++) {
+         if (arg.equals(QUALITIES[i]) || arg.equals(String.valueOf(i + 1)) || arg.replace(" ", "").equals("ekstrayuksek") && i == 3) {
             q = i;
          }
       }
 
       if (q < 0) {
-         p.sendMessage("§cKullanım: /3dkalite dusuk|orta|yuksek");
+         p.sendMessage("§cKullanım: /3dkalite dusuk|orta|yuksek|ekstra|ultra");
          return;
       }
 
@@ -1649,8 +1670,8 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
 
       p.getPersistentDataContainer().set(new NamespacedKey(this, "kalite"), org.bukkit.persistence.PersistentDataType.INTEGER, q);
       p.sendMessage("§a3D kalite: §e" + QUALITY_NAMES[q] + "§a. Yeni paket yükleniyor...");
-      if (q == 2) {
-         p.sendMessage("§7Kasma olursa §e/3dkalite orta§7 ya da §edusuk§7 yaz.");
+      if (q >= 2) {
+         p.sendMessage("§7Kasma olursa daha düşük bir kalite seç: §e/3dkalite orta§7 ya da §edusuk");
       }
       this.sendPack(p);
    }

@@ -719,22 +719,40 @@ def anim_display(base_fp, pose, knife=False):
 # suresi" (cooldown) verir, istemci bu surenin ilerleyisini her ekran karesinde kendi hesaplar ve
 # minecraft:cooldown ozelligiyle dogru kareyi secer. Boylece animasyon sunucunun 20 tick'iyle sinirli
 # kalmaz. 120 kare/sn'lik tek bir set uretilir; 60'ta her 2., 20'de her 6. kare kullanilir.
-ANIM_CD_DRAW, ANIM_CD_RELOAD = 5, 6              # CMD: ANIM_CMD(5|6, silah, kalite 0/1/2)
-ANIM_CD_FPS = (20, 60, 120)
+ANIM_CD_DRAW, ANIM_CD_RELOAD = 5, 6              # CMD: ANIM_CMD(5|6, silah, 0)
+ANIM_FPS = int(os.environ.get("PISAN_ANIM_FPS", "60"))   # paket basina tek kare hizi: 20 / 60 / 120
 DRAW_SECONDS = 0.5
+# Animasyon kareleri hafif bir model kopyasini (countercraft-hq-anim) kullanir: Minecraft her kare
+# icin geometriyi ayrica bellekte tuttugu icin tam kaliteli kareler 120'de 1 GB'tan fazla yer tutuyordu.
+ANIM_LOD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "countercraft-hq-anim")
 
 def anim_cd_frames(anim, cmd):
     sec = DRAW_SECONDS if anim == ANIM_CD_DRAW else RELOAD_TIMES.get(cmd, 2.5)
-    return max(6, int(round(sec * 20)) * 6)      # 120 kare/sn, 6'nin kati (alt setler tam bolunsun)
+    return max(4, int(round(sec * ANIM_FPS)))
+
+def lod_model(files, name, cc_name, display_map):
+    """Animasyon karelerinin ust modeli: hafif geometri, tam modelle ayni el duruşu."""
+    path = os.path.join(ANIM_LOD_DIR, "models", "item", "hq", f"{cc_name}.json")
+    if not os.path.exists(path):
+        return f"{NS}:item/n/{name}"
+    d = json.load(open(path))
+    tex = f"{CC_NS}:item/hq_anim/{cc_name}"
+    files[f"assets/{CC_NS}/textures/item/hq_anim/{cc_name}.png"] = open(
+        os.path.join(ANIM_LOD_DIR, "textures", "item", "hq", f"{cc_name}.png"), "rb").read()
+    files[f"assets/{NS}/models/item/lod/{name}.json"] = json.dumps(
+        {"textures": {"particle": tex, "tex": tex}, "elements": d["elements"], "display": display_map}, separators=(",", ":")).encode()
+    return f"{NS}:item/lod/{name}"
 
 def anim_models(files, name, cmd, new_display_map, knife=False):
     """Bir silahin animasyonlarini uretir; [(cmd, item_model_tanimi)] dondurur."""
     cases = []
+    cc = "knife" if name == "knife" else json.load(open(os.path.join(CC_DIR, "weapon_map.json"))).get(name)
+    parent = lod_model(files, name, cc, new_display_map) if cc else f"{NS}:item/n/{name}"
     base = {"type": "minecraft:model", "model": f"{NS}:item/n/{name}"}
     def frame_model(a, f, t, key):
         path = f"{NS}:item/a/{name}/{key}_{f}"
         files[f"assets/{NS}/models/item/a/{name}/{key}_{f}.json"] = json.dumps(
-            {"parent": f"{NS}:item/n/{name}", "display": anim_display(new_display_map, anim_pose(a, t), knife)},
+            {"parent": parent, "display": anim_display(new_display_map, anim_pose(a, t), knife)},
             separators=(",", ":")).encode()
         return path
     # tick ile adimlanan: inceleme, geri tepme
@@ -742,20 +760,15 @@ def anim_models(files, name, cmd, new_display_map, knife=False):
         n = anim_frames(a, cmd)
         for f in range(n):
             cases.append((ANIM_CMD(a, cmd, f), {"type": "minecraft:model", "model": frame_model(a, f, f / max(1, n - 1), str(a))}))
-    # istemci tarafinda (cooldown) oynayan: cekme, sarjor
+    # istemci tarafinda (cooldown) oynayan: cekme, sarjor. cooldown 1 -> 0 iner; ilerleme = 1 - cooldown
     for cd_anim, pose_anim in ((ANIM_CD_DRAW, ANIM_DRAW),) + (() if knife else ((ANIM_CD_RELOAD, ANIM_RELOAD),)):
         n = anim_cd_frames(cd_anim, cmd)
-        paths = [frame_model(pose_anim, k, k / (n - 1), f"c{pose_anim}") for k in range(n)]
-        for tier, fps in enumerate(ANIM_CD_FPS):
-            step = 120 // fps
-            sub = list(range(0, n, step))
-            m = len(sub)
-            # cooldown 1 -> 0 iner; ilerleme = 1 - cooldown
-            entries = [{"threshold": round((m - 1 - j) / m, 6), "model": {"type": "minecraft:model", "model": paths[k]}}
-                       for j, k in enumerate(sub)]
-            entries.sort(key=lambda e: e["threshold"])
-            cases.append((ANIM_CMD(cd_anim, cmd, tier), {"type": "minecraft:range_dispatch", "property": "minecraft:cooldown",
-                                                          "entries": entries, "fallback": base}))
+        entries = [{"threshold": round((n - 1 - k) / n, 6),
+                    "model": {"type": "minecraft:model", "model": frame_model(pose_anim, k, k / (n - 1), f"c{pose_anim}")}}
+                   for k in range(n)]
+        entries.sort(key=lambda e: e["threshold"])
+        cases.append((ANIM_CMD(cd_anim, cmd, 0), {"type": "minecraft:range_dispatch", "property": "minecraft:cooldown",
+                                                    "entries": entries, "fallback": base}))
     return cases
 
 def anim_table():
