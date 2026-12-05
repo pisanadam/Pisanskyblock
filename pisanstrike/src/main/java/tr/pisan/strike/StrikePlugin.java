@@ -94,6 +94,7 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       this.KEY_W = new NamespacedKey(this, "weapon");
       this.KEY_UID = new NamespacedKey(this, "uid");
       this.KEY_UI = new NamespacedKey(this, "ui");
+      this.anim = new Anim(this);
       this.world = new WorldCreator("pisan_strike").generator(new ChunkGenerator() {
       }).createWorld();
       this.world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
@@ -1228,6 +1229,8 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       }
    }
 
+   Anim anim;
+
    /** Saldiri anindaki vurus gostergesi (vanilla sifirlamadan once okunur). */
    final Map<UUID, Float> swingCharge = new HashMap<>();
 
@@ -1361,7 +1364,20 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
    @EventHandler
    public void swap(PlayerSwapHandItemsEvent var1) {
       var1.setCancelled(true);
-      this.reloadKey(var1.getPlayer());
+      // F: sarjor dolu (ya da bicak) ise inceleme animasyonu, degilse sarjor degistir
+      Player p = var1.getPlayer();
+      Game g = this.gameOf.get(p.getUniqueId());
+      ItemStack it = p.getInventory().getItemInMainHand();
+      Weapon w = this.weaponOf(it);
+      if (g != null && w != null) {
+         int[] a = this.uidOf(it) == null ? null : g.ammo.get(this.uidOf(it));
+         if (w.kind == Weapon.Kind.KNIFE || (w.gun() && a != null && (a[0] >= w.mag || a[1] <= 0))) {
+            this.anim.play(p, Anim.INSPECT);
+            return;
+         }
+      }
+
+      this.reloadKey(p);
    }
 
    @EventHandler
@@ -1382,6 +1398,8 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
                var1.setCancelled(false);
             } else {
                this.reloadKey(var2);
+               // istemci Q'ya basinca esyayi elden siler (tahmin); iptal edildigini hemen bildir
+               Bukkit.getScheduler().runTask(this, var2::updateInventory);
             }
          }
       }
@@ -1404,7 +1422,10 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
    public void held(PlayerItemHeldEvent var1) {
       Game var2 = this.gameOf.get(var1.getPlayer().getUniqueId());
       if (var2 != null) {
-         Bukkit.getScheduler().runTask(this, () -> var2.speed(var1.getPlayer()));
+         Bukkit.getScheduler().runTask(this, () -> {
+            var2.speed(var1.getPlayer());
+            this.anim.play(var1.getPlayer(), Anim.DRAW);
+         });
       }
    }
 
@@ -1600,6 +1621,7 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
 
    @EventHandler
    public void quit(PlayerQuitEvent var1) {
+      this.anim.forget(var1.getPlayer().getUniqueId());
       Player var2 = var1.getPlayer();
       var1.setQuitMessage(null);
       Game var3 = this.gameOf.remove(var2.getUniqueId());

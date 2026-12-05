@@ -946,8 +946,10 @@ final class Game {
             this.unscope(var1, var2);
          }
 
-         // sarjor degistirme pozu (kaynak paketindeki CustomModelData + 500 modeli)
-         this.setModel(var1.getInventory().getItemInMainHand(), var3.model + RELOAD_MODEL_OFFSET);
+         // yeni istemcilerde akici animasyon, eskilerde tek poz (kaynak paketindeki CustomModelData + 500)
+         if (!this.plugin.anim.play(var1, Anim.RELOAD)) {
+            this.setModel(var1.getInventory().getItemInMainHand(), var3.model + RELOAD_MODEL_OFFSET);
+         }
          if (!this.ccSound(var1.getLocation(), var3, "clip_out", 0.9F)) {
             var1.getWorld().playSound(var1.getLocation(), Sound.ITEM_CROSSBOW_LOADING_START, 0.8F, 1.2F);
          }
@@ -968,6 +970,7 @@ final class Game {
             } else if (var2.scoped) {
                this.unscope(var1, var2);
             } else {
+               this.plugin.anim.stop(var1);
                var2.scoped = true;
                var2.zoom = 1;
                var1.addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 1000000, 3, false, false, false));
@@ -1027,14 +1030,31 @@ final class Game {
 
    /** Atis efektleri: namlu alevi (susturucuda sadece duman), kivilcim ve sagdan firlayan kovan. */
    void muzzleEffects(World w, Location muzzle, Vector dir, Weapon wpn, boolean silenced) {
-      w.spawnParticle(Particle.SMOKE_NORMAL, muzzle, silenced ? 3 : 2, 0.02, 0.02, 0.02, 0.01);
+      this.muzzleEffects(w, muzzle, dir, wpn, silenced, null);
+   }
+
+   /** Atis efektleri; ates eden oyuncunun kendisine gosterilmez (namlu alevi 1. sahista ekrani kapatiyordu). */
+   void muzzleEffects(World w, Location muzzle, Vector dir, Weapon wpn, boolean silenced, Player shooter) {
+      List<Player> viewers = new ArrayList<>();
+      for (Player pl : w.getPlayers()) {
+         if (pl != shooter && pl.getLocation().distanceSquared(muzzle) < 4096.0) {
+            viewers.add(pl);
+         }
+      }
+
+      for (Player v : viewers) {
+         v.spawnParticle(Particle.SMOKE_NORMAL, muzzle, silenced ? 3 : 2, 0.02, 0.02, 0.02, 0.01);
+      }
+
       if (!silenced) {
          boolean big = wpn.kind == Weapon.Kind.SNIPER || wpn.kind == Weapon.Kind.SHOTGUN || wpn.kind == Weapon.Kind.HEAVY;
          float size = big ? 1.6F : (wpn.kind == Weapon.Kind.PISTOL ? 0.8F : 1.1F);
-         w.spawnParticle(Particle.DUST_COLOR_TRANSITION, muzzle.clone().add(dir.clone().multiply(0.15)), big ? 6 : 4, 0.04, 0.04, 0.04, 0.0,
-            new Particle.DustTransition(Color.fromRGB(255, 240, 150), Color.fromRGB(255, 120, 20), size));
-         w.spawnParticle(Particle.FLAME, muzzle, big ? 3 : 1, 0.02, 0.02, 0.02, 0.01);
-         w.spawnParticle(Particle.CRIT, muzzle, 2, 0.03, 0.03, 0.03, 0.15);
+         Particle.DustTransition flash = new Particle.DustTransition(Color.fromRGB(255, 240, 150), Color.fromRGB(255, 120, 20), size);
+         for (Player v : viewers) {
+            v.spawnParticle(Particle.DUST_COLOR_TRANSITION, muzzle.clone().add(dir.clone().multiply(0.15)), big ? 6 : 4, 0.04, 0.04, 0.04, 0.0, flash);
+            v.spawnParticle(Particle.FLAME, muzzle, big ? 3 : 1, 0.02, 0.02, 0.02, 0.01);
+            v.spawnParticle(Particle.CRIT, muzzle, 2, 0.03, 0.03, 0.03, 0.15);
+         }
       }
 
       if (wpn.kind != Weapon.Kind.SHOTGUN || wpn.auto) {
@@ -1042,7 +1062,9 @@ final class Game {
          if (right.lengthSquared() > 1.0E-6) {
             right.normalize().multiply(-0.18);
             Location shell = muzzle.clone().add(dir.clone().multiply(-0.45)).add(right.clone().multiply(0.6));
-            w.spawnParticle(Particle.ITEM_CRACK, shell, 1, right.getX(), 0.12, right.getZ(), 0.25, new ItemStack(Material.GOLD_NUGGET));
+            for (Player v : viewers) {
+               v.spawnParticle(Particle.ITEM_CRACK, shell, 1, right.getX(), 0.12, right.getZ(), 0.25, new ItemStack(Material.GOLD_NUGGET));
+            }
          }
       }
    }
@@ -1134,7 +1156,8 @@ final class Game {
          .add(var10.clone().multiply(0.8))
          .add(rotate(var10, 0.0, 1.5707963267948966).setY(0).normalize().multiply(-0.25))
          .add(0.0, -0.2, 0.0);
-      this.muzzleEffects(var1.getWorld(), var18, var10, var3, var17);
+      this.muzzleEffects(var1.getWorld(), var18, var10, var3, var17, var1);
+      this.plugin.anim.play(var1, Anim.RECOIL);
 
       if (var3.kind == Weapon.Kind.SNIPER && var2.scoped) {
          this.unscope(var1, var2);

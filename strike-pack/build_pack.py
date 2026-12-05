@@ -607,6 +607,109 @@ VANILLA = {
     "carved_pumpkin": {"parent": "block/carved_pumpkin"},
 }
 
+
+# ------------------------------------------------------------------ 1. sahis animasyonlari (1.21.4+ istemciler)
+# Eklenti animasyon sirasinda elindeki silahin CustomModelData'sini her tick (saniyede 20 kare)
+# ANIM_CMD(anim, cmd, kare) yapar. Her kare, silahin yeni-istemci modelini (n/<ad>) miras alan ve sadece
+# 1. sahis duruşunu degistiren kucuk bir alt modeldir; hareket anahtar kareler arasinda yumusak
+# (smoothstep) gecisle hesaplanir. items/*.json'da hand_animation_on_swap=false oldugu icin model
+# degisirken el inip kalkmaz, hareket akici gorunur.
+ANIM_DRAW, ANIM_RELOAD, ANIM_INSPECT, ANIM_RECOIL = 1, 2, 3, 4
+
+def ANIM_CMD(anim, cmd, frame):
+    return anim * 1_000_000 + cmd * 100 + frame
+
+# anahtar kareler: (zaman 0..1, dx, dy, dz, yaw, pitch)  pitch<0 namlu yukari
+ANIM_KEYS = {
+    ANIM_DRAW: [(0.0, 0.6, -5.5, 0.0, 12, 28), (0.55, 0.1, -0.6, 0.0, 2, 4), (1.0, 0, 0, 0, 0, 0)],
+    ANIM_RELOAD: [(0.0, 0, 0, 0, 0, 0),
+                  (0.14, -0.9, -1.4, 0.2, 7, -12),     # silah iceri ve yukari doner
+                  (0.28, -1.4, -2.4, 0.3, 11, -20),    # sarjor cikar
+                  (0.40, -1.4, -3.1, 0.3, 12, -22),    # el asagi: yeni sarjor
+                  (0.56, -1.3, -2.2, -0.2, 11, -17),   # sarjor yerine itilir
+                  (0.61, -1.3, -2.7, -0.1, 11, -19),   # takilma sarsintisi
+                  (0.74, -0.8, -1.5, 0.7, 5, -9),      # mekanizma geri cekilir
+                  (0.81, -0.5, -1.1, 0.0, 3, -6),      # birakilir
+                  (1.0, 0, 0, 0, 0, 0)],
+    ANIM_INSPECT: [(0.0, 0, 0, 0, 0, 0),
+                   (0.18, -1.6, 0.6, 0.4, 52, -6),     # yan cevrilir
+                   (0.48, -1.7, 0.8, 0.4, 62, 9),
+                   (0.62, -1.0, 1.2, 0.2, -8, -22),    # ustten bakilir
+                   (0.84, -0.3, 0.4, 0.0, -2, -8),
+                   (1.0, 0, 0, 0, 0, 0)],
+    ANIM_RECOIL: [(0.0, 0, 0.15, 0.9, 0, -5), (0.5, 0, 0.08, 0.45, 0, -2.5), (1.0, 0, 0, 0.05, 0, -0.3)],
+}
+ANIM_FRAMES_FIXED = {ANIM_DRAW: 10, ANIM_INSPECT: 64, ANIM_RECOIL: 3}
+
+def _smooth(t):
+    return t * t * (3 - 2 * t)
+
+def anim_pose(anim, t):
+    keys = ANIM_KEYS[anim]
+    for (t0, *a), (t1, *b) in zip(keys, keys[1:]):
+        if t <= t1:
+            u = 0.0 if t1 == t0 else _smooth((t - t0) / (t1 - t0))
+            return [x + (y - x) * u for x, y in zip(a, b)]
+    return list(keys[-1][1:])
+
+def weapon_reload_times():
+    """Weapon.java'daki gun(...) satirlarindan sarjor degistirme suresi (sn) -> model cmd."""
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pisanstrike", "src", "main", "java", "tr", "pisan", "strike", "Weapon.java")
+    out = {}
+    if os.path.exists(src):
+        for line in open(src, encoding="utf-8"):
+            line = line.strip()
+            if line.startswith("gun(") and line.endswith(");"):
+                args = [a.strip() for a in line[4:-2].split(",")]
+                try:
+                    out[int(args[-1])] = float(args[12])
+                except (ValueError, IndexError):
+                    pass
+    return out
+
+RELOAD_TIMES = weapon_reload_times()
+
+def anim_frames(anim, cmd):
+    if anim == ANIM_RELOAD:
+        return max(10, min(99, int(round(RELOAD_TIMES.get(cmd, 2.5) * 20))))
+    return ANIM_FRAMES_FIXED[anim]
+
+def anim_display(base_fp, pose, knife=False):
+    dx, dy, dz, yaw, pitch = pose
+    out = {}
+    for k, sx in (("firstperson_righthand", 1), ("firstperson_lefthand", -1)):
+        if k not in base_fp:
+            continue
+        d = json.loads(json.dumps(base_fp[k]))
+        r = list(d.get("rotation", [0, 0, 0])); t = list(d.get("translation", [0, 0, 0]))
+        if knife:   # bicak dikey modelli: egim yerine x eksenini kullan
+            r = [r[0] + pitch, r[1] + sx * yaw, r[2]]
+        else:
+            r = [r[0], r[1] + sx * yaw, r[2] + sx * pitch]
+        t = [t[0] + sx * dx, t[1] + dy, t[2] + dz]
+        d["rotation"] = [round(v, 2) for v in r]; d["translation"] = [round(v, 3) for v in t]
+        out[k] = d
+    return out
+
+def anim_models(files, name, cmd, new_display_map, knife=False):
+    """Bir silahin butun animasyon karelerini uretir; (cmd, model) listesi dondurur."""
+    cases = []
+    anims = (ANIM_DRAW, ANIM_INSPECT) if knife else (ANIM_DRAW, ANIM_RELOAD, ANIM_INSPECT, ANIM_RECOIL)
+    for a in anims:
+        n = anim_frames(a, cmd)
+        for f in range(n):
+            t = f / max(1, n - 1)
+            path = f"{NS}:item/a/{name}/{a}_{f}"
+            files[f"assets/{NS}/models/item/a/{name}/{a}_{f}.json"] = json.dumps(
+                {"parent": f"{NS}:item/n/{name}", "display": anim_display(new_display_map, anim_pose(a, t), knife)},
+                separators=(",", ":")).encode()
+            cases.append((ANIM_CMD(a, cmd, f), path))
+    return cases
+
+def anim_table():
+    """Eklentinin okudugu kare sayilari: assets/pisanstrike/anim.json (bilgi amacli)."""
+    return {"draw": ANIM_FRAMES_FIXED[ANIM_DRAW], "inspect": ANIM_FRAMES_FIXED[ANIM_INSPECT], "recoil": ANIM_FRAMES_FIXED[ANIM_RECOIL]}
+
 def build(out):
     files = {}
     files[f"assets/{NS}/textures/item/palette.png"] = palette_png()
@@ -624,6 +727,7 @@ def build(out):
         base.setdefault("overrides", [])
         cases = []
         reload_cases = []
+        anim_cases = []
         for cmd in sorted(entries):
             name, m = entries[cmd]
             kind = "gun" if item in (GUN_ITEM, "iron_sword", "lightning_rod") else "thing"
@@ -658,12 +762,14 @@ def build(out):
                 files[f"assets/{NS}/models/item/n/{name}.json"] = json.dumps(
                     {"parent": f"{NS}:item/{name}", "display": apply_zoff(new_display(orig_display), zoff)}, separators=(",", ":")).encode()
                 new_model = f"{NS}:item/n/{name}"
+                anim_cases.extend(anim_models(files, name, cmd, apply_zoff(new_display(orig_display), zoff), knife=(name == "knife")))
             cases.append((cmd, new_model))
             if reload_models:
                 reload_cases.append(reload_models)
         for rcmd, old_m, new_m in sorted(reload_cases):
             base["overrides"].append({"predicate": {"custom_model_data": rcmd}, "model": old_m})
             cases.append((rcmd, new_m))
+        cases.extend(anim_cases)
         cases.sort()
         files[f"assets/minecraft/models/item/{item}.json"] = json.dumps(base, indent=1).encode()
         # 1.21.4+ : items/<item>.json. Eski istemciler "items" klasorunu tanimaz, o yuzden dogrudan ana
@@ -672,7 +778,9 @@ def build(out):
         entries_new = [{"threshold": cmd, "model": {"type": "minecraft:model", "model": mdl}} for cmd, mdl in cases]
         files[f"assets/minecraft/items/{item}.json"] = json.dumps(
             {"model": {"type": "minecraft:range_dispatch", "property": "minecraft:custom_model_data", "index": 0,
-                       "fallback": fallback, "entries": entries_new}}, indent=1).encode()
+                       "fallback": fallback, "entries": entries_new},
+             # animasyon kareleri arasinda el inip kalkmasin
+             "hand_animation_on_swap": not anim_cases}, separators=(",", ":")).encode()
     if cc_available():
         files.update(cc_files())
     if hq_available():
