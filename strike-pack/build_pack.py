@@ -724,7 +724,7 @@ ANIM_FPS = int(os.environ.get("PISAN_ANIM_FPS", "60"))   # paket basina tek kare
 DRAW_SECONDS = 0.5
 # Animasyon kareleri hafif bir model kopyasini (countercraft-hq-anim) kullanir: Minecraft her kare
 # icin geometriyi ayrica bellekte tuttugu icin tam kaliteli kareler 120'de 1 GB'tan fazla yer tutuyordu.
-ANIM_LOD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "countercraft-hq-anim")
+ANIM_LOD_DIR = os.environ.get("PISAN_ANIM_LOD_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "countercraft-hq-anim")
 
 def anim_cd_frames(anim, cmd):
     sec = DRAW_SECONDS if anim == ANIM_CD_DRAW else RELOAD_TIMES.get(cmd, 2.5)
@@ -766,10 +766,12 @@ def _box(fr, to, tone):
             "faces": {f: {"uv": uv, "texture": "#flash"} for f in ("north", "south", "east", "west", "up", "down")}}
 
 def muzzle_point(elements):
-    """Namlu merkezi: x=0'a en yakin dilimdeki kutularin y/z ortasi."""
-    xmin = min(e["from"][0] for e in elements)
-    near = [e for e in elements if e["from"][0] <= xmin + 0.8]
-    ys = [v for e in near for v in (e["from"][1], e["to"][1])]; zs = [v for e in near for v in (e["from"][2], e["to"][2])]
+    """Namlu merkezi: x=0'a en yakin dilimdeki noktalarin y/z ortasi (donuk plakalar dahil)."""
+    import parts as _P
+    pts = [p for e in elements for p in _P.world_points(e)]
+    xmin = min(p[0] for p in pts)
+    near = [p for p in pts if p[0] <= xmin + 0.8]
+    ys = [p[1] for p in near]; zs = [p[2] for p in near]
     return xmin, (min(ys) + max(ys)) / 2, (min(zs) + max(zs)) / 2
 
 def flash_elements(elements, size):
@@ -866,46 +868,126 @@ def part_variants(files, name, cc, display_map):
 def _nearest(steps, v):
     return min(range(len(steps)), key=lambda i: abs(abs(steps[i]) - abs(v)))
 
+def _write(files, path, obj):
+    files[f"assets/{NS}/models/item/{path}.json"] = json.dumps(obj, separators=(",", ":")).encode()
+    return f"{NS}:item/{path}"
+
+def _centroid(e):
+    P = PARTS.world_points(e)
+    return sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P)
+
+def split_parts(E, reg):
+    """Geometriyi govde + hareketli parcalara ayirir (eleman merkezi bolgedeyse o parcaya)."""
+    body, parts = [], {k: [] for k in reg}
+    for e in E:
+        cx, cy = _centroid(e)
+        for k, (x0, x1, y0, y1) in reg.items():
+            if x0 <= cx <= x1 and y0 <= cy <= y1:
+                parts[k].append(e); break
+        else:
+            body.append(e)
+    return body, {k: v for k, v in parts.items() if v}
+
+def _shift(E, dx, dy):
+    return PARTS.split_shift(E, (-99, 99, -99, 99), dx=dx, dy=dy)
+
 def anim_models(files, name, cmd, new_display_map, knife=False, full=None):
-    """Bir silahin animasyonlarini uretir; [(cmd, item_model_tanimi)] dondurur."""
+    """Animasyonlar birlesik modellerle (minecraft:composite) kurulur: govde + hareketli parcalar + alev.
+    Her kare bunlari sadece kendi el durusuyla yeniden kullanan kucuk alt modellerden olusur; geometri
+    kopyalanmaz. Ates kareleri tam kalite, digerleri hafif (animasyon) geometri kullanir."""
     cases = []
     cc = "knife" if name == "knife" else json.load(open(os.path.join(CC_DIR, "weapon_map.json"))).get(name)
-    parent = lod_model(files, name, cc, new_display_map) if cc else f"{NS}:item/n/{name}"
     base = {"type": "minecraft:model", "model": f"{NS}:item/n/{name}"}
-    def frame_model(a, f, t, key):
-        path = f"{NS}:item/a/{name}/{key}_{f}"
-        files[f"assets/{NS}/models/item/a/{name}/{key}_{f}.json"] = json.dumps(
-            {"parent": parent, "display": anim_display(new_display_map, anim_pose(a, t), knife)},
-            separators=(",", ":")).encode()
-        return path
-    # tick ile adimlanan: inceleme (hafif geometri), geri tepme (tam geometri + alev + surgu)
-    variants = part_variants(files, name, cc, new_display_map) if cc and not knife else {}
-    for a in ((ANIM_INSPECT,) if knife else (ANIM_INSPECT, ANIM_RECOIL)):
-        n = recoil_frames(cc) if a == ANIM_RECOIL else anim_frames(a, cmd)
-        for f in range(n):
-            if a == ANIM_RECOIL and full is not None and full.get("elements"):
-                path = f"{NS}:item/a/{name}/{a}_{f}"
-                files[f"assets/{NS}/models/item/a/{name}/{a}_{f}.json"] = json.dumps(
-                    recoil_model(cc, full, anim_display(new_display_map, recoil_pose(cc, f), knife), f),
-                    separators=(",", ":")).encode()
-                cases.append((ANIM_CMD(a, cmd, f), {"type": "minecraft:model", "model": path}))
+    reg = PARTS.regions(cc, []) if cc and not knife else {}
+    # hafif geometri
+    lod_path = os.path.join(ANIM_LOD_DIR, "models", "item", "hq", f"{cc}.json") if cc else None
+    if lod_path and os.path.exists(lod_path):
+        lod = json.load(open(lod_path))
+        ltex = f"{CC_NS}:item/hq_anim/{cc}"
+        files[f"assets/{CC_NS}/textures/item/hq_anim/{cc}.png"] = open(
+            os.path.join(ANIM_LOD_DIR, "textures", "item", "hq", f"{cc}.png"), "rb").read()
+        L_tex = {"particle": ltex, "tex": ltex}; L_E = lod["elements"]
+    else:
+        L_tex = full["textures"] if full else None; L_E = full["elements"] if full else []
+    F_tex = full["textures"] if full else L_tex; F_E = full["elements"] if full else L_E
+    if not L_E:
+        return cases
+    Lb, Lp = split_parts(L_E, reg); Fb, Fp = split_parts(F_E, reg)
+    geo = {}
+    def g(kind, part=None, dx=0.0, dy=0.0):
+        """Govde ya da (kaydirilmis) parca geometri modeli; ayni olan bir kez yazilir."""
+        key = (kind, part, round(dx, 2), round(dy, 2))
+        if kind == "f" and part == "*" and full is not None:
+            return f"{NS}:item/n/{name}"         # tam model zaten var (yeni istemci duruşu), kopyalama
+        if key not in geo:
+            E, T = (L_E if kind == "l" else F_E), (L_tex if kind == "l" else F_tex)
+            if part == "*":
+                els = E
+            elif part is None:
+                els = Lb if kind == "l" else Fb
             else:
-                cases.append((ANIM_CMD(a, cmd, f), {"type": "minecraft:model", "model": frame_model(a, f, f / max(1, n - 1), str(a))}))
-    # istemci tarafinda (cooldown) oynayan: cekme, sarjor. cooldown 1 -> 0 iner; ilerleme = 1 - cooldown
+                els = _shift((Lp if kind == "l" else Fp)[part], dx, dy)
+            geo[key] = _write(files, f"sm/{name}/{kind}_{part or 'body'}_{len(geo)}", {"textures": T, "elements": els, "display": new_display_map})
+        return geo[key]
+    fl = {}
+    def flash(i):
+        if i not in fl:
+            fl[i] = _write(files, f"sm/{name}/flash{i}", {"textures": {"flash": FLASH_TEX, "particle": FLASH_TEX},
+                                                          "elements": flash_elements(F_E, (1.0, 0.6)[i]), "display": new_display_map})
+        return fl[i]
+    counter = [0]
+    def frame(models, pose, tag):
+        """Kare: her bilesen icin el durusu degisen kucuk bir alt model; birlesik model tanimi dondurur."""
+        disp = anim_display(new_display_map, pose, knife)
+        subs = []
+        for m in models:
+            counter[0] += 1
+            subs.append({"type": "minecraft:model", "model": _write(files, f"a/{name}/{tag}_{counter[0]}", {"parent": m, "display": disp})})
+        return subs[0] if len(subs) == 1 else {"type": "minecraft:composite", "models": subs}
+    def parts_at(kind, shifts):
+        src = Lp if kind == "l" else Fp
+        return [g(kind, p, *shifts.get(p, (0.0, 0.0))) for p in src]
+
+    # --- ates (tick ile, tam kalite): alev + surgu/mekanizma/pompa
+    if not knife:
+        for f in range(recoil_frames(cc)):
+            sh = {}
+            if "slide" in Fp and f < 3:
+                sh["slide"] = ((2.6, 1.3, 0.3)[f], 0.0)
+            elif cc in BOLT_ACTION and "bolt" in Fp:
+                sh["bolt"] = (round(_bump(f, 6, 20, 3.0) * 4) / 4, round(_bump(f, 6, 20, 0.5) * 4) / 4)
+            elif cc in PUMP_ACTION and "pump" in Fp:
+                sh["pump"] = (round(_bump(f, 4, 15, 2.6) * 4) / 4, 0.0)
+            elif "bolt" in Fp and f < 3:
+                sh["bolt"] = ((1.4, 0.7, 0.15)[f], 0.0)
+            models = [g("f")] + parts_at("f", sh) if any(v != (0.0, 0.0) for v in sh.values()) else [g("f", "*")]
+            if cc not in SILENCED and f < 2:
+                models.append(flash(f))
+            cases.append((ANIM_CMD(ANIM_RECOIL, cmd, f), frame(models, recoil_pose(cc, f), "r")))
+    # --- inceleme (tick ile, hafif)
+    n = anim_frames(ANIM_INSPECT, cmd)
+    still = [g("l", "*")]          # hareketsiz: tek parca
+    for f in range(n):
+        cases.append((ANIM_CMD(ANIM_INSPECT, cmd, f), frame(still, anim_pose(ANIM_INSPECT, f / max(1, n - 1)), "i")))
+    # --- cekme ve sarjor (istemcide, cooldown ile)
     for cd_anim, pose_anim in ((ANIM_CD_DRAW, ANIM_DRAW),) + (() if knife else ((ANIM_CD_RELOAD, ANIM_RELOAD),)):
         n = anim_cd_frames(cd_anim, cmd)
         entries = []
         for k in range(n):
             t = k / (n - 1)
-            par = parent
-            if pose_anim == ANIM_RELOAD and variants:
+            models = still
+            if pose_anim == ANIM_RELOAD:
                 mag, rack = reload_parts(t)
-                mi, bj = _nearest(MAG_STEPS, mag), _nearest(RACK_STEPS, rack)
-                par = variants.get(("m", mi)) or variants.get(("b", bj)) or parent
-            path = f"{NS}:item/a/{name}/c{pose_anim}_{k}"
-            files[f"assets/{NS}/models/item/a/{name}/c{pose_anim}_{k}.json"] = json.dumps(
-                {"parent": par, "display": anim_display(new_display_map, anim_pose(pose_anim, t), knife)}, separators=(",", ":")).encode()
-            entries.append({"threshold": round((n - 1 - k) / n, 6), "model": {"type": "minecraft:model", "model": path}})
+                mag = MAG_STEPS[_nearest(MAG_STEPS, mag)]; rack = RACK_STEPS[_nearest(RACK_STEPS, rack)]
+                rp = "slide" if "slide" in Lp else ("bolt" if "bolt" in Lp else None)
+                if (mag != 0 and "mag" in Lp) or (rack != 0 and rp):
+                    sh = {}
+                    if "mag" in Lp:
+                        sh["mag"] = (0.0, -mag if cc in PARTS.MAG_UP else mag)
+                    if rp:
+                        sh[rp] = (rack, 0.0)
+                    models = [g("l")] + parts_at("l", sh)
+            entries.append({"threshold": round((n - 1 - k) / n, 6), "model": frame(models, anim_pose(pose_anim, t), f"c{pose_anim}")})
         entries.sort(key=lambda e: e["threshold"])
         cases.append((ANIM_CMD(cd_anim, cmd, 0), {"type": "minecraft:range_dispatch", "property": "minecraft:cooldown",
                                                     "entries": entries, "fallback": base}))

@@ -106,6 +106,24 @@ def regions(name, E):
             R["mag"] = (mid[0][0] - 0.05, mid[0][1] + 0.05, lo - 1, thr)
     return R
 
+import math
+
+def world_points(e):
+    """Elemanin dunyadaki kose noktalari (puruzsuz modellerde donuk plakalar: once X, sonra Y)."""
+    f, t = e["from"], e["to"]
+    pts = [[x, y, z] for x in (f[0], t[0]) for y in (f[1], t[1]) for z in (f[2], t[2])]
+    r = e.get("rotation")
+    if not r or not ("x" in r or "y" in r):
+        return pts
+    o = r["origin"]; a = math.radians(r.get("x", 0)); b = math.radians(r.get("y", 0))
+    out = []
+    for x, y, z in pts:
+        x, y, z = x - o[0], y - o[1], z - o[2]
+        y, z = y * math.cos(a) - z * math.sin(a), y * math.sin(a) + z * math.cos(a)
+        x, z = x * math.cos(b) + z * math.sin(b), -x * math.sin(b) + z * math.cos(b)
+        out.append([x + o[0], y + o[1], z + o[2]])
+    return out
+
 def split_shift(E, region, dx=0.0, dy=0.0):
     """Bolgeye giren kutu parcalarini (dx, dy) kadar kaydirir; sinira denk gelen kutulari boler."""
     if not region:
@@ -113,6 +131,15 @@ def split_shift(E, region, dx=0.0, dy=0.0):
     x0, x1, y0, y1 = region
     out = []
     for e in E:
+        r = e.get("rotation")
+        if r and ("x" in r or "y" in r):
+            # donuk plaka: merkezi bolgedeyse tamami kayar (bolunmez)
+            P = world_points(e)
+            cx = sum(p[0] for p in P) / len(P); cy = sum(p[1] for p in P) / len(P)
+            if x0 <= cx <= x1 and y0 <= cy <= y1:
+                e = dict(e, **{"from": [e["from"][0] + dx, e["from"][1] + dy, e["from"][2]], "to": [e["to"][0] + dx, e["to"][1] + dy, e["to"][2]],
+                                "rotation": dict(r, origin=[r["origin"][0] + dx, r["origin"][1] + dy, r["origin"][2]])})
+            out.append(e); continue
         f, t = e["from"], e["to"]
         if t[0] <= x0 or f[0] >= x1 or t[1] <= y0 or f[1] >= y1:
             out.append(e); continue
