@@ -927,7 +927,8 @@ def anim_models(files, name, cmd, new_display_map, knife=False, full=None):
                 els = Lb if kind == "l" else Fb
             else:
                 els = _shift((Lp if kind == "l" else Fp)[part], dx, dy)
-            geo[key] = _write(files, f"sm/{name}/{kind}_{part or 'body'}_{len(geo)}", {"textures": T, "elements": els, "display": new_display_map})
+            pname = "all" if part == "*" else (part or "body")
+            geo[key] = _write(files, f"sm/{name}/{kind}_{pname}_{len(geo)}", {"textures": T, "elements": els, "display": new_display_map})
         return geo[key]
     fl = {}
     def flash(i):
