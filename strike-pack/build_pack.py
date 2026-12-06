@@ -1092,6 +1092,10 @@ def build(out):
     files[f"assets/{NS}/textures/font/buy_menu.png"] = buy_menu_png()
     hud_font(files)
     files[f"assets/{NS}/textures/item/flash.png"] = flash_png()
+    # silaha ozel bos kovanlar (tools/casings.py)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
+    import casings
+    casings.add_casings(files)
     for rows in MENU_GLYPHS:
         files[f"assets/{NS}/textures/font/menu_{rows}.png"] = generic_menu_png(rows)
     files[f"assets/{NS}/font/menu.json"] = json.dumps(menu_font_json(), indent=1).encode()
