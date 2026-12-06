@@ -540,7 +540,7 @@ final class Game {
                   }
 
                   var9.teleport(var11);
-                  fireMode(var9);
+                  var9.setGameMode(GameMode.ADVENTURE);
                   var9.setFallDistance(0.0F);
                   var9.setHealth(20.0);
                   var9.setFoodLevel(20);
@@ -942,51 +942,6 @@ final class Game {
          var2.triggerUntil = var3 + 270L;
          // tek atislik silahlarda ust uste tiklamalar birikmesin (en fazla 2 bekleyen atis)
          var2.shotRequests = Math.min(2, var2.shotRequests + 1);
-      }
-   }
-
-   /** Sol tik / basili tutma (kol sallama). Otomatikte sallamalar surdukce ates eder; yari otomatikte her yeni basis tek atis. */
-   void swingTrigger(Player p, Weapon w) {
-      Game.PS ps = this.players.get(p.getUniqueId());
-      if (ps == null || !ps.alive) {
-         return;
-      }
-
-      long now = System.currentTimeMillis();
-      long gap = now - ps.lastSwing;
-      ps.lastSwing = now;
-      if (w.auto) {
-         ps.lastTrigger = now;
-         if (gap > 170L) {
-            // yeni basis: hemen tek atis; pencere kisa ki tek tik tek mermi olsun
-            ps.shotRequests = Math.min(2, ps.shotRequests + 1);
-            ps.triggerUntil = now + 60L;
-         } else {
-            // basili tutma: istemci ~65 ms'de bir sallar, aradaki bosluklari kapat
-            ps.triggerUntil = now + 125L;
-         }
-      } else if (gap > 120L) {
-         ps.lastTrigger = now;
-         ps.triggerUntil = now + 170L;
-         ps.shotRequests = Math.min(2, ps.shotRequests + 1);
-      }
-   }
-
-   /**
-    * Sol tikla ates icin: survival (bloga basili tutunca istemci surekli kol sallar), blok kirma hizi 0
-    * (kirilma izi yok) ve uzun blok menzili. Kazma yorgunlugu kullanilmaz: saldiri hizini sifirlayip
-    * eldeki esyayi ekranin altinda tutuyordu.
-    */
-   static void fireMode(Player p) {
-      p.setGameMode(GameMode.SURVIVAL);
-      org.bukkit.attribute.AttributeInstance r = p.getAttribute(org.bukkit.attribute.Attribute.BLOCK_INTERACTION_RANGE);
-      if (r != null) {
-         r.setBaseValue(64.0);
-      }
-
-      org.bukkit.attribute.AttributeInstance b = p.getAttribute(org.bukkit.attribute.Attribute.BLOCK_BREAK_SPEED);
-      if (b != null) {
-         b.setBaseValue(0.0);
       }
    }
 
@@ -1642,7 +1597,7 @@ final class Game {
          var1.spawnSafeUntil = System.currentTimeMillis() + 1500L;
          var3.getInventory().clear();
          var3.teleport(var5);
-         fireMode(var3);
+         var3.setGameMode(GameMode.ADVENTURE);
          var3.setHealth(20.0);
          var3.setFoodLevel(20);
          this.board.getTeam("ffa").addEntry(var3.getName());

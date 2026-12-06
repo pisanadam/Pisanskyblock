@@ -743,7 +743,73 @@ def lod_model(files, name, cc_name, display_map):
         {"textures": {"particle": tex, "tex": tex}, "elements": d["elements"], "display": display_map}, separators=(",", ":")).encode()
     return f"{NS}:item/lod/{name}"
 
-def anim_models(files, name, cmd, new_display_map, knife=False):
+
+# ------------------------------------------------------------------ ates karesi: namlu alevi ve surgu
+# Modellerde silah boyu X ekseninde, namlu x=0 ucunda, yukari +Y. Geri tepme karelerinde silahin tam
+# kalitedeki geometrisi kullanilir (ates ederken detay degismesin), namlu ucuna alev eklenir ve
+# tabancalarda ust parca (surgu) geriye kayar.
+PISTOL_SLIDE = {"glock", "usp_silencer", "p250", "fiveseven", "desert_eagle"}
+SILENCED = {"usp_silencer", "m4a1_silencer"}
+FLASH_TEX = f"{NS}:item/flash"
+
+def flash_png():
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for i, c in enumerate([(255, 252, 225), (255, 214, 90), (255, 140, 30), (255, 90, 10)]):
+        for y in range(4):
+            for x in range(4):
+                im.putpixel((i * 4 + x, y), c + (255,))
+    buf = io.BytesIO(); im.save(buf, "PNG"); return buf.getvalue()
+
+def _box(fr, to, tone):
+    u = tone * 4
+    uv = [u + 0.5, 0.5, u + 3.5, 3.5]
+    return {"from": [round(v, 3) for v in fr], "to": [round(v, 3) for v in to],
+            "faces": {f: {"uv": uv, "texture": "#flash"} for f in ("north", "south", "east", "west", "up", "down")}}
+
+def muzzle_point(elements):
+    """Namlu merkezi: x=0'a en yakin dilimdeki kutularin y/z ortasi."""
+    xmin = min(e["from"][0] for e in elements)
+    near = [e for e in elements if e["from"][0] <= xmin + 0.8]
+    ys = [v for e in near for v in (e["from"][1], e["to"][1])]; zs = [v for e in near for v in (e["from"][2], e["to"][2])]
+    return xmin, (min(ys) + max(ys)) / 2, (min(zs) + max(zs)) / 2
+
+def flash_elements(elements, size):
+    x0, cy, cz = muzzle_point(elements)
+    r = 1.3 * size
+    out = [_box([x0 - 3.2 * size, cy - r, cz - r], [x0, cy + r, cz + r], 0),                       # cekirdek
+           _box([x0 - 6.0 * size, cy - r * 0.5, cz - r * 0.5], [x0 - 3.2 * size, cy + r * 0.5, cz + r * 0.5], 1),
+           _box([x0 - 2.2 * size, cy - 2.4 * r, cz - 0.35], [x0 - 1.2 * size, cy + 2.4 * r, cz + 0.35], 2),   # dikey dil
+           _box([x0 - 2.2 * size, cy - 0.35, cz - 2.4 * r], [x0 - 1.2 * size, cy + 0.35, cz + 2.4 * r], 2),   # yatay dil
+           _box([x0 - 1.0 * size, cy - r * 1.4, cz - r * 1.4], [x0 - 0.2 * size, cy + r * 1.4, cz + r * 1.4], 3)]   # dis halka
+    return out
+
+def slide_elements(elements, shift):
+    """Tabanca surgusu: modelin ust %36'lik kismi geriye (+X) kayar; sinira denk gelen kutular bolunur."""
+    lo = min(e["from"][1] for e in elements); hi = max(e["to"][1] for e in elements)
+    cut = hi - 0.36 * (hi - lo)
+    out = []
+    for e in elements:
+        f, t = e["from"], e["to"]
+        if t[1] <= cut:
+            out.append(e)
+        elif f[1] >= cut:
+            out.append(dict(e, **{"from": [f[0] + shift, f[1], f[2]], "to": [t[0] + shift, t[1], t[2]]}))
+        else:
+            out.append(dict(e, **{"to": [t[0], cut, t[2]]}))
+            out.append(dict(e, **{"from": [f[0] + shift, cut, f[2]], "to": [t[0] + shift, t[1], t[2]]}))
+    return out
+
+def recoil_model(name, full, display_map, frame):
+    """frame 0: buyuk alev + surgu en geride, 1: kucuk alev + surgu yarida, 2: sadece geri donus."""
+    els = [dict(e) for e in full["elements"]]
+    if name in PISTOL_SLIDE:
+        els = slide_elements(els, (2.6, 1.3, 0.3)[frame])
+    if name not in SILENCED and frame < 2:
+        els = els + flash_elements(full["elements"], (1.0, 0.6)[frame])
+    tex = dict(full["textures"]); tex["flash"] = FLASH_TEX
+    return {"textures": tex, "elements": els, "display": display_map}
+
+def anim_models(files, name, cmd, new_display_map, knife=False, full=None):
     """Bir silahin animasyonlarini uretir; [(cmd, item_model_tanimi)] dondurur."""
     cases = []
     cc = "knife" if name == "knife" else json.load(open(os.path.join(CC_DIR, "weapon_map.json"))).get(name)
@@ -755,11 +821,18 @@ def anim_models(files, name, cmd, new_display_map, knife=False):
             {"parent": parent, "display": anim_display(new_display_map, anim_pose(a, t), knife)},
             separators=(",", ":")).encode()
         return path
-    # tick ile adimlanan: inceleme, geri tepme
+    # tick ile adimlanan: inceleme (hafif geometri), geri tepme (tam geometri + alev + surgu)
     for a in ((ANIM_INSPECT,) if knife else (ANIM_INSPECT, ANIM_RECOIL)):
         n = anim_frames(a, cmd)
         for f in range(n):
-            cases.append((ANIM_CMD(a, cmd, f), {"type": "minecraft:model", "model": frame_model(a, f, f / max(1, n - 1), str(a))}))
+            if a == ANIM_RECOIL and full is not None and full.get("elements"):
+                path = f"{NS}:item/a/{name}/{a}_{f}"
+                files[f"assets/{NS}/models/item/a/{name}/{a}_{f}.json"] = json.dumps(
+                    recoil_model(name, full, anim_display(new_display_map, anim_pose(a, f / max(1, n - 1)), knife), f),
+                    separators=(",", ":")).encode()
+                cases.append((ANIM_CMD(a, cmd, f), {"type": "minecraft:model", "model": path}))
+            else:
+                cases.append((ANIM_CMD(a, cmd, f), {"type": "minecraft:model", "model": frame_model(a, f, f / max(1, n - 1), str(a))}))
     # istemci tarafinda (cooldown) oynayan: cekme, sarjor. cooldown 1 -> 0 iner; ilerleme = 1 - cooldown
     for cd_anim, pose_anim in ((ANIM_CD_DRAW, ANIM_DRAW),) + (() if knife else ((ANIM_CD_RELOAD, ANIM_RELOAD),)):
         n = anim_cd_frames(cd_anim, cmd)
@@ -868,6 +941,7 @@ def build(out):
     files["assets/minecraft/textures/misc/pumpkinblur.png"] = scope_overlay_png()
     files[f"assets/{NS}/textures/font/buy_menu.png"] = buy_menu_png()
     hud_font(files)
+    files[f"assets/{NS}/textures/item/flash.png"] = flash_png()
     for rows in MENU_GLYPHS:
         files[f"assets/{NS}/textures/font/menu_{rows}.png"] = generic_menu_png(rows)
     files[f"assets/{NS}/font/menu.json"] = json.dumps(menu_font_json(), indent=1).encode()
@@ -917,7 +991,7 @@ def build(out):
                 files[f"assets/{NS}/models/item/n/{name}.json"] = json.dumps(
                     {"parent": f"{NS}:item/{name}", "display": apply_zoff(new_display(orig_display), zoff)}, separators=(",", ":")).encode()
                 new_model = f"{NS}:item/n/{name}"
-                anim_cases.extend(anim_models(files, name, cmd, apply_zoff(new_display(orig_display), zoff), knife=(name == "knife")))
+                anim_cases.extend(anim_models(files, name, cmd, apply_zoff(new_display(orig_display), zoff), knife=(name == "knife"), full=mj))
             cases.append((cmd, new_model))
             if reload_models:
                 reload_cases.append(reload_models)
