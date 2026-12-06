@@ -540,14 +540,16 @@ final class Game {
                   }
 
                   var9.teleport(var11);
-                  var9.setGameMode(GameMode.ADVENTURE);
+                  fireMode(var9);
                   var9.setFallDistance(0.0F);
                   var9.setHealth(20.0);
                   var9.setFoodLevel(20);
                   var9.setFireTicks(0);
 
                   for (PotionEffect var14 : var9.getActivePotionEffects()) {
-                     var9.removePotionEffect(var14.getType());
+                     if (var14.getType() != PotionEffectType.MINING_FATIGUE) {
+                        var9.removePotionEffect(var14.getType());
+                     }
                   }
 
                   this.board.getTeam(var10 ? "ct" : "t").addEntry(var9.getName());
@@ -943,6 +945,51 @@ final class Game {
       }
    }
 
+   /** Sol tik / basili tutma (kol sallama). Otomatikte sallamalar surdukce ates eder; yari otomatikte her yeni basis tek atis. */
+   void swingTrigger(Player p, Weapon w) {
+      Game.PS ps = this.players.get(p.getUniqueId());
+      if (ps == null || !ps.alive) {
+         return;
+      }
+
+      long now = System.currentTimeMillis();
+      long gap = now - ps.lastSwing;
+      ps.lastSwing = now;
+      if (w.auto) {
+         ps.lastTrigger = now;
+         if (gap > 170L) {
+            // yeni basis: hemen tek atis; pencere kisa ki tek tik tek mermi olsun
+            ps.shotRequests = Math.min(2, ps.shotRequests + 1);
+            ps.triggerUntil = now + 60L;
+         } else {
+            // basili tutma: istemci ~65 ms'de bir sallar, aradaki bosluklari kapat
+            ps.triggerUntil = now + 125L;
+         }
+      } else if (gap > 120L) {
+         ps.lastTrigger = now;
+         ps.triggerUntil = now + 170L;
+         ps.shotRequests = Math.min(2, ps.shotRequests + 1);
+      }
+   }
+
+   /**
+    * Sol tikla ates icin: survival (bloga basili tutunca istemci surekli kol sallar), blok kirma hizi 0
+    * (kirilma izi yok) ve uzun blok menzili. Kazma yorgunlugu kullanilmaz: saldiri hizini sifirlayip
+    * eldeki esyayi ekranin altinda tutuyordu.
+    */
+   static void fireMode(Player p) {
+      p.setGameMode(GameMode.SURVIVAL);
+      org.bukkit.attribute.AttributeInstance r = p.getAttribute(org.bukkit.attribute.Attribute.BLOCK_INTERACTION_RANGE);
+      if (r != null) {
+         r.setBaseValue(64.0);
+      }
+
+      org.bukkit.attribute.AttributeInstance b = p.getAttribute(org.bukkit.attribute.Attribute.BLOCK_BREAK_SPEED);
+      if (b != null) {
+         b.setBaseValue(0.0);
+      }
+   }
+
    void reload(Player var1, Game.PS var2, Weapon var3, String var4) {
       int[] var5 = this.ammo.get(var4);
       if (var5 != null && var5[0] < var3.mag && var5[1] > 0 && var2.reloadingItem == null) {
@@ -970,8 +1017,8 @@ final class Game {
             if (var2.scoped && var3.kind == Weapon.Kind.SNIPER && var2.zoom == 1) {
                // ikinci kademe (AWP, SSG 08): daha yakin, daha yavas
                var2.zoom = 2;
-               var1.removePotionEffect(PotionEffectType.SLOW);
-               var1.addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 1000000, 5, false, false, false));
+               var1.removePotionEffect(PotionEffectType.SLOWNESS);
+               var1.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 1000000, 5, false, false, false));
                var1.playSound(var1.getLocation(), Sound.ITEM_SPYGLASS_USE, 1.0F, 1.3F);
             } else if (var2.scoped) {
                this.unscope(var1, var2);
@@ -981,7 +1028,7 @@ final class Game {
                var2.zoom = 1;
                // Minecraft'ta yavaslikla yakinlastirma ~2 katta doyuyor: keskin nisanci 1. kademe hafif (seviye 2),
                // 2. kademe sinirda (seviye 6) olsun ki fark belirgin olsun. Tufek durbunleri (AUG/SG) tek kademe.
-               var1.addPotionEffect(new PotionEffect(PotionEffectType.SLOW, 1000000, var3.kind == Weapon.Kind.SNIPER ? 1 : 3, false, false, false));
+               var1.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 1000000, var3.kind == Weapon.Kind.SNIPER ? 1 : 3, false, false, false));
                var1.getInventory().setHelmet(scopeItem());
                this.setModel(var1.getInventory().getItemInMainHand(), 1098);
                var1.playSound(var1.getLocation(), Sound.ITEM_SPYGLASS_USE, 1.0F, 1.0F);
@@ -1017,7 +1064,7 @@ final class Game {
          }
       }
 
-      var1.removePotionEffect(PotionEffectType.SLOW);
+      var1.removePotionEffect(PotionEffectType.SLOWNESS);
       this.speed(var1);
    }
 
@@ -1051,7 +1098,7 @@ final class Game {
       }
 
       for (Player v : viewers) {
-         v.spawnParticle(Particle.SMOKE_NORMAL, muzzle, silenced ? 3 : 2, 0.02, 0.02, 0.02, 0.01);
+         v.spawnParticle(Particle.SMOKE, muzzle, silenced ? 3 : 2, 0.02, 0.02, 0.02, 0.01);
       }
 
       if (!silenced) {
@@ -1071,7 +1118,7 @@ final class Game {
             right.normalize().multiply(-0.18);
             Location shell = muzzle.clone().add(dir.clone().multiply(-0.45)).add(right.clone().multiply(0.6));
             for (Player v : viewers) {
-               v.spawnParticle(Particle.ITEM_CRACK, shell, 1, right.getX(), 0.12, right.getZ(), 0.25, new ItemStack(Material.GOLD_NUGGET));
+               v.spawnParticle(Particle.ITEM, shell, 1, right.getX(), 0.12, right.getZ(), 0.25, new ItemStack(Material.GOLD_NUGGET));
             }
          }
       }
@@ -1335,7 +1382,7 @@ final class Game {
             boolean var33 = var31 >= 1.42;
             double var34 = var33 ? (double)(var3.kind == Weapon.Kind.SHOTGUN ? 2 : 4) : (var31 < 0.7 ? 0.75 : (var31 < 1.0 ? 1.25 : 1.0));
             double var36 = var3.damage * Math.pow(var3.rangeMod, var29 * 40.0 / 500.0) * var10 * var34;
-            var6.spawnParticle(Particle.BLOCK_CRACK, var14.toLocation(var6), 8, 0.05, 0.05, 0.05, Material.REDSTONE_BLOCK.createBlockData());
+            var6.spawnParticle(Particle.BLOCK, var14.toLocation(var6), 8, 0.05, 0.05, 0.05, Material.REDSTONE_BLOCK.createBlockData());
             if (var2 != null) {
                var2.lastWall = var12 > 0;
             }
@@ -1351,7 +1398,7 @@ final class Game {
             boolean var21 = var19 >= (var26.isSneaking() ? 1.15 : 1.42);
             double var22 = var21 ? (double)(var3.kind == Weapon.Kind.SHOTGUN ? 2 : 4) : (var19 < 0.7 ? 0.75 : (var19 < 1.0 ? 1.25 : 1.0));
             double var24 = var3.damage * Math.pow(var3.rangeMod, var17 * 40.0 / 500.0) * var10 * var22;
-            var6.spawnParticle(Particle.BLOCK_CRACK, var14.toLocation(var6), 8, 0.05, 0.05, 0.05, Material.REDSTONE_BLOCK.createBlockData());
+            var6.spawnParticle(Particle.BLOCK, var14.toLocation(var6), 8, 0.05, 0.05, 0.05, Material.REDSTONE_BLOCK.createBlockData());
             if (Boolean.getBoolean("strike.debug")) {
                this.plugin.getLogger().info("hit " + var26.getName() + " dmg " + String.format("%.1f", var24) + " walls " + var12 + " alive " + (var27 != null && var27.alive));
             }
@@ -1366,8 +1413,8 @@ final class Game {
 
          Block var15 = var13.getHitBlock();
          if (var15 != null) {
-            var6.spawnParticle(Particle.BLOCK_CRACK, var14.toLocation(var6), 6, 0.05, 0.05, 0.05, var15.getBlockData());
-            var6.spawnParticle(Particle.SMOKE_NORMAL, var14.toLocation(var6), 1, 0.0, 0.0, 0.0, 0.01);
+            var6.spawnParticle(Particle.BLOCK, var14.toLocation(var6), 6, 0.05, 0.05, 0.05, var15.getBlockData());
+            var6.spawnParticle(Particle.SMOKE, var14.toLocation(var6), 1, 0.0, 0.0, 0.0, 0.01);
             if (var12 == 0) {
                var6.playSound(var14.toLocation(var6), var15.getBlockData().getSoundGroup().getHitSound(), 0.6F, 1.2F);
             }
@@ -1396,7 +1443,7 @@ final class Game {
                var10 *= Spray.damageAfter(var43);
                var8 -= var7.toVector().distance(var14) + var42;
                var7 = var41.toLocation(var6);
-               var6.spawnParticle(Particle.BLOCK_CRACK, var7, 4, 0.05, 0.05, 0.05, var15.getBlockData());
+               var6.spawnParticle(Particle.BLOCK, var7, 4, 0.05, 0.05, 0.05, var15.getBlockData());
                var12++;
                continue;
             }
@@ -1416,7 +1463,7 @@ final class Game {
 
          for (double var7 = 1.5; var7 < var5; var7++) {
             var1.spawnParticle(
-               Particle.REDSTONE,
+               Particle.DUST,
                var2.getX() + var4.getX() * var7,
                var2.getY() + var4.getY() * var7,
                var2.getZ() + var4.getZ() * var7,
@@ -1595,7 +1642,7 @@ final class Game {
          var1.spawnSafeUntil = System.currentTimeMillis() + 1500L;
          var3.getInventory().clear();
          var3.teleport(var5);
-         var3.setGameMode(GameMode.ADVENTURE);
+         fireMode(var3);
          var3.setHealth(20.0);
          var3.setFoodLevel(20);
          this.board.getTeam("ffa").addEntry(var3.getName());
@@ -1728,14 +1775,14 @@ final class Game {
             this.bomb.getWorld().playSound(this.bomb, Sound.BLOCK_NOTE_BLOCK_PLING, 1.4F, 2.0F);
             this.bomb
                .getWorld()
-               .spawnParticle(Particle.REDSTONE, this.bomb.clone().add(0.5, 1.1, 0.5), 3, 0.1, 0.05, 0.1, 0.0, new DustOptions(Color.RED, 1.0F));
+               .spawnParticle(Particle.DUST, this.bomb.clone().add(0.5, 1.1, 0.5), 3, 0.1, 0.05, 0.1, 0.0, new DustOptions(Color.RED, 1.0F));
          }
 
          if (var1 <= 0) {
             Location var3 = this.bomb.clone().add(0.5, 0.5, 0.5);
             this.bomb.getBlock().setType(Material.AIR);
             this.bomb = null;
-            var3.getWorld().spawnParticle(Particle.EXPLOSION_HUGE, var3, 6, 3.0, 2.0, 3.0, 0.0);
+            var3.getWorld().spawnParticle(Particle.EXPLOSION_EMITTER, var3, 6, 3.0, 2.0, 3.0, 0.0);
             var3.getWorld().playSound(var3, Sound.ENTITY_GENERIC_EXPLODE, 6.0F, 0.5F);
             Player var4 = this.planter == null ? null : Bukkit.getPlayer(this.planter);
 
@@ -2048,7 +2095,7 @@ final class Game {
          }
       }
 
-      var1.getWorld().spawnParticle(Particle.EXPLOSION_LARGE, var1, 3, 0.6, 0.4, 0.6, 0.0);
+      var1.getWorld().spawnParticle(Particle.EXPLOSION, var1, 3, 0.6, 0.4, 0.6, 0.0);
       var1.getWorld().playSound(var1, Sound.ENTITY_GENERIC_EXPLODE, 3.0F, 1.1F);
       Player var3 = Bukkit.getPlayer(var2);
 
@@ -2512,6 +2559,7 @@ final class Game {
       boolean pressUsed;
       int shotRequests;
       boolean scoped;
+      long lastSwing;
       /** son isabet duvar arkasindan miydi (olum akisinda duvar simgesi) */
       boolean lastWall;
       /** durbun kademesi: 0 yok, 1 normal, 2 ikinci yakinlastirma (keskin nisanci) */

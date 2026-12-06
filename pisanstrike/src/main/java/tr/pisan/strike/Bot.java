@@ -88,16 +88,16 @@ final class Bot {
          z.addScoreboardTag(TAG);
          z.setCustomName(this.g.color(this.ps) + this.ps.name.substring(4) + " " + DIFF_COLORS[this.diff] + "[" + DIFF_NAMES[this.diff] + "]");
          z.setCustomNameVisible(true);
-         if (z.getAttribute(Attribute.GENERIC_MOVEMENT_SPEED) != null) {
-            z.getAttribute(Attribute.GENERIC_MOVEMENT_SPEED).setBaseValue(SPEED[this.diff]);
+         if (z.getAttribute(Attribute.MOVEMENT_SPEED) != null) {
+            z.getAttribute(Attribute.MOVEMENT_SPEED).setBaseValue(SPEED[this.diff]);
          }
 
-         if (z.getAttribute(Attribute.GENERIC_FOLLOW_RANGE) != null) {
-            z.getAttribute(Attribute.GENERIC_FOLLOW_RANGE).setBaseValue(128.0);
+         if (z.getAttribute(Attribute.FOLLOW_RANGE) != null) {
+            z.getAttribute(Attribute.FOLLOW_RANGE).setBaseValue(128.0);
          }
 
-         if (z.getAttribute(Attribute.GENERIC_KNOCKBACK_RESISTANCE) != null) {
-            z.getAttribute(Attribute.GENERIC_KNOCKBACK_RESISTANCE).setBaseValue(1.0);
+         if (z.getAttribute(Attribute.KNOCKBACK_RESISTANCE) != null) {
+            z.getAttribute(Attribute.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
          }
       });
       Bukkit.getMobGoals().removeAllGoals(this.ent);
@@ -419,7 +419,7 @@ final class Bot {
             dmg *= w.kind == Weapon.Kind.SHOTGUN ? 2.0 : 4.0;
          }
 
-         world.spawnParticle(Particle.BLOCK_CRACK, to.toLocation(world), 8, 0.05, 0.05, 0.05, Material.REDSTONE_BLOCK.createBlockData());
+         world.spawnParticle(Particle.BLOCK, to.toLocation(world), 8, 0.05, 0.05, 0.05, Material.REDSTONE_BLOCK.createBlockData());
          this.g.hitBy(t.ps, this.ps, null, w, dmg, head, w.armorPen);
       }
    }

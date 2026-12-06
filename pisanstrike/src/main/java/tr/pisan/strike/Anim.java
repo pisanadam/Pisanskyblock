@@ -22,7 +22,7 @@ final class Anim {
    static final String[] TIER_NAMES = {"Düşük (20 kare)", "Orta (60 kare)", "Yüksek (120 kare)"};
    static final int NEW_CLIENT_PROTOCOL = 769; // 1.21.4
 
-   private record State(String uid, int anim, int frames, int model, long startTick, org.bukkit.Material cdItem) {}
+   private record State(String uid, int anim, int frames, int model, long startTick, ItemStack cdItem) {}
 
    private final StrikePlugin plugin;
    private final Map<UUID, State> playing = new HashMap<>();
@@ -104,9 +104,9 @@ final class Anim {
       if (anim == DRAW || anim == RELOAD) {
          // istemci tarafinda: bekleme suresi verilir, kareyi istemci her ekran karesinde secer
          int ticks = frames(anim, w);
-         this.playing.put(p.getUniqueId(), new State(key, anim, ticks, w.model, this.tick, it.getType()));
+         this.playing.put(p.getUniqueId(), new State(key, anim, ticks, w.model, this.tick, it.clone()));
          this.apply(p, it, cmd(anim == DRAW ? CD_DRAW : CD_RELOAD, w.model, 0));
-         p.setCooldown(it.getType(), ticks);
+         p.setCooldown(it, ticks);
          return true;
       }
 

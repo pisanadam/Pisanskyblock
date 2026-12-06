@@ -201,6 +201,12 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       var1.setFireTicks(0);
       var1.setFallDistance(0.0F);
       var1.setWalkSpeed(0.2F);
+      for (org.bukkit.attribute.Attribute a : new org.bukkit.attribute.Attribute[]{org.bukkit.attribute.Attribute.BLOCK_INTERACTION_RANGE, org.bukkit.attribute.Attribute.BLOCK_BREAK_SPEED}) {
+         org.bukkit.attribute.AttributeInstance r = var1.getAttribute(a);
+         if (r != null) {
+            r.setBaseValue(r.getDefaultValue());
+         }
+      }
       var1.setExp(0.0F);
       var1.setLevel(0);
    }
@@ -242,7 +248,7 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       if (var1.gun()) {
          var5.add("§7Hasar §f" + (int)var1.damage + (var1.pellets > 1 ? "×" + var1.pellets : "") + "  §7Şarjör §f" + var1.mag + "/" + var1.reserve);
          var5.add("§7Atış hızı §f" + var1.rpm + "/dk  §7Zırh delme §f%" + Math.round(var1.armorPen * 100.0));
-         var5.add("§8Sağ tık: ateş · F ya da Q: şarjör" + (var1.scope ? " · Sol tık: dürbün" : ""));
+         var5.add("§8Sol tık: ateş (basılı tut: seri) · F ya da Q: şarjör" + (var1.scope ? " · Sağ tık: dürbün" : ""));
       } else if (var1.grenade()) {
          var5.add("§8Sağ tık: fırlat");
       } else if (var1.kind == Weapon.Kind.KNIFE) {
@@ -263,6 +269,13 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       }
 
       var3.setItemMeta(var4);
+      if (var1.gun() || var1.kind == Weapon.Kind.KNIFE) {
+         // bekleme suresi (sarjor/cekme animasyonu) sadece bu esyada gorunsun, diger silahlarda degil
+         var3.setData(io.papermc.paper.datacomponent.DataComponentTypes.USE_COOLDOWN,
+            io.papermc.paper.datacomponent.item.UseCooldown.useCooldown(0.05F)
+               .cooldownGroup(net.kyori.adventure.key.Key.key("pisanstrike", var2 == null ? "knife" : "w" + var2.replace("-", ""))).build());
+      }
+
       return var3;
    }
 
@@ -275,7 +288,7 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       ItemMeta var6 = var5.getItemMeta();
       var6.setDisplayName(var3);
       var6.setLore(Arrays.asList(var4));
-      var6.addItemFlags(new ItemFlag[]{ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_POTION_EFFECTS});
+      var6.addItemFlags(new ItemFlag[]{ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ADDITIONAL_TOOLTIP});
       var6.getPersistentDataContainer().set(this.KEY_UI, PersistentDataType.STRING, var2);
       var5.setItemMeta(var6);
       return var5;
@@ -1193,7 +1206,10 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
                   var1.setCancelled(true);
                   if (var5) {
                      if (var7.gun()) {
-                        var6.trigger(var2);
+                        // sag tik: durbun (ates sol tikla, PlayerArmSwingEvent)
+                        if (var7.scope) {
+                           var6.toggleScope(var2);
+                        }
                      } else if (var7.grenade()) {
                         var6.throwGrenade(var2, var3, var7);
                      } else if (var7.kind == Weapon.Kind.KNIFE) {
@@ -1205,8 +1221,6 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
                      } else if (var7.id.equals("kit") && var6.bomb != null) {
                         var6.defusePress(var2, null);
                      }
-                  } else if (var7.scope) {
-                     var6.toggleScope(var2);
                   }
                }
             }
@@ -1240,6 +1254,26 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
    }
 
    Anim anim;
+
+   /**
+    * Sol tik ates: oyuncu survival modunda ve kazma yorgunlugu altinda; bir bloga sol tik basili
+    * tutuldugunda istemci surekli kol sallar (~15/sn), havaya tek tikta bir kez. Her sallama tetik sayilir.
+    */
+   @EventHandler(ignoreCancelled = false)
+   public void armSwing(io.papermc.paper.event.player.PlayerArmSwingEvent e) {
+      if (e.getHand() != EquipmentSlot.HAND) {
+         return;
+      }
+
+      Game g = this.gameOf.get(e.getPlayer().getUniqueId());
+      Weapon w = g == null ? null : this.weaponOf(e.getPlayer().getInventory().getItemInMainHand());
+      if (w != null && w.gun() && System.currentTimeMillis() - this.lastDrop.getOrDefault(e.getPlayer().getUniqueId(), 0L) > 150L) {
+         g.swingTrigger(e.getPlayer(), w);
+      }
+   }
+
+   /** Q (birakma) da kol sallatir; o sallama ates sayilmasin. */
+   final Map<UUID, Long> lastDrop = new HashMap<>();
 
    /** Saldiri anindaki vurus gostergesi (vanilla sifirlamadan once okunur). */
    final Map<UUID, Float> swingCharge = new HashMap<>();
@@ -1280,8 +1314,6 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
             Bot var12 = var10 == null ? null : var10.botOf(var1.getEntity());
             if (var12 != null && var11 != null && var11.kind == Weapon.Kind.KNIFE) {
                var10.knifeBot(var9, var12);
-            } else if (var12 != null && var11 != null && var11.scope) {
-               var10.toggleScope(var9);
             }
          }
 
@@ -1301,8 +1333,6 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
                Weapon var5 = this.weaponOf(var6.getInventory().getItemInMainHand());
                if (var5 != null && var5.kind == Weapon.Kind.KNIFE) {
                   var7.knife(var6, var2, false);
-               } else if (var5 != null && var5.scope) {
-                  var7.toggleScope(var6);
                }
             }
          }
@@ -1393,6 +1423,7 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
    @EventHandler
    public void drop(PlayerDropItemEvent var1) {
       Player var2 = var1.getPlayer();
+      this.lastDrop.put(var2.getUniqueId(), System.currentTimeMillis());
       Game var3 = this.gameOf.get(var2.getUniqueId());
       if (var3 == null) {
          var1.setCancelled(true);
