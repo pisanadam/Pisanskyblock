@@ -66,7 +66,9 @@ final class Anim {
          case DRAW -> 10;
          case RELOAD -> Math.max(10, Math.min(99, (int) Math.round(w.reload * 20.0)));
          case INSPECT -> 64;
-         default -> 3;
+         // ates: surgulu tufekte mekanizma dongusu, pompalida pompa (paketteki recoil_frames ile ayni)
+         default -> w.id.equals("awp") || w.id.equals("ssg08") ? 24
+            : (w.id.equals("nova") || w.id.equals("mag7") || w.id.equals("sawedoff") ? 16 : 3);
       };
    }
 

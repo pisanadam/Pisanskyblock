@@ -748,7 +748,6 @@ def lod_model(files, name, cc_name, display_map):
 # Modellerde silah boyu X ekseninde, namlu x=0 ucunda, yukari +Y. Geri tepme karelerinde silahin tam
 # kalitedeki geometrisi kullanilir (ates ederken detay degismesin), namlu ucuna alev eklenir ve
 # tabancalarda ust parca (surgu) geriye kayar.
-PISTOL_SLIDE = {"glock", "usp_silencer", "p250", "fiveseven", "desert_eagle"}
 SILENCED = {"usp_silencer", "m4a1_silencer"}
 FLASH_TEX = f"{NS}:item/flash"
 
@@ -783,31 +782,89 @@ def flash_elements(elements, size):
            _box([x0 - 1.0 * size, cy - r * 1.4, cz - r * 1.4], [x0 - 0.2 * size, cy + r * 1.4, cz + r * 1.4], 3)]   # dis halka
     return out
 
-def slide_elements(elements, shift):
-    """Tabanca surgusu: modelin ust %36'lik kismi geriye (+X) kayar; sinira denk gelen kutular bolunur."""
-    lo = min(e["from"][1] for e in elements); hi = max(e["to"][1] for e in elements)
-    cut = hi - 0.36 * (hi - lo)
-    out = []
-    for e in elements:
-        f, t = e["from"], e["to"]
-        if t[1] <= cut:
-            out.append(e)
-        elif f[1] >= cut:
-            out.append(dict(e, **{"from": [f[0] + shift, f[1], f[2]], "to": [t[0] + shift, t[1], t[2]]}))
-        else:
-            out.append(dict(e, **{"to": [t[0], cut, t[2]]}))
-            out.append(dict(e, **{"from": [f[0] + shift, cut, f[2]], "to": [t[0] + shift, t[1], t[2]]}))
-    return out
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
+import parts as PARTS
 
-def recoil_model(name, full, display_map, frame):
-    """frame 0: buyuk alev + surgu en geride, 1: kucuk alev + surgu yarida, 2: sadece geri donus."""
+BOLT_ACTION = {"awp", "ssg08"}
+PUMP_ACTION = {"nova", "mag7", "sawedoff"}
+
+def recoil_frames(cc):
+    return 24 if cc in BOLT_ACTION else (16 if cc in PUMP_ACTION else 3)
+
+def _bump(f, a, b, peak):
+    """f karesinde a..b arasinda 0 -> peak -> 0 (yumusak) degeri."""
+    if f <= a or f >= b:
+        return 0.0
+    import math
+    return peak * math.sin(math.pi * (f - a) / (b - a))
+
+def recoil_model(cc, full, display_map, frame):
+    """Ates kareleri: 0-1 alev, mekanizma/surgu geri; surgulu tufekte ve pompalida sonrasinda dongu."""
     els = [dict(e) for e in full["elements"]]
-    if name in PISTOL_SLIDE:
-        els = slide_elements(els, (2.6, 1.3, 0.3)[frame])
-    if name not in SILENCED and frame < 2:
+    reg = PARTS.regions(cc, full["elements"])
+    if "slide" in reg:
+        els = PARTS.split_shift(els, reg["slide"], dx=(2.6, 1.3, 0.3)[frame] if frame < 3 else 0.0)
+    elif cc in BOLT_ACTION and "bolt" in reg:
+        els = PARTS.split_shift(els, reg["bolt"], dx=_bump(frame, 6, 20, 3.0), dy=_bump(frame, 6, 20, 0.5))
+    elif cc in PUMP_ACTION and "pump" in reg:
+        els = PARTS.split_shift(els, reg["pump"], dx=_bump(frame, 4, 15, 2.6))
+    elif "bolt" in reg and frame < 3:
+        els = PARTS.split_shift(els, reg["bolt"], dx=(1.4, 0.7, 0.15)[frame])
+    if cc not in SILENCED and frame < 2:
         els = els + flash_elements(full["elements"], (1.0, 0.6)[frame])
     tex = dict(full["textures"]); tex["flash"] = FLASH_TEX
     return {"textures": tex, "elements": els, "display": display_map}
+
+def recoil_pose(cc, frame):
+    n = recoil_frames(cc)
+    if frame < 3:
+        return anim_pose(ANIM_RECOIL, frame / 2)
+    c = max(_bump(frame, 6, 20, 1.0), _bump(frame, 4, 15, 1.0)) if n > 3 else 0.0
+    return [0.0, -0.5 * c, 0.0, 5 * c, -3 * c]
+
+# Sarjor degistirme: sarjor duser, yenisi gelip takilir, sonunda mekanizma/surgu cekilir.
+MAG_STEPS = [0, -0.8, -2.0, -3.6, -5.6, -8.0, -11.0]
+RACK_STEPS = [0, 0.8, 1.6, 2.4]
+
+def _seg(t, pts):
+    for (t0, v0), (t1, v1) in zip(pts, pts[1:]):
+        if t <= t1:
+            u = 0 if t1 == t0 else _smooth((t - t0) / (t1 - t0))
+            return v0 + (v1 - v0) * u
+    return pts[-1][1]
+
+def reload_parts(t):
+    mag = _seg(t, [(0, 0), (0.14, 0), (0.30, -11), (0.46, -11), (0.58, -1.0), (0.63, 0), (1, 0)])
+    rack = _seg(t, [(0, 0), (0.72, 0), (0.77, 2.4), (0.83, 0), (1, 0)])
+    return mag, rack
+
+def part_variants(files, name, cc, display_map):
+    """Hafif geometrinin sarjor/surgu kaydirilmis kopyalari: kareler bunlari ust model olarak kullanir."""
+    path = os.path.join(ANIM_LOD_DIR, "models", "item", "hq", f"{cc}.json")
+    if not os.path.exists(path):
+        return {}
+    E = json.load(open(path))["elements"]
+    reg = PARTS.regions(cc, E)
+    tex = f"{CC_NS}:item/hq_anim/{cc}"
+    out = {}
+    sign = 1 if cc in PARTS.MAG_UP else -1
+    for i, dy in enumerate(MAG_STEPS[1:], 1):
+        if "mag" in reg:
+            files[f"assets/{NS}/models/item/lod/{name}__m{i}.json"] = json.dumps(
+                {"textures": {"particle": tex, "tex": tex}, "elements": PARTS.split_shift(E, reg["mag"], dy=sign * -dy if sign > 0 else dy),
+                 "display": display_map}, separators=(",", ":")).encode()
+            out[("m", i)] = f"{NS}:item/lod/{name}__m{i}"
+    rack_reg = reg.get("slide") or reg.get("bolt")
+    for j, dx in enumerate(RACK_STEPS[1:], 1):
+        if rack_reg:
+            files[f"assets/{NS}/models/item/lod/{name}__b{j}.json"] = json.dumps(
+                {"textures": {"particle": tex, "tex": tex}, "elements": PARTS.split_shift(E, rack_reg, dx=dx),
+                 "display": display_map}, separators=(",", ":")).encode()
+            out[("b", j)] = f"{NS}:item/lod/{name}__b{j}"
+    return out
+
+def _nearest(steps, v):
+    return min(range(len(steps)), key=lambda i: abs(abs(steps[i]) - abs(v)))
 
 def anim_models(files, name, cmd, new_display_map, knife=False, full=None):
     """Bir silahin animasyonlarini uretir; [(cmd, item_model_tanimi)] dondurur."""
@@ -822,13 +879,14 @@ def anim_models(files, name, cmd, new_display_map, knife=False, full=None):
             separators=(",", ":")).encode()
         return path
     # tick ile adimlanan: inceleme (hafif geometri), geri tepme (tam geometri + alev + surgu)
+    variants = part_variants(files, name, cc, new_display_map) if cc and not knife else {}
     for a in ((ANIM_INSPECT,) if knife else (ANIM_INSPECT, ANIM_RECOIL)):
-        n = anim_frames(a, cmd)
+        n = recoil_frames(cc) if a == ANIM_RECOIL else anim_frames(a, cmd)
         for f in range(n):
             if a == ANIM_RECOIL and full is not None and full.get("elements"):
                 path = f"{NS}:item/a/{name}/{a}_{f}"
                 files[f"assets/{NS}/models/item/a/{name}/{a}_{f}.json"] = json.dumps(
-                    recoil_model(name, full, anim_display(new_display_map, anim_pose(a, f / max(1, n - 1)), knife), f),
+                    recoil_model(cc, full, anim_display(new_display_map, recoil_pose(cc, f), knife), f),
                     separators=(",", ":")).encode()
                 cases.append((ANIM_CMD(a, cmd, f), {"type": "minecraft:model", "model": path}))
             else:
@@ -836,9 +894,18 @@ def anim_models(files, name, cmd, new_display_map, knife=False, full=None):
     # istemci tarafinda (cooldown) oynayan: cekme, sarjor. cooldown 1 -> 0 iner; ilerleme = 1 - cooldown
     for cd_anim, pose_anim in ((ANIM_CD_DRAW, ANIM_DRAW),) + (() if knife else ((ANIM_CD_RELOAD, ANIM_RELOAD),)):
         n = anim_cd_frames(cd_anim, cmd)
-        entries = [{"threshold": round((n - 1 - k) / n, 6),
-                    "model": {"type": "minecraft:model", "model": frame_model(pose_anim, k, k / (n - 1), f"c{pose_anim}")}}
-                   for k in range(n)]
+        entries = []
+        for k in range(n):
+            t = k / (n - 1)
+            par = parent
+            if pose_anim == ANIM_RELOAD and variants:
+                mag, rack = reload_parts(t)
+                mi, bj = _nearest(MAG_STEPS, mag), _nearest(RACK_STEPS, rack)
+                par = variants.get(("m", mi)) or variants.get(("b", bj)) or parent
+            path = f"{NS}:item/a/{name}/c{pose_anim}_{k}"
+            files[f"assets/{NS}/models/item/a/{name}/c{pose_anim}_{k}.json"] = json.dumps(
+                {"parent": par, "display": anim_display(new_display_map, anim_pose(pose_anim, t), knife)}, separators=(",", ":")).encode()
+            entries.append({"threshold": round((n - 1 - k) / n, 6), "model": {"type": "minecraft:model", "model": path}})
         entries.sort(key=lambda e: e["threshold"])
         cases.append((ANIM_CMD(cd_anim, cmd, 0), {"type": "minecraft:range_dispatch", "property": "minecraft:cooldown",
                                                     "entries": entries, "fallback": base}))
