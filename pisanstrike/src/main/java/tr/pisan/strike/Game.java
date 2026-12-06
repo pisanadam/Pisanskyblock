@@ -1067,15 +1067,9 @@ final class Game {
          }
       }
 
-      if (wpn.kind != Weapon.Kind.SHOTGUN || wpn.auto) {
-         Vector right = rotate(dir, 0.0, 1.5707963267948966).setY(0);
-         if (right.lengthSquared() > 1.0E-6) {
-            right.normalize().multiply(-0.18);
-            Location shell = muzzle.clone().add(dir.clone().multiply(-0.45)).add(right.clone().multiply(0.6));
-            for (Player v : viewers) {
-               v.spawnParticle(Particle.ITEM, shell, 1, right.getX(), 0.12, right.getZ(), 0.25, new ItemStack(Material.GOLD_NUGGET));
-            }
-         }
+      if (shooter == null) {
+         // bot: kovan namlunun biraz gerisinden
+         this.plugin.casings.eject(muzzle.clone().subtract(dir.clone().multiply(0.35)), dir, wpn);
       }
    }
 
@@ -1167,6 +1161,8 @@ final class Game {
          .add(rotate(var10, 0.0, 1.5707963267948966).setY(0).normalize().multiply(-0.25))
          .add(0.0, -0.2, 0.0);
       this.muzzleEffects(var1.getWorld(), var18, var10, var3, var17, var1);
+      // bos kovan: 1. sahista elde tutulan silahin kovan yuvasinin (ekranin sag alti) hizasindan firlar
+      this.plugin.casings.eject(Casings.portOf(var4), var4.getDirection(), var3);
       this.plugin.anim.play(var1, Anim.RECOIL);
 
       if (var3.kind == Weapon.Kind.SNIPER && var2.scoped) {

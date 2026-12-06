@@ -95,6 +95,7 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       this.KEY_UID = new NamespacedKey(this, "uid");
       this.KEY_UI = new NamespacedKey(this, "ui");
       this.anim = new Anim(this);
+      this.casings = new Casings(this);
       this.world = new WorldCreator("pisan_strike").generator(new ChunkGenerator() {
       }).createWorld();
       this.world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
@@ -135,6 +136,9 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
    public void onDisable() {
       for (Game var2 : new ArrayList<>(this.games)) {
          var2.end("sunucu kapanıyor");
+      }
+      if (this.casings != null) {
+         this.casings.clear(null);
       }
    }
 
@@ -1253,6 +1257,7 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
    }
 
    Anim anim;
+   Casings casings;
 
    /** Q (birakma) da kol sallatir; o sallama ates sayilmasin. */
    final Map<UUID, Long> lastDrop = new HashMap<>();
