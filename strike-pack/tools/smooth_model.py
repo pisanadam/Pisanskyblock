@@ -61,7 +61,7 @@ def load_cache(path):
     occ[i[:, 0], i[:, 1], i[:, 2]] = 1.0; col[i[:, 0], i[:, 1], i[:, 2]] = d["col"]
     return occ, col, float(d["off"][0]), float(d["res"][0])
 
-def build(vox, faces, budget, light=(0.35, 0.85, 0.45), sigma=0.6, csig=0.7, crease=40, amb=0.45, edge=0.0, aggr=6, preview=None):
+def build(vox, faces, budget, light=(0.35, 0.85, 0.45), sigma=0.6, csig=0.7, crease=40, amb=0.45, edge=0.0, aggr=6, preview=None, hard=True, colors=8, niters=8, sig_r=0.22):
     """vox: (occ, col, off, res). budget: (genislik, yukseklik) doku siniri; ppu buna gore secilir."""
     occ, col, off, res = vox
     sm = ndimage.gaussian_filter(occ, sigma)
@@ -69,6 +69,10 @@ def build(vox, faces, budget, light=(0.35, 0.85, 0.45), sigma=0.6, csig=0.7, cre
     w = ndimage.gaussian_filter(occ, csig)
     cf = np.stack([ndimage.gaussian_filter(col[..., i] * occ, csig) for i in range(3)], -1) / np.maximum(w, 1e-4)[..., None]
     verts, tris, _, _ = measure.marching_cubes(sm, 0.5)
+    if hard:
+        # duz paneller + keskin kenarlar (tools/hardsurface.py)
+        import hardsurface as HS
+        verts = HS.denoise(verts, tris, normal_iters=niters, vertex_iters=12, sigma_r=sig_r)
     simp = pyfqmr.Simplify()
     simp.setMesh(verts.astype(np.float64), tris.astype(np.int32))
     simp.simplify_mesh(target_count=faces, aggressiveness=aggr, preserve_border=True, verbose=0)
@@ -108,6 +112,15 @@ def build(vox, faces, budget, light=(0.35, 0.85, 0.45), sigma=0.6, csig=0.7, cre
                 cn[ti, k] = acc / max(np.linalg.norm(acc), 1e-9)
     # dis bukey kenar parlakligi: yuzey egriligi (normallerin yayilimi) ile kenarlari belirginlestir
     L = np.array(light) / np.linalg.norm(light)
+
+    facecol = None
+    if hard:
+        # yuz basina tek renk: yuzeyin biraz icinden bulanik olmayan renk, sonra birkac duz renge indir
+        import hardsurface as HS
+        g = ((cen - fn * 0.12 - off) / res).T
+        raw = np.stack([ndimage.map_coordinates(cf[..., i], g, order=1, mode="nearest") for i in range(3)], -1)
+        PAL, _ = HS.kmeans_palette(raw, area, k=colors)
+        facecol = PAL
 
     def colour(p):
         g = ((p - off) / res).T
@@ -174,7 +187,13 @@ def build(vox, faces, budget, light=(0.35, 0.85, 0.45), sigma=0.6, csig=0.7, cre
             # kenara yakin yerde (yuz normali ile kose normali farkli) ince parlak/koyu cizgi
             dev = 1 - np.clip(nn @ n, -1, 1)
             shade = shade * (1 + edge * np.clip(dev * 6, 0, 1) * np.sign(lam - 0.5 + 1e-3))
-        rgb = colour(pts.reshape(-1, 3)).reshape(hpx, wpx, 3) * shade[..., None]
+        if facecol is not None:
+            # piksel basina en yakin duz renk: renk sinirlari ucgenlere degil gercek sinira gore keskin
+            raw = colour(pts.reshape(-1, 3))
+            lab = np.argmin(((raw[:, None, :] - facecol[None]) ** 2).sum(-1), axis=1)
+            rgb = facecol[lab].reshape(hpx, wpx, 3) * shade[..., None]
+        else:
+            rgb = colour(pts.reshape(-1, 3)).reshape(hpx, wpx, 3) * shade[..., None]
         block = np.zeros((hpx, wpx, 4), np.uint8)
         block[..., :3] = np.clip(rgb, 0, 255).astype(np.uint8)
         block[..., 3] = np.where(inside, 255, 0)
