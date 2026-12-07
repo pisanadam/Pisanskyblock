@@ -212,6 +212,7 @@ if __name__ == "__main__":
     c1.add_argument("src"); c1.add_argument("cache"); c1.add_argument("--names", default=""); c1.add_argument("--res", type=float, default=0.1)
     c2 = sub.add_parser("build", help="ara veriden puruzsuz model uret")
     c2.add_argument("cache"); c2.add_argument("out"); c2.add_argument("--tier", default="dusuk"); c2.add_argument("--names", default="")
+    c2.add_argument("--faces", type=int, default=0, help="ucgen sayisi (tier yerine)")
     a = ap.parse_args()
     if a.cmd == "cache":
         os.makedirs(a.cache, exist_ok=True)
@@ -222,4 +223,8 @@ if __name__ == "__main__":
             print(nm, os.path.getsize(os.path.join(a.cache, nm + ".npz")) // 1024, "KB")
     else:
         faces, budget = TIERS[a.tier]
+        if a.faces:
+            # animasyon kareleri icin serbest ucgen sayisi; doku butcesi ucgenle birlikte buyur
+            faces = a.faces
+            budget = (256, 256) if faces <= 600 else (512, 256) if faces <= 900 else (512, 512) if faces <= 1600 else (1024, 512)
         convert_dir(a.cache, a.out, faces, budget, set(a.names.split(",")) if a.names else None)

@@ -1574,6 +1574,19 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       return q == null ? 0 : Math.max(0, Math.min(QUALITIES.length - 1, q));
    }
 
+   /**
+    * Kalite degisince: once eski paketi kaldir, istemci onu bosaltinca yenisini gonder. Ikisi ayni anda
+    * yuklenirse (eski + yeni modeller) 2GB bellekli istemcide yetmeyip paket hic yuklenmeyebiliyor.
+    */
+   void swapPack(Player p) {
+      p.removeResourcePacks();
+      Bukkit.getScheduler().runTaskLater(this, () -> {
+         if (p.isOnline()) {
+            this.sendPack(p);
+         }
+      }, 60L);
+   }
+
    void sendPack(Player p) {
       int q = this.quality(p);
       String url, sha;
@@ -1650,7 +1663,7 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       if (q == 2) {
          p.sendMessage("§7Kasma olursa §e/animkalite orta§7 ya da §edusuk§7 yaz.");
       }
-      this.sendPack(p);
+      this.swapPack(p);
    }
 
    /** /3dkalite [dusuk|orta|yuksek] */
@@ -1695,7 +1708,11 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       if (q >= 2) {
          p.sendMessage("§7Kasma olursa daha düşük bir kalite seç: §e/3dkalite orta§7 ya da §edusuk");
       }
-      this.sendPack(p);
+      if (q >= 3) {
+         // ekstra/ultra modeller yuklenirken 2GB bellek yetmeyebilir; yetmezse oyun paketi kaldirir
+         p.sendMessage("§6⚠ §e" + QUALITY_NAMES[q] + "§7 için Minecraft'a en az §e4GB bellek §7ayır (Başlatıcı → Kurulumlar → Düzenle → Diğer seçenekler → §f-Xmx4G§7). Silahlar normal Minecraft eşyası olarak görünürse bellek yetmemiştir: §e/3dkalite yuksek");
+      }
+      this.swapPack(p);
    }
 
    @EventHandler
