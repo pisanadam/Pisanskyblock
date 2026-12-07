@@ -1,0 +1,67 @@
+package com.pisan.core;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+
+import java.time.ZoneId;
+import java.util.*;
+
+/** Ortak kucuk yardimcilar. */
+final class Util {
+    private Util() { }
+
+    static final ZoneId TZ = ZoneId.of("Europe/Istanbul");
+
+    static ItemStack icon(Material m, String name, String... lore) { return icon(m, name, Arrays.asList(lore)); }
+
+    static ItemStack icon(Material m, String name, List<String> lore) {
+        ItemStack it = new ItemStack(m);
+        ItemMeta meta = it.getItemMeta();
+        meta.setDisplayName(PisanCore.color(name));
+        List<String> l = new ArrayList<>();
+        for (String x : lore) l.add(PisanCore.color(x));
+        meta.setLore(l);
+        meta.addItemFlags(ItemFlag.values());
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    static String itemName(ItemStack it) {
+        ItemMeta m = it.getItemMeta();
+        if (m != null && m.hasDisplayName()) return m.getDisplayName();
+        return CrateManager.pretty(it.getType().name());
+    }
+
+    static String encode(ItemStack it) { return Base64.getEncoder().encodeToString(it.serializeAsBytes()); }
+
+    static ItemStack decode(String s) {
+        try { return s == null || s.isEmpty() ? null : ItemStack.deserializeBytes(Base64.getDecoder().decode(s)); }
+        catch (Throwable t) { return null; }
+    }
+
+    static void writeLoc(ConfigurationSection y, String k, Location l) {
+        y.set(k + ".world", l.getWorld().getName());
+        y.set(k + ".x", l.getX()); y.set(k + ".y", l.getY()); y.set(k + ".z", l.getZ());
+        y.set(k + ".yaw", (double) l.getYaw()); y.set(k + ".pitch", (double) l.getPitch());
+    }
+
+    static Location readLoc(ConfigurationSection y, String k) {
+        World w = Bukkit.getWorld(y.getString(k + ".world", ""));
+        if (w == null) return null;
+        return new Location(w, y.getDouble(k + ".x"), y.getDouble(k + ".y"), y.getDouble(k + ".z"),
+                (float) y.getDouble(k + ".yaw"), (float) y.getDouble(k + ".pitch"));
+    }
+
+    static String time(long seconds) {
+        long h = seconds / 3600, m = seconds % 3600 / 60;
+        if (h > 0) return h + "sa " + m + "dk";
+        if (m > 0) return m + "dk " + (seconds % 60) + "sn";
+        return seconds + "sn";
+    }
+}

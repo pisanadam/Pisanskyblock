@@ -23,6 +23,15 @@ public final class PisanCore extends JavaPlugin {
     private SmpManager smp;
     private InventoryManager invs;
     private AuctionManager auction;
+    private RankManager ranks;
+    private ClanManager clans;
+    private CombatManager combat;
+    private HomeManager homes;
+    private UpgradeManager upgrades;
+    private QuestManager quests;
+    private BossManager boss;
+    private SmpExtras smpExtras;
+    private DailyReward daily;
 
     @Override
     public void onEnable() {
@@ -118,6 +127,35 @@ public final class PisanCore extends JavaPlugin {
         getCommand("ah").setTabCompleter(auction);
         Bukkit.getScheduler().runTaskLater(this, auction::start, 20L);
 
+        ranks = new RankManager(this);
+        ranks.load();
+        reg(ranks, "rutbe");
+        clans = new ClanManager(this);
+        clans.load();
+        reg(clans, "klan", "kc");
+        combat = new CombatManager(this);
+        Bukkit.getPluginManager().registerEvents(combat, this);
+        combat.start();
+        homes = new HomeManager(this);
+        homes.load();
+        reg(homes, "sethome", "home", "delhome", "homes", "tpa", "tpahere", "tpaccept", "tpdeny", "rtp");
+        upgrades = new UpgradeManager(this);
+        upgrades.load();
+        reg(upgrades, "adayukselt");
+        quests = new QuestManager(this);
+        quests.load();
+        reg(quests, "gorevler");
+        boss = new BossManager(this);
+        reg(boss, "boss");
+        Bukkit.getScheduler().runTaskLater(this, boss::init, 30L);
+        smpExtras = new SmpExtras(this);
+        Bukkit.getPluginManager().registerEvents(smpExtras, this);
+        Bukkit.getScheduler().runTaskLater(this, smpExtras::start, 40L);
+        daily = new DailyReward(this);
+        daily.load();
+        reg(daily, "odul");
+        Bukkit.getPluginManager().registerEvents(new ChestShopManager(this), this);
+
         EcoCommands eco = new EcoCommands(this, store);
         for (String c : new String[]{"bal", "pay", "baltop", "eco", "pisancore"}) {
             getCommand(c).setExecutor(eco);
@@ -133,8 +171,18 @@ public final class PisanCore extends JavaPlugin {
         getLogger().info("PisanCore aktif.");
     }
 
+    private void reg(Object o, String... cmds) {
+        if (o instanceof org.bukkit.event.Listener l) Bukkit.getPluginManager().registerEvents(l, this);
+        for (String c : cmds) {
+            getCommand(c).setExecutor((org.bukkit.command.CommandExecutor) o);
+            if (o instanceof org.bukkit.command.TabCompleter t) getCommand(c).setTabCompleter(t);
+        }
+    }
+
     @Override
     public void onDisable() {
+        if (quests != null) quests.save();
+        if (smpExtras != null) smpExtras.save();
         if (auction != null) auction.saveNow();
         if (events != null) events.shutdown();
         if (trade != null) trade.shutdown();
@@ -152,6 +200,7 @@ public final class PisanCore extends JavaPlugin {
         crates.reloadCrates();
         minions.loadConfig();
         if (sell != null) sell.load();
+        if (ranks != null) ranks.load();
     }
 
     public String msg(String path) {
@@ -169,6 +218,12 @@ public final class PisanCore extends JavaPlugin {
     public EventManager events() { return events; }
     public SmpManager smp() { return smp; }
     public InventoryManager invs() { return invs; }
+    public RankManager ranks() { return ranks; }
+    public ClanManager clans() { return clans; }
+    public CombatManager combat() { return combat; }
+    public UpgradeManager upgrades() { return upgrades; }
+    public BossManager boss() { return boss; }
+    public SmpExtras smpExtras() { return smpExtras; }
     public LobbyManager lobby() { return lobby; }
     public boolean lobbyWorld(org.bukkit.World w) { return lobby != null && lobby.world() != null && lobby.world().equals(w); }
 

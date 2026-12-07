@@ -86,6 +86,14 @@ public final class MinionManager implements Listener {
     private final Map<String, Type> types = new LinkedHashMap<>();
     private final Map<UUID, Minion> minions = new HashMap<>();
     private int maxPerPlayer;
+
+    /** Oyuncunun minyon limiti: temel + rutbe + ada yukseltmesi. */
+    int limit(UUID id) {
+        int l = maxPerPlayer;
+        if (plugin.ranks() != null) l += plugin.ranks().minionBonus(id);
+        if (plugin.upgrades() != null) l += plugin.upgrades().minionBonus(id);
+        return l;
+    }
     private List<Double> tierSpeed, tierStorage, tierCost;
     private boolean dirty;
 
@@ -437,8 +445,8 @@ public final class MinionManager implements Listener {
         if (!member) { p.sendMessage(pre() + "§cBu ada senin değil."); return; }
         for (Minion o : minions.values())
             if (o.loc.getWorld().equals(loc.getWorld()) && o.loc.distanceSquared(loc) < 0.5) { p.sendMessage(pre() + "§cBurada zaten minyon var."); return; }
-        if (count(p.getUniqueId()) >= maxPerPlayer && !p.hasPermission("pisancore.admin")) {
-            p.sendMessage(pre() + "§cEn fazla " + maxPerPlayer + " minyonun olabilir."); return;
+        if (count(p.getUniqueId()) >= limit(p.getUniqueId()) && !p.hasPermission("pisancore.admin")) {
+            p.sendMessage(pre() + "§cEn fazla " + limit(p.getUniqueId()) + " minyonun olabilir. §7(/adayukselt, /rutbe)"); return;
         }
         int tier = itemTier(e.getItem());
         e.getItem().setAmount(e.getItem().getAmount() - 1);
@@ -447,7 +455,7 @@ public final class MinionManager implements Listener {
         dirty = true;
         spawn(m);
         p.playSound(loc, Sound.ENTITY_ITEM_PICKUP, 1f, 0.8f);
-        p.sendMessage(pre() + "§a" + PisanCore.color(t.name()) + " §ayerleştirildi! §7(" + count(p.getUniqueId()) + "/" + maxPerPlayer + ")");
+        p.sendMessage(pre() + "§a" + PisanCore.color(t.name()) + " §ayerleştirildi! §7(" + count(p.getUniqueId()) + "/" + limit(p.getUniqueId()) + ")");
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -648,7 +656,7 @@ public final class MinionManager implements Listener {
             s.slots.put(slots[i], t.id());
             i++;
         }
-        s.inv.setItem(31, icon(Material.BOOK, "&eMinyonların: &f" + count(p.getUniqueId()) + "/" + maxPerPlayer, List.of(
+        s.inv.setItem(31, icon(Material.BOOK, "&eMinyonların: &f" + count(p.getUniqueId()) + "/" + limit(p.getUniqueId()), List.of(
                 "&7Minyonlar sadece adanda çalışır", "&7ve chunk yüklüyken üretir.")));
         p.openInventory(s.inv);
     }

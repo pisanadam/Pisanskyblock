@@ -73,16 +73,18 @@ public final class ScoreboardManager implements Listener, CommandExecutor, TabCo
         long islandLevel = levels.level(id);
         int islandRank = levels.rank(id);
         double avg = plugin.skills().average(id);
+        boolean smpMode = plugin.invs() != null && InventoryManager.SMP.equals(plugin.invs().mode(p));
         List<String> lines = List.of(
                 "&8&m-------------------",
                 "&f" + p.getName(),
                 "&7Mod: " + mode(p),
+                "&7Rütbe: " + (plugin.ranks() == null ? "-" : plugin.ranks().prefix(id)),
                 "",
                 "&7Para: &6" + PisanCore.fmt(Math.floor(plugin.store().get(id))) + " ⛁",
                 "&7Para Sırası: " + rank(moneyRank.getOrDefault(id, 0)),
                 " ",
-                "&7Ada Puanı: &a" + PisanCore.fmt(islandLevel),
-                "&7Ada Sırası: " + rank(islandRank),
+                smpMode ? "&7Öldürme: &c" + (plugin.smpExtras() == null ? 0 : plugin.smpExtras().kills(id)) : "&7Ada Puanı: &a" + PisanCore.fmt(islandLevel),
+                smpMode ? "&7Hayatta: &a" + Util.time(plugin.smpExtras() == null ? 0 : plugin.smpExtras().life(id)) : "&7Ada Sırası: " + rank(islandRank),
                 "  ",
                 "&7Skill Ort.: &b" + String.format(Locale.ROOT, "%.1f", avg),
                 "&7Çevrimiçi: &f" + Bukkit.getOnlinePlayers().size(),
@@ -137,14 +139,16 @@ public final class ScoreboardManager implements Listener, CommandExecutor, TabCo
             for (Map.Entry<UUID, Double> e : plugin.skills().topAverage(10))
                 s.sendMessage(PisanCore.color(" &e" + (i++) + ". &f" + plugin.store().name(e.getKey()) + " &8- &b" + String.format(Locale.ROOT, "%.1f", e.getValue())));
         }
-        if (!List.of("para", "ada", "skill", "hepsi").contains(what)) s.sendMessage(pre + "Kullanım: §f/siralama [para|ada|skill]");
+        if (what.equals("smp") && plugin.smpExtras() != null) plugin.smpExtras().printTop(s);
+        if (what.equals("klan") && s instanceof Player pl) pl.performCommand("klan sira");
+        if (!List.of("para", "ada", "skill", "hepsi", "smp", "klan").contains(what)) s.sendMessage(pre + "Kullanım: §f/siralama [para|ada|skill|smp|klan]");
         return true;
     }
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         if (!cmd.getName().equalsIgnoreCase("siralama") || a.length != 1) return List.of();
-        List<String> out = new ArrayList<>(List.of("para", "ada", "skill"));
+        List<String> out = new ArrayList<>(List.of("para", "ada", "skill", "smp", "klan"));
         out.removeIf(x -> !x.startsWith(a[0].toLowerCase(Locale.ROOT)));
         return out;
     }

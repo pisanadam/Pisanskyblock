@@ -10,6 +10,8 @@ hub:
 smp:
   border-size: 25000   # 25.000 x 25.000 (nether: 1/8)
   difficulty: NORMAL
+  end-reset: { enabled: true, day: SUNDAY, hour: 20 }   # haftalik End sifirlama (Istanbul saati)
+  dragon: { top-coins: 25000, top-key: ejder, coins: 5000, key: kasif }
 
 economy:
   currency-singular: "Coin"
@@ -24,6 +26,83 @@ auction:
   min-price: 1
   max-price: 1000000000
   blocked-materials: []   # pazara konamayacak esyalar (or: [ENCHANTED_BOOK])
+
+# Rutbeler: sira onemli. hours = gereken oynama suresi, cost = coin.
+# homes = SMP ev hakki, minions = ek minyon hakki, daily-mult = gunluk odul carpani
+ranks:
+  caylak: { prefix: "&7[Çaylak]",  icon: WOODEN_SWORD,    hours: 0,   cost: 0,       homes: 3, minions: 0, daily-mult: 1.0 }
+  oyuncu: { prefix: "&a[Oyuncu]",  icon: STONE_SWORD,     hours: 5,   cost: 10000,   homes: 4, minions: 1, daily-mult: 1.25 }
+  usta:   { prefix: "&b[Usta]",    icon: IRON_SWORD,      hours: 20,  cost: 50000,   homes: 5, minions: 2, daily-mult: 1.5 }
+  elit:   { prefix: "&d[Elit]",    icon: DIAMOND_SWORD,   hours: 50,  cost: 200000,  homes: 6, minions: 3, daily-mult: 1.75 }
+  efsane: { prefix: "&6[Efsane]",  icon: NETHERITE_SWORD, hours: 100, cost: 750000,  homes: 8, minions: 4, daily-mult: 2.0 }
+
+clans:
+  create-cost: 10000
+  max-members: 10
+  points: { kill: 5, dragon: 50, boss: 30 }
+
+combat:
+  seconds: 15
+  blocked-commands: [lobi, lobby, spawn, menu, hub, sec, secim, modsec, mod, sunucular, skylobi, skylobby, sky, skyblock,
+    smplobi, smplobby, smp, survival, home, ev, h, tpa, isinlan, tpahere, cagir, tpaccept, tpkabul, tpyes, rtp, wild, rastgele,
+    rastgeletp, is, island, bsb, ob, analobi, anamenu, pisangames, boss, bossarena, arkadas, friend, f, duel, duello, 1v1, takas, trade]
+
+homes:
+  warmup-seconds: 3
+  rtp-cooldown-seconds: 300
+  rtp-min-distance: 500
+
+# Ada yukseltmeleri (/adayukselt). values[0] = baslangic, costs[i] = seviye i -> i+1
+upgrades:
+  sinir:     { values: [250, 300, 350, 400],          costs: [50000, 150000, 400000] }   # koruma yaricapi
+  jenerator: { values: [1.0, 1.25, 1.5, 1.75, 2.0],   costs: [25000, 75000, 200000, 500000] } # cevher sansi carpani
+  minyon:    { values: [0, 2, 4, 6],                  costs: [30000, 100000, 300000] }   # ek minyon
+  ekip:      { values: [4, 6, 8, 10],                 costs: [40000, 120000, 300000] }   # ekip uye sayisi
+
+# Gorevler (/gorevler). amount: [min, max], coins-per: adet basina coin
+quests:
+  daily:
+    count: 3
+    key: caylak
+    pool:
+      kaz:    { amount: [200, 500], coins-per: 2 }
+      cevher: { amount: [30, 80],   coins-per: 15 }
+      odun:   { amount: [64, 192],  coins-per: 4 }
+      oldur:  { amount: [20, 50],   coins-per: 20 }
+      hasat:  { amount: [100, 300], coins-per: 3 }
+      balik:  { amount: [10, 25],   coins-per: 40 }
+  weekly:
+    count: 3
+    key: kasif
+    pool:
+      kaz:    { amount: [3000, 6000], coins-per: 2 }
+      cevher: { amount: [400, 800],   coins-per: 15 }
+      odun:   { amount: [1000, 2000], coins-per: 4 }
+      oldur:  { amount: [300, 600],   coins-per: 20 }
+      hasat:  { amount: [1500, 3000], coins-per: 3 }
+      balik:  { amount: [100, 200],   coins-per: 40 }
+
+# Boss etkinligi (pisan_arena)
+boss:
+  interval-minutes: 180
+  time-limit-minutes: 15
+  name: "&4&lPisan Devi"
+  entity: WITHER_SKELETON
+  health: 1024
+  damage: 14
+  scale: 2.2
+  resistance: 1
+  rewards:
+    top:
+      - { coins: 30000, key: usta }
+      - { coins: 20000, key: sovalye }
+      - { coins: 10000, key: kasif }
+    participant: { coins: 2000, key: madenci, min-percent: 2 }
+
+# Gunluk giris odulu (/odul): 1..7. gun coin
+daily:
+  coins: [1000, 1500, 2000, 3000, 4000, 5000, 7500]
+  day7-key: madenci
 
 # Yeni oyuncuya verilecek baslangic anahtarlari
 starter-keys:

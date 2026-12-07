@@ -281,12 +281,12 @@ public final class LobbyManager implements Listener, CommandExecutor, TabComplet
         }
         // Sky lobi
         holo(new Location(world, 0.5, Y + 3.6, SKY_Z + 0.5),
-                "&6&l✦ PISAN SKYBLOCK ✦\n&fHoş geldin!\n\n&e/is &7» Adana git\n&e/shop &7» Market   &e/ah &7» Pazar\n&e/minyon &8• &e/skill &8• &e/arkadas\n&e/duel &8• &e/takas &8• &e/siralama\n&e/menu &7» Mod seçimi", 1.1f);
+                "&6&l✦ PISAN SKYBLOCK ✦\n&fHoş geldin!\n\n&e/is &7» Adana git\n&e/shop &7» Market   &e/ah &7» Pazar\n&e/minyon &8• &e/skill &8• &e/arkadas\n&e/duel &8• &e/takas &8• &e/siralama\n&e/adayukselt &8• &e/gorevler &8• &e/odul\n&e/rutbe &8• &e/klan &8• &e/boss\n&e/menu &7» Mod seçimi", 1.1f);
         holo(new Location(world, 0.5, Y + 2.2, SKY_Z - 9.5), "&d&lKASALAR\n&7Anahtarlar taş jeneratöründen düşer", 1.4f);
         holo(new Location(world, 0.5, Y + 6.4, SKY_Z + 15.5), "&a&lSMP LOBİ\n&7İçinden geç!", 1.3f);
         // SMP lobi
         holo(new Location(world, 0.5, Y + 3.6, SMP_Z + 0.5),
-                "&a&l✦ PISAN SMP ✦\n&f25.000 x 25.000 hayatta kalma dünyası\n\n&e/smp &7» Dünyaya gir (kaldığın yer)\n&e/shop &7» Market   &e/ah &7» Pazar\n&e/skill &8• &e/duel &8• &e/takas &8• &e/arkadas\n&e/menu &7» Mod seçimi", 1.1f);
+                "&a&l✦ PISAN SMP ✦\n&f25.000 x 25.000 hayatta kalma dünyası\n\n&e/smp &7» Dünyaya gir (kaldığın yer)\n&e/shop &7» Market   &e/ah &7» Pazar\n&e/skill &8• &e/duel &8• &e/takas &8• &e/arkadas\n&e/rtp &8• &e/sethome &8• &e/home &8• &e/tpa\n&e/klan &8• &e/gorevler &8• &e/odul &8• &e/boss\n&e/menu &7» Mod seçimi", 1.1f);
         holo(new Location(world, 0.5, Y + 2.2, SMP_Z - 9.5), "&d&lKASALAR\n&7Anahtarlar SMP'de de düşer", 1.4f);
         holo(new Location(world, 0.5, Y + 6.4, SMP_Z + 15.5), "&a&lSMP DÜNYASI\n&7İçinden geç!", 1.3f);
         // Mod secimi

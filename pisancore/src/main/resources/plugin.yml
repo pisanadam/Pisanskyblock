@@ -70,6 +70,54 @@ commands:
   ah:
     aliases: [pazar, auction, auctionhouse, ihale]
     description: Oyuncu pazari (Skyblock ve SMP ayri)
+  rutbe:
+    aliases: [rütbe, rank, ranks, rutbeler]
+    description: Rutbeler (oynama suresi + coin)
+  klan:
+    aliases: [clan, klanlar, c]
+    description: Klan sistemi
+  kc:
+    aliases: [klansohbet]
+    description: Klan sohbeti
+  sethome:
+    aliases: [evayarla, evkur]
+    description: SMP evi kaydet
+  home:
+    aliases: [ev, h]
+    description: SMP evine isinlan
+  delhome:
+    aliases: [evsil]
+    description: SMP evini sil
+  homes:
+    aliases: [evler]
+    description: SMP evlerini listele
+  tpa:
+    aliases: [isinlan]
+    description: Oyuncuya isinlanma istegi (SMP)
+  tpahere:
+    aliases: [cagir]
+    description: Oyuncuyu yanina cagir (SMP)
+  tpaccept:
+    aliases: [tpkabul, tpyes]
+    description: Isinlanma istegini kabul et
+  tpdeny:
+    aliases: [tpred, tpno]
+    description: Isinlanma istegini reddet
+  rtp:
+    aliases: [wild, rastgele, rastgeletp]
+    description: SMP'de rastgele guvenli yere isinlan
+  adayukselt:
+    aliases: [yukselt, upgrade, upgrades, adayukseltme]
+    description: Ada yukseltmeleri
+  gorevler:
+    aliases: [gorev, quests, quest, görevler]
+    description: Gunluk ve haftalik gorevler
+  boss:
+    aliases: [bossarena]
+    description: Boss etkinligi
+  odul:
+    aliases: [ödül, daily, gunlukodul, gunluk]
+    description: Gunluk giris odulu
   pisancore:
     description: Admin komutu (reload)
     permission: pisancore.admin

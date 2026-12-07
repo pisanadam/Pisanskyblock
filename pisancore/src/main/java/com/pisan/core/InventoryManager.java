@@ -61,7 +61,7 @@ public final class InventoryManager implements Listener {
                 case HUB -> null;
             };
         }
-        if (w.getName().equals(DuelManager.WORLD)) return null;
+        if (w.getName().equals(DuelManager.WORLD) || w.getName().equals(BossManager.WORLD)) return null;
         return SKY;
     }
 

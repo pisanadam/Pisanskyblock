@@ -82,8 +82,9 @@ public final class GeneratorListener implements Listener {
         if (!enabled || !blocks.contains(e.getNewState().getType()) || !worldOk(e.getBlock().getWorld())) return;
         // Kirik tas yerine sansa gore dogrudan cevher blogu olussun
         double roll = ThreadLocalRandom.current().nextDouble() * 100.0, acc = 0;
+        double mult = plugin.upgrades() == null ? 1.0 : plugin.upgrades().generatorMult(e.getBlock().getLocation());
         for (Ore o : ores) {
-            acc += o.chance();
+            acc += o.chance() * mult;
             if (roll < acc) { e.getNewState().setType(o.block()); return; }
         }
         // Normal tas: anahtar zari icin takip et

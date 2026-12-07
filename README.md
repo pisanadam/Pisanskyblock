@@ -47,9 +47,23 @@ Ada koruma alanı: 500x500 (protection-range 250).
 | `/smp` | SMP dünyasına gir (kaldığın yer, ilk seferde SMP spawn) |
 | `/lobi` (`/spawn`) | Bulunduğun modun lobisine ışınlan (`/skylobi`, `/smplobi`). Lobideki kasalara sol tık: anahtarla aç, sağ tık: içerik ve şanslar |
 | `/bal`, `/pay <oyuncu> <miktar>`, `/baltop` | Coin |
+| `/rutbe` | Rütbeler (Çaylak → Oyuncu → Usta → Elit → Efsane): oynama süresi + coin. Sohbet etiketi, SMP ev hakkı, ek minyon, günlük ödül çarpanı |
+| `/klan` | Klan: `kur <isim> <etiket>` (10.000 Coin), `davet`, `kabul`, `red`, `ayril`, `at`, `lider`, `sil`, `sohbet`, `liste`, `sira`, `bilgi`. `/kc <mesaj>` klan sohbeti. Klan üyeleri birbirine vuramaz |
+| `/sethome [ad]`, `/home [ad]`, `/delhome`, `/homes` | SMP evleri (rütbeye göre 3–8) |
+| `/tpa`, `/tpahere`, `/tpkabul`, `/tpred` | SMP'de oyuncuya ışınlanma isteği |
+| `/rtp` | SMP'de rastgele güvenli yere ışınlan (5 dk bekleme) |
+| `/adayukselt` | Ada yükseltmeleri: sınır (500→800), jeneratör cevher şansı (x2'ye kadar), minyon limiti (+6), ekip boyutu (10) |
+| `/gorevler` | Günlük (3) ve haftalık (3) görevler, ödül coin + anahtar |
+| `/boss` | Boss etkinliği (3 saatte bir, 5 dk kala arena açılır). Arenada eşya düşmez, en çok hasar verenler ödül alır. `/boss ayril` |
+| `/odul` | Günlük giriş ödülü (7 günlük seri, 7. gün anahtar) |
+| `/siralama smp`, `/siralama klan` | SMP öldürme / kazılan blok / en uzun hayatta kalma, klan sıralaması |
+
+**Savaş kilidi:** Oyuncuya vuran ve vurulan 15 sn boyunca ışınlanma komutlarını kullanamaz; bu sürede çıkan ölür.
+**SMP End:** Her pazar 20:00 (İstanbul) sıfırlanır; ejderhayı kesenler coin + anahtar, klanı puan alır.
+**Sandık dükkanı (SMP):** Sandığa duvar tabelası as: 1. satır `[Sat]` veya `[Al]`, 2. satır adet, 3. satır fiyat. Eşya = sandıktaki ilk eşya. Dükkan sandığını sadece sahibi açıp kırabilir.
 
 ## Admin komutları
-`/kasa ver <oyuncu> <kasa> [adet]`, `/minyon ver <oyuncu> <tür> [seviye] [adet]`, `/event satis|kazma|anahtar <değer> <dk>`, `/event gorev <kaz|oldur|hasat> <adet> <dk>` (ödül: eldeki eşya), `/event huni <kat> <gün>` (spigot.yml, yeniden başlatınca), `/event durdur`, `/lobi spawnayarla` (bulunduğun lobi alanı), `/lobi yenidenkur [sky|smp|hub]`, `/lobi kasaayarla <kasa>`, `/smp spawnayarla|spawn|bilgi`, `/eco give|take|set <oyuncu> <miktar>`, `/pisancore reload`
+`/kasa ver <oyuncu> <kasa> [adet]`, `/minyon ver <oyuncu> <tür> [seviye] [adet]`, `/event satis|kazma|anahtar <değer> <dk>`, `/event gorev <kaz|oldur|hasat> <adet> <dk>` (ödül: eldeki eşya), `/event huni <kat> <gün>` (spigot.yml, yeniden başlatınca), `/event durdur`, `/boss baslat|durdur|yenidenkur`, `/rutbe ver <oyuncu> <rutbe>`, `/lobi spawnayarla` (bulunduğun lobi alanı), `/lobi yenidenkur [sky|smp|hub]`, `/lobi kasaayarla <kasa>`, `/smp spawnayarla|spawn|bilgi`, `/eco give|take|set <oyuncu> <miktar>`, `/pisancore reload`
 
 ## PisanCore derleme
 ```

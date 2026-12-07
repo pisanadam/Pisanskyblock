@@ -57,6 +57,32 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
         plugin.getLogger().info("SMP dunyasi hazir: " + WORLD + " (" + (long) size() + "x" + (long) size() + ")");
     }
 
+    public World end() { return end; }
+    public World nether() { return nether; }
+
+    /** End dunyasini siler ve sifirdan olusturur (haftalik sifirlama). */
+    public boolean resetEnd() {
+        if (end == null) return false;
+        for (Player p : end.getPlayers()) {
+            Location bed = p.getRespawnLocation();
+            p.teleport(bed != null && isSmp(bed.getWorld()) && !bed.getWorld().equals(end) ? bed : spawn());
+        }
+        java.io.File folder = end.getWorldFolder();
+        if (!folder.getName().equals(END)) { plugin.getLogger().severe("End klasoru beklenmedik: " + folder + " - sifirlama iptal"); return false; }
+        if (!Bukkit.unloadWorld(end, false)) { plugin.getLogger().severe("End dunyasi kaldirilamadi - sifirlama iptal"); return false; }
+        end = null;
+        try {
+            try (var walk = java.nio.file.Files.walk(folder.toPath())) {
+                walk.sorted(java.util.Comparator.reverseOrder()).forEach(f -> f.toFile().delete());
+            }
+        } catch (java.io.IOException ex) { plugin.getLogger().severe("End klasoru silinemedi: " + ex.getMessage()); }
+        end = load(new WorldCreator(END).environment(World.Environment.THE_END).seed(world.getSeed() ^ System.nanoTime()).generateStructures(true));
+        Difficulty d = world.getDifficulty();
+        end.setDifficulty(d);
+        border(end, size());
+        return true;
+    }
+
     private World load(WorldCreator c) {
         World w = Bukkit.getWorld(c.name());
         return w != null ? w : c.createWorld();
@@ -125,6 +151,7 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onRespawn(PlayerRespawnEvent e) {
         if (world == null) return;
+        if (e.getPlayer().getWorld().getName().equals(BossManager.WORLD)) return; // boss arenasi kendi dogma noktasini kullanir
         boolean diedInSmp = isSmp(e.getPlayer().getWorld());
         boolean toSmp = isSmp(e.getRespawnLocation().getWorld());
         if (diedInSmp && !toSmp) e.setRespawnLocation(spawn());          // SMP'de yatak yoksa SMP spawn
@@ -139,8 +166,8 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
             if (w.equals(world)) return clamp(new Location(nether, from.getX() / 8.0, from.getY(), from.getZ() / 8.0, from.getYaw(), from.getPitch()));
             if (w.equals(nether)) return clamp(new Location(world, from.getX() * 8.0, from.getY(), from.getZ() * 8.0, from.getYaw(), from.getPitch()));
         } else if (cause == PlayerTeleportEvent.TeleportCause.END_PORTAL) {
-            if (w.equals(world)) { endPlatform(); return new Location(end, 100.5, 49, 0.5, 90, 0); }
-            if (w.equals(end)) {
+            if (w.equals(world)) { if (end == null) return null; endPlatform(); return new Location(end, 100.5, 49, 0.5, 90, 0); }
+            if (end != null && w.equals(end)) {
                 Location bed = p == null ? null : p.getRespawnLocation();
                 return bed != null && isSmp(bed.getWorld()) ? bed : spawn();
             }

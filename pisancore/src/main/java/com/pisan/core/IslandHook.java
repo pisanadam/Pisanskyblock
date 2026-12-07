@@ -60,7 +60,60 @@ final class IslandHook {
         } catch (Throwable t) { return false; }
     }
 
+    /** Konumdaki adanin kimligi (yoksa null). */
+    static String islandIdAt(Location loc) {
+        if (!present()) return null;
+        try { return Impl.islandIdAt(loc); } catch (Throwable t) { return null; }
+    }
+
+    /** Oyuncunun (uye oldugu) adasinin kimligi (yoksa null). */
+    static String islandIdOf(UUID player) {
+        if (!present()) return null;
+        try { var i = Impl.island(player); return i == null ? null : i.getUniqueId(); } catch (Throwable t) { return null; }
+    }
+
+    /** Oyuncunun adasinin sahibi mi. */
+    static boolean isOwner(UUID player) {
+        if (!present()) return false;
+        try { var i = Impl.island(player); return i != null && player.equals(i.getOwner()); } catch (Throwable t) { return false; }
+    }
+
+    static int protectionRange(UUID player) {
+        if (!present()) return -1;
+        try { var i = Impl.island(player); return i == null ? -1 : i.getProtectionRange(); } catch (Throwable t) { return -1; }
+    }
+
+    /** Ada koruma alani yaricapini ayarla. */
+    static boolean setProtectionRange(UUID player, int range) {
+        if (!present()) return false;
+        try {
+            var i = Impl.island(player);
+            if (i == null) return false;
+            i.setProtectionRange(range);
+            try { world.bentobox.bentobox.managers.IslandsManager.updateIsland(i); } catch (Throwable ignored) { }
+            return true;
+        } catch (Throwable t) { return false; }
+    }
+
+    /** Ada ekip (uye) limitini ayarla. */
+    static boolean setMaxMembers(UUID player, int max) {
+        if (!present()) return false;
+        try {
+            var i = Impl.island(player);
+            if (i == null) return false;
+            i.setMaxMembers(MEMBER, max);
+            try { world.bentobox.bentobox.managers.IslandsManager.updateIsland(i); } catch (Throwable ignored) { }
+            return true;
+        } catch (Throwable t) { return false; }
+    }
+
     private static final class Impl {
+        static String islandIdAt(Location loc) {
+            var bb = world.bentobox.bentobox.BentoBox.getInstance();
+            if (bb == null || !bb.getIWM().inWorld(loc)) return null;
+            return bb.getIslands().getProtectedIslandAt(loc).map(i -> i.getUniqueId()).orElse(null);
+        }
+
         static org.bukkit.World world() {
             var w = Bukkit.getWorld("bskyblock_world");
             return w;
