@@ -752,12 +752,46 @@ SILENCED = {"usp_silencer", "m4a1_silencer"}
 FLASH_TEX = f"{NS}:item/flash"
 
 def flash_png():
-    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    for i, c in enumerate([(255, 252, 225), (255, 214, 90), (255, 140, 30), (255, 90, 10)]):
-        for y in range(4):
-            for x in range(4):
-                im.putpixel((i * 4 + x, y), c + (255,))
+    """64x64 saydam doku: sol ust 32x32 yandan alev dili (cekirdek solda), sag ust 32x32 onden yildiz."""
+    import math, random
+    rnd = random.Random(7)
+    im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    def col(heat):  # 1: beyaz-sari cekirdek, 0: koyu turuncu uc
+        stops = [(0.0, (255, 80, 10)), (0.45, (255, 150, 30)), (0.75, (255, 220, 90)), (1.0, (255, 252, 235))]
+        for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
+            if heat <= t1:
+                k = (heat - t0) / (t1 - t0)
+                return tuple(int(c0[i] + (c1[i] - c0[i]) * k) for i in range(3))
+        return stops[-1][1]
+    prong = [rnd.uniform(-0.5, 0.5) for _ in range(5)]
+    for py in range(32):
+        for px in range(32):
+            t = px / 31.0
+            sy = (py - 15.5) / 16.0
+            w = 0.62 * (1 - t) ** 0.7 + 0.06
+            # tirtikli kenar: birkac sivri dil
+            w *= 0.8 + 0.35 * abs(math.sin(t * 9 + prong[int(t * 4.99)] * 3))
+            a = max(0.0, 1 - abs(sy) / w) * (1 - t) ** 0.45
+            if a > 0.06:
+                heat = min(1.0, a * 1.25)
+                im.putpixel((px, py), col(heat) + (int(255 * min(1.0, a * 1.6)),))
+    for py in range(32):
+        for px in range(32):
+            dx, dy = (px - 15.5) / 16.0, (py - 15.5) / 16.0
+            r = math.hypot(dx, dy); ang = math.atan2(dy, dx)
+            spike = 0.32 + 0.68 * abs(math.cos(ang * 2.5 + 0.3)) ** 6
+            a = max(0.0, 1 - r / (0.98 * spike))
+            if a > 0.06:
+                heat = min(1.0, a * 1.3)
+                im.putpixel((32 + px, py), col(heat) + (int(255 * min(1.0, a * 1.7)),))
     buf = io.BytesIO(); im.save(buf, "PNG"); return buf.getvalue()
+
+def _plane(fr, to, faces, uv, rot=None):
+    e = {"from": [round(v, 3) for v in fr], "to": [round(v, 3) for v in to], "shade": False, "light_emission": 15,
+         "faces": {f: {"uv": u, "texture": "#flash"} for f, u in zip(faces, uv)}}
+    if rot:
+        e["rotation"] = rot
+    return e
 
 def _box(fr, to, tone):
     u = tone * 4
@@ -775,13 +809,17 @@ def muzzle_point(elements):
     return xmin, (min(ys) + max(ys)) / 2, (min(zs) + max(zs)) / 2
 
 def flash_elements(elements, size):
+    """CS2 tarzi namlu alevi: namlu ekseninden gecen 4 capraz alev dili (saydam, parlak) + onden yildiz."""
     x0, cy, cz = muzzle_point(elements)
-    r = 1.3 * size
-    out = [_box([x0 - 3.2 * size, cy - r, cz - r], [x0, cy + r, cz + r], 0),                       # cekirdek
-           _box([x0 - 6.0 * size, cy - r * 0.5, cz - r * 0.5], [x0 - 3.2 * size, cy + r * 0.5, cz + r * 0.5], 1),
-           _box([x0 - 2.2 * size, cy - 2.4 * r, cz - 0.35], [x0 - 1.2 * size, cy + 2.4 * r, cz + 0.35], 2),   # dikey dil
-           _box([x0 - 2.2 * size, cy - 0.35, cz - 2.4 * r], [x0 - 1.2 * size, cy + 0.35, cz + 2.4 * r], 2),   # yatay dil
-           _box([x0 - 1.0 * size, cy - r * 1.4, cz - r * 1.4], [x0 - 0.2 * size, cy + r * 1.4, cz + r * 1.4], 3)]   # dis halka
+    L = 7.0 * size; h = 2.6 * size; R = 2.4 * size
+    SIDE, SIDE_F = [0, 0, 8, 8], [8, 0, 0, 8]
+    out = []
+    for ang in (0, 45, -45):
+        rot = {"origin": [x0, cy, cz], "x": ang} if ang else None
+        out.append(_plane([x0 - L, cy - h, cz], [x0, cy + h, cz], ("north", "south"), (SIDE, SIDE_F), rot))
+    out.append(_plane([x0 - L, cy, cz - h], [x0, cy, cz + h], ("up", "down"), (SIDE_F, SIDE_F)))
+    star = [8, 0, 16, 8]
+    out.append(_plane([x0 - 0.4, cy - R, cz - R], [x0 - 0.4, cy + R, cz + R], ("east", "west"), (star, star)))
     return out
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))

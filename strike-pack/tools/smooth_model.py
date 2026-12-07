@@ -4,10 +4,11 @@
 
 1. Orijinal model (binlerce kucuk kup + doku) ince bir izgaraya dokulur, her hucreye renk verilir.
 2. Doluluk alani yumusatilir, marching cubes ile puruzsuz yuzey cikarilir.
-3. Yuzey hedef ucgen sayisina indirilir (pyfqmr).
+3. Yuzey hedef ucgen sayisina indirilir (pyfqmr). Yumusatma hafif tutulur (sigma 0.6) ki kenarlar keskin kalsin.
 4. Her ucgen, 26.x'in serbest acili donusuyle (once X, sonra Y; Minecraft'ta olculdu) yerine
    oturtulan kalinliksiz bir plaka olur; ucgen disi saydam, ici renk + yumusak isikla boyanir
-   ("shade": false, isik dokuya pisirilir). Dokular silah basina tek bir atlasta toplanir.
+   ("shade": false, isik dokuya pisirilir). Isik "keskin kenar" normalleriyle hesaplanir: 40 dereceden
+   keskin donen kenarlarda normaller ortalanmaz, kenar net gorunur. Dokular silah basina tek bir atlasta toplanir.
 Cikti, countercraft-hq ile ayni duzende: models/item/hq/<ad>.json, textures/item/hq/<ad>.png
 """
 import argparse, json, math, os
@@ -60,17 +61,17 @@ def load_cache(path):
     occ[i[:, 0], i[:, 1], i[:, 2]] = 1.0; col[i[:, 0], i[:, 1], i[:, 2]] = d["col"]
     return occ, col, float(d["off"][0]), float(d["res"][0])
 
-def build(vox, faces, budget, light=(0.35, 0.85, 0.45)):
+def build(vox, faces, budget, light=(0.35, 0.85, 0.45), sigma=0.6, csig=0.7, crease=40, amb=0.45, edge=0.0, aggr=6, preview=None):
     """vox: (occ, col, off, res). budget: (genislik, yukseklik) doku siniri; ppu buna gore secilir."""
     occ, col, off, res = vox
-    sm = ndimage.gaussian_filter(occ, 0.9)
+    sm = ndimage.gaussian_filter(occ, sigma)
     # renk alani: dolu hucrelerin rengini cevreye yay (yuzeye yakin noktalar renk bulsun)
-    w = ndimage.gaussian_filter(occ, 1.2)
-    cf = np.stack([ndimage.gaussian_filter(col[..., i] * occ, 1.2) for i in range(3)], -1) / np.maximum(w, 1e-4)[..., None]
+    w = ndimage.gaussian_filter(occ, csig)
+    cf = np.stack([ndimage.gaussian_filter(col[..., i] * occ, csig) for i in range(3)], -1) / np.maximum(w, 1e-4)[..., None]
     verts, tris, _, _ = measure.marching_cubes(sm, 0.5)
     simp = pyfqmr.Simplify()
     simp.setMesh(verts.astype(np.float64), tris.astype(np.int32))
-    simp.simplify_mesh(target_count=faces, aggressiveness=6, preserve_border=True, verbose=0)
+    simp.simplify_mesh(target_count=faces, aggressiveness=aggr, preserve_border=True, verbose=0)
     V, F, _ = simp.getMesh()
     Vw = V * res + off                     # model birimi
     # yumusak kose normalleri (isik icin)
@@ -90,6 +91,22 @@ def build(vox, faces, budget, light=(0.35, 0.85, 0.45)):
     for k in range(3):
         np.add.at(vn, F[:, k], fn * area[:, None])
     vn /= np.maximum(np.linalg.norm(vn, axis=1), 1e-9)[:, None]
+    # keskin kenarlar: kose normali yalniz yuz normaline "crease" dereceden yakin komsulardan ortalanir
+    if crease is not None:
+        cosT = math.cos(math.radians(crease))
+        vf = [[] for _ in range(len(Vw))]
+        for ti in range(len(F)):
+            for k in range(3):
+                vf[F[ti, k]].append(ti)
+        cn = np.zeros((len(F), 3, 3))
+        for ti in range(len(F)):
+            for k in range(3):
+                acc = np.zeros(3)
+                for tj in vf[F[ti, k]]:
+                    if fn[tj] @ fn[ti] >= cosT:
+                        acc += fn[tj] * area[tj]
+                cn[ti, k] = acc / max(np.linalg.norm(acc), 1e-9)
+    # dis bukey kenar parlakligi: yuzey egriligi (normallerin yayilimi) ile kenarlari belirginlestir
     L = np.array(light) / np.linalg.norm(light)
 
     def colour(p):
@@ -148,15 +165,22 @@ def build(vox, faces, budget, light=(0.35, 0.85, 0.45)):
         e = 0.9 / ppu / max(1e-6, math.sqrt(abs(d)))            # kenar payi (yaklasik)
         inside = (l1 >= -e) & (l2 >= -e) & (l3 >= -e)
         ia, ib, ic = F[ti]
-        nn = l1[..., None] * vn[ia] + l2[..., None] * vn[ib] + l3[..., None] * vn[ic]
+        na, nb, nc = (cn[ti, 0], cn[ti, 1], cn[ti, 2]) if crease is not None else (vn[ia], vn[ib], vn[ic])
+        nn = l1[..., None] * na + l2[..., None] * nb + l3[..., None] * nc
         nn /= np.maximum(np.linalg.norm(nn, axis=-1), 1e-9)[..., None]
         lam = np.clip(nn @ L, 0, 1)
-        shade = 0.55 + 0.45 * lam                                # ortam + yonlu isik
+        shade = amb + (1 - amb) * lam                            # ortam + yonlu isik
+        if edge:
+            # kenara yakin yerde (yuz normali ile kose normali farkli) ince parlak/koyu cizgi
+            dev = 1 - np.clip(nn @ n, -1, 1)
+            shade = shade * (1 + edge * np.clip(dev * 6, 0, 1) * np.sign(lam - 0.5 + 1e-3))
         rgb = colour(pts.reshape(-1, 3)).reshape(hpx, wpx, 3) * shade[..., None]
         block = np.zeros((hpx, wpx, 4), np.uint8)
         block[..., :3] = np.clip(rgb, 0, 255).astype(np.uint8)
         block[..., 3] = np.where(inside, 255, 0)
         tex[py:py + hpx, px:px + wpx] = block
+        if preview is not None:
+            preview.append((pts[inside].reshape(-1, 3), block[..., :3][inside].reshape(-1, 3)))
         fr = [A[0] + smin, A[1] + tmin, A[2]]; to = [A[0] + smax, A[1] + tmax, A[2]]
         uv = [px / W * 16, py / H * 16, (px + wpx) / W * 16, (py + hpx) / H * 16]
         elements.append({"from": [round(c, 4) for c in fr], "to": [round(c, 4) for c in to], "shade": False,
@@ -165,8 +189,8 @@ def build(vox, faces, budget, light=(0.35, 0.85, 0.45)):
     return elements, Image.fromarray(tex, "RGBA")
 
 TIERS = {  # ad: (ucgen, doku butcesi)
-    "dusuk": (1200, (512, 256)), "orta": (2000, (512, 512)), "yuksek": (3000, (512, 512)),
-    "ekstra": (4500, (1024, 512)), "ultra": (6000, (1024, 1024)), "anim": (500, (256, 256)),
+    "dusuk": (2500, (512, 512)), "orta": (4000, (1024, 512)), "yuksek": (6000, (1024, 1024)),
+    "ekstra": (9000, (2048, 1024)), "ultra": (14000, (2048, 2048)), "anim": (500, (256, 256)),
 }
 
 def convert_dir(cache_dir, out, faces, budget, names=None):
