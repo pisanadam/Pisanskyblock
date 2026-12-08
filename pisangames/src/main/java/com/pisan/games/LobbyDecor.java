@@ -99,7 +99,7 @@ public final class LobbyDecor {
             }, false);
         }
         // logo
-        Location logo = new Location(w, ox, floor + 12.0, oz - 19.0, 0, 0);
+        Location logo = new Location(w, ox, floor + 14.0, oz - 19.0, 0, 0);
         add("logo", () -> model(logo, "logo", 3.6f, 0), true);
         add("legacy_logo", () -> {
             TextDisplay td = label(new Location(w, ox, floor + 7.5, oz - 12.5),
@@ -122,7 +122,7 @@ public final class LobbyDecor {
             String model = "crystal_" + cr[i];
             add("crystal_" + i, () -> model(l, model, 1.0f, 0), true);
         }
-        Location top = new Location(w, ox, floor + 17.2, oz - 19.0);
+        Location top = new Location(w, ox, floor + 19.2, oz - 19.0);
         add("crystal_logo", () -> model(top, "crystal_logo", 2.2f, 0), true);
 
         for (Spec s : specs) spawnSpec(s);

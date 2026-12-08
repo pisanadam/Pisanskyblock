@@ -17,10 +17,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # oyun -> (ana renk, acik renk, koyu renk, 3D isim)
 GAMES = {
-    "pvp":      ((235, 52, 52), (255, 150, 120), (110, 10, 20), "PVP"),
-    "skyblock": ((70, 220, 90), (190, 255, 160), (20, 90, 30), "SKYBLOCK"),
-    "sfleague": ((60, 200, 255), (170, 240, 255), (10, 70, 120), "SF LEAGUE"),
-    "strike":   ((255, 150, 30), (255, 220, 120), (120, 55, 0), "STRIKE"),
+    "pvp":      ((235, 52, 52), (255, 150, 120), (110, 10, 20), "PvP"),
+    "skyblock": ((70, 220, 90), (190, 255, 160), (20, 90, 30), "Skyblock|& SMP"),
+    "sfleague": ((60, 200, 255), (170, 240, 255), (10, 70, 120), "SF League"),
+    "strike":   ((255, 150, 30), (255, 220, 120), (120, 55, 0), "Strike"),
 }
 LOGO = ((190, 90, 255), (255, 170, 250), (70, 20, 120))
 GOLD = ((255, 205, 80), (255, 240, 170), (150, 95, 10))
@@ -90,15 +90,42 @@ FONT = {
     "U": ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
     "V": ["10001", "10001", "10001", "10001", "10001", "01010", "00100"],
     "Y": ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
+    "&": ["01100", "10010", "10100", "01000", "10101", "10010", "01101"],
     " ": ["000", "000", "000", "000", "000", "000", "000"],
 }
 
+# kucuk harfler (9 satir: 0-6 govde, 7-8 alt uzanti g/y icin)
+LOWER = {
+    "a": [".....", ".....", ".111.", "....1", ".1111", "1...1", ".1111"],
+    "b": ["1....", "1....", "1111.", "1...1", "1...1", "1...1", "1111."],
+    "c": [".....", ".....", ".1111", "1....", "1....", "1....", ".1111"],
+    "e": [".....", ".....", ".111.", "1...1", "11111", "1....", ".1111"],
+    "g": [".....", ".....", ".1111", "1...1", "1...1", "1...1", ".1111", "....1", ".111."],
+    "i": [".1.", "...", "11.", ".1.", ".1.", ".1.", "111"],
+    "k": ["1...", "1...", "1..1", "1.1.", "11..", "1.1.", "1..1"],
+    "l": ["11.", ".1.", ".1.", ".1.", ".1.", ".1.", "111"],
+    "m": [".....", ".....", "11.1.", "1.1.1", "1.1.1", "1.1.1", "1.1.1"],
+    "n": [".....", ".....", "1111.", "1...1", "1...1", "1...1", "1...1"],
+    "o": [".....", ".....", ".111.", "1...1", "1...1", "1...1", ".111."],
+    "r": ["....", "....", "1.11", "11..", "1...", "1...", "1..."],
+    "s": [".....", ".....", ".1111", "1....", ".111.", "....1", "1111."],
+    "t": [".1..", ".1..", "1111", ".1..", ".1..", ".1..", "..11"],
+    "u": [".....", ".....", "1...1", "1...1", "1...1", "1...1", ".1111"],
+    "v": [".....", ".....", "1...1", "1...1", "1...1", ".1.1.", "..1.."],
+    "y": [".....", ".....", "1...1", "1...1", "1...1", "1...1", ".1111", "....1", ".111."],
+}
+for _k, _g in LOWER.items():
+    FONT[_k] = [r.replace(".", "0") for r in _g]
+ROWS = 9
+for _k in FONT:
+    FONT[_k] = FONT[_k] + ["0" * len(FONT[_k][0])] * (ROWS - len(FONT[_k]))
+
 
 def text_mask(text):
-    rows = [""] * 7
+    rows = [""] * ROWS
     for i, ch in enumerate(text):
         g = FONT[ch]
-        for r in range(7):
+        for r in range(ROWS):
             rows[r] += g[r] + ("0" if i < len(text) - 1 else "")
     return [[c == "1" for c in row] for row in rows]
 
@@ -161,7 +188,7 @@ def text_texture(scheme):
     return img
 
 
-def text_model(name, lines, scheme, max_w=44.0, max_h=None, depth=3.0):
+def text_model(name, lines, scheme, max_w=44.0, max_h=None, depth=3.0, cy=8.0):
     """lines: [(metin, goreli yukseklik)]. Merkez (8,8,8); on yuz +z (guney)."""
     tex = f"{NS}:item/text_{name}"
     add_tex(f"{NS}/textures/item/text_{name}", text_texture(scheme))
@@ -169,22 +196,22 @@ def text_model(name, lines, scheme, max_w=44.0, max_h=None, depth=3.0):
     gap = 2.0
     # piksel boyu: her satir genislige sigsin
     unit = min(max_w / (len(m[0]) + 2) / h for m, h in masks)
-    total_h = sum(7 * unit * h for _, h in masks) + gap * (len(masks) - 1)
+    total_h = sum(ROWS * unit * h for _, h in masks) + gap * (len(masks) - 1)
     if max_h and total_h > max_h:
         unit *= max_h / total_h
         total_h = max_h
     els = []
-    y_top = 8 + total_h / 2
+    y_top = cy + total_h / 2
     for m, h in masks:
         u = unit * h
         W = len(m[0])
         x_left = 8 - W * u / 2
         zf = 8 + depth / 2
-        lh = 7 * u
+        lh = ROWS * u
         for (x0, y0, x1, y1) in rects(m):
             fx0, fx1 = x_left + x0 * u, x_left + x1 * u
             fy1, fy0 = y_top - y0 * u, y_top - y1 * u
-            v0, v1 = y0 / 7 * 16, y1 / 7 * 16
+            v0 = min(15.5, y0 / 7 * 16); v1 = min(16, max(v0 + 0.5, y1 / 7 * 16))
             front = {"uv": [0.5, round(v0, 3), 3.5, round(v1, 3)], "texture": "#t"}
             side = {"uv": [4.5, round(v0, 3), 7.5, round(v1, 3)], "texture": "#t"}
             els.append(box([fx0, fy0, zf - depth], [fx1, fy1, zf],
@@ -462,9 +489,14 @@ def build():
         frame_model(key, col)
         add_tex(f"{NS}/textures/item/swirl_{key}", swirl_texture(col),
                 {"animation": {"frametime": 2, "interpolate": True}})
-        text_model(f"name_{key}", [(col[3], 1.0)], col, max_w=46, max_h=14)
+        parts = col[3].split("|")
+        if len(parts) == 1:
+            text_model(f"name_{key}", [(parts[0], 1.0)], col, max_w=46, max_h=17)
+        else:
+            # iki satir: ust satir buyuk, alt satir kucuk; alt kenar tek satirli isimlerle ayni hizada
+            text_model(f"name_{key}", [(parts[0], 1.0), (parts[1], 0.75)], col, max_w=46, max_h=28, cy=12.0)
         crystal_model(key, col)
-    text_model("logo", [("PISAN", 1.0), ("GAMES", 0.62)], LOGO, max_w=46, depth=4.0)
+    text_model("logo", [("Pisan", 1.0), ("Games", 0.7)], LOGO, max_w=46, depth=4.0)
     lamp_model()
     crystal_model("logo", LOGO)
     blk = "minecraft/textures/block/"
