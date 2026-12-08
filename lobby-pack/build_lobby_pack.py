@@ -484,6 +484,148 @@ def glass():
     return img
 
 
+# ------------------------------------------------------------------ portal ustu 3D simgeler
+ICOL = {
+    "steel": (205, 214, 226), "steel_d": (130, 140, 156), "edge": (245, 250, 255),
+    "gold": (250, 196, 64), "gold_d": (176, 120, 24), "grip": (92, 54, 30), "ruby": (230, 40, 60),
+    "grass": (96, 196, 70), "grass_d": (60, 140, 44), "dirt": (134, 92, 58), "dirt_d": (96, 64, 40),
+    "stone": (120, 118, 128), "stone_d": (84, 82, 92), "log": (110, 76, 44), "leaf": (54, 160, 60), "leaf_l": (110, 210, 90),
+    "white": (240, 240, 244), "black": (30, 30, 36), "gun": (52, 54, 62), "gun_d": (34, 35, 42),
+    "wood": (150, 92, 48), "lens": (90, 200, 255),
+    "w1": (252, 252, 255), "w2": (232, 234, 240), "w3": (206, 208, 218), "w4": (176, 178, 190),
+    "b1": (58, 58, 66), "b2": (34, 34, 40), "b3": (18, 18, 22),
+}
+INAMES = list(ICOL)
+
+
+def icon_texture():
+    img = Image.new("RGBA", (32, 32))
+    for i, n in enumerate(INAMES):
+        x0, y0 = (i % 8) * 4, (i // 8) * 4
+        for x in range(4):
+            for y in range(4):
+                img.putpixel((x0 + x, y0 + y), ICOL[n] + (255,))
+    return img
+
+
+def iuv(c):
+    i = INAMES.index(c)
+    x0, y0 = (i % 8) * 2, (i // 8) * 2
+    return [x0 + 0.5, y0 + 0.5, x0 + 1.5, y0 + 1.5]
+
+
+def ib(fr, to, c, top=None, rot=None, emit=0):
+    f = {k: {"uv": iuv(c), "texture": "#i"} for k in ALL}
+    if top:
+        f["up"] = {"uv": iuv(top), "texture": "#i"}
+    return box(fr, to, f, rot=rot, emit=emit, shade=not emit)
+
+
+def icon_sword():
+    E = [
+        ib([7, 4, 7], [9, 30, 9], "steel"),               # bicak
+        ib([6.5, 6, 7.5], [9.5, 28, 8.5], "steel_d"),     # bicak yanlari
+        ib([7.5, 4, 6.6], [8.5, 29, 9.4], "edge"),        # orta cizgi
+        ib([7.5, 30, 7.5], [8.5, 31.5, 8.5], "edge"),     # uc
+        ib([2, 2, 6.5], [14, 4, 9.5], "gold", top="gold_d"),   # balcak
+        ib([1, 1.5, 7], [3, 4.5, 9], "gold_d"), ib([13, 1.5, 7], [15, 4.5, 9], "gold_d"),
+        ib([7, -8, 7], [9, 2, 9], "grip"),                # kabza
+        ib([6.5, -6, 6.5], [9.5, -5, 9.5], "gold"), ib([6.5, -2, 6.5], [9.5, -1, 9.5], "gold"),
+        ib([6, -11, 6], [10, -8, 10], "gold_d"),          # topuz
+        ib([6.8, -10.6, 5.6], [9.2, -8.4, 10.4], "ruby", emit=10),
+    ]
+    return E
+
+
+def icon_island():
+    E = [
+        ib([-6, 8, -6], [22, 12, -6 + 28], "dirt", top="grass"),
+        ib([-6, 11, -6], [22, 12.6, 22], "grass"),
+        ib([-3, 3, -3], [19, 8, 19], "dirt_d"),
+        ib([1, -2, 1], [15, 3, 15], "stone"),
+        ib([4, -7, 4], [12, -2, 12], "stone_d"),
+        ib([6.5, -11, 6.5], [9.5, -7, 9.5], "stone_d"),
+        # agac
+        ib([10, 12.6, 0], [13, 22, 3], "log"),
+        ib([5, 20, -5], [18, 26, 8], "leaf", top="leaf_l"),
+        ib([7.5, 26, -2.5], [15.5, 29, 5.5], "leaf_l"),
+        # cimen ustunde kucuk ev/blok
+        ib([-3, 12.6, 12], [3, 16.6, 18], "wood", top="grass_d"),
+    ]
+    return E
+
+
+def icon_ball():
+    """Futbol topu: 7 dilimli, her dilim 16 kenarli (y etrafinda 0/22.5/45/67.5 donuk 4 kutu).
+    Isik modele islenir (shade kapali): beyaz kalir, yuvarlak gorunur. Siyah yamalar dilimler
+    arasinda kaydirilarak klasik siyah-beyaz top deseni verir."""
+    E = []
+    R = 7.5
+    n = 7
+    h = 2 * R / n
+    black_rows = {1: 0, 3: 2, 5: 0}
+    faces = {"north": (0, -1), "east": (1, 0), "south": (0, 1), "west": (-1, 0)}
+    L = (-0.3, 0.55, 0.78)          # isik: ust-on (top donmez, on yuzu (+z) izleyiciye bakar)
+    ln = math.sqrt(sum(c * c for c in L)); L = tuple(c / ln for c in L)
+
+    def tone(nx, ny, nz, blk):
+        d = max(0.0, nx * L[0] + ny * L[1] + nz * L[2])
+        lv = 0.42 + 0.58 * d
+        if blk:
+            return "b1" if lv > 0.75 else "b2" if lv > 0.5 else "b3"
+        return "w1" if lv > 0.8 else "w2" if lv > 0.6 else "w3" if lv > 0.42 else "w4"
+
+    for k in range(n):
+        y0 = 8 - R + k * h
+        y1 = y0 + h
+        ym = (y0 + y1) / 2
+        r = math.sqrt(max(0.0, R * R - (ym - 8) ** 2)) * 1.02
+        ny = (ym - 8) / R
+        nh = math.sqrt(max(0.0, 1 - ny * ny))
+        for j, ang in enumerate((0, 22.5, 45, 67.5)):
+            f = {}
+            for fi, (fn, (fx_, fz_)) in enumerate(faces.items()):
+                t = math.radians(ang)
+                # Minecraft y-donusu: (x,z) -> (x cos + z sin, -x sin + z cos)
+                rx, rz = fx_ * math.cos(t) + fz_ * math.sin(t), -fx_ * math.sin(t) + fz_ * math.cos(t)
+                facet = j + 4 * fi
+                blk = k in black_rows and (facet + black_rows[k]) % 4 == 0
+                f[fn] = {"uv": iuv(tone(rx * nh, ny, rz * nh, blk)), "texture": "#i"}
+            cap = (k in (0, n - 1) and j == 0)
+            f["up"] = {"uv": iuv(tone(0, 1, 0, cap and k == n - 1)), "texture": "#i"}
+            f["down"] = {"uv": iuv(tone(0, -1, 0, cap and k == 0)), "texture": "#i"}
+            e = box([8 - r, y0, 8 - r], [8 + r, y1, 8 + r], f, shade=False)
+            if ang:
+                e["rotation"] = {"angle": ang, "axis": "y", "origin": [8, 8, 8]}
+            E.append(e)
+    return E
+
+
+def icon_rifle():
+    # namlu +x yonunde, yandan bakildiginda (+z on yuz) tanitici siluet
+    E = [
+        ib([-14, 4, 6], [-4, 9, 10], "wood"),            # dipcik
+        ib([-14, 2, 6.5], [-11, 9, 9.5], "wood"),
+        ib([-4, 6, 6], [12, 12, 10], "gun", top="gun_d"),  # govde
+        ib([12, 8.5, 7], [30, 10.5, 9], "gun_d"),         # namlu
+        ib([27, 8, 6.5], [31, 11, 9.5], "gun"),           # namlu agzi
+        ib([12, 6, 6.5], [22, 8.5, 9.5], "wood"),         # el kundagi
+        ib([4, -4, 6.8], [8, 6, 9.2], "gun_d", rot={"angle": 22.5, "axis": "z", "origin": [6, 6, 8]}),  # sarjor
+        ib([-3, 1, 7], [0, 6, 9], "gun_d"),               # tabanca kabzasi
+        ib([0, 3, 7.4], [3, 4, 8.6], "gun_d"),            # tetik korkulugu
+        ib([0, 12, 7], [10, 15, 9], "gun_d"),             # durbun
+        ib([-1, 12.5, 7.2], [0, 14.5, 8.8], "lens", emit=12), ib([10, 12.5, 7.2], [11, 14.5, 8.8], "lens", emit=12),
+        ib([3, 11.8, 7.5], [6, 12.2, 8.5], "gun"),
+    ]
+    return E
+
+
+def icon_models():
+    add_tex(f"{NS}/textures/item/icons", icon_texture())
+    for key, fn in (("pvp", icon_sword), ("skyblock", icon_island), ("sfleague", icon_ball), ("strike", icon_rifle)):
+        add_item(f"icon_{key}", fn(), {"i": f"{NS}:item/icons"})
+
+
 def build():
     for key, col in GAMES.items():
         frame_model(key, col)
@@ -498,6 +640,7 @@ def build():
         crystal_model(key, col)
     text_model("logo", [("Pisan", 1.0), ("Games", 0.7)], LOGO, max_w=46, depth=4.0)
     lamp_model()
+    icon_models()
     crystal_model("logo", LOGO)
     blk = "minecraft/textures/block/"
     add_tex(blk + "quartz_block_bottom", marble())

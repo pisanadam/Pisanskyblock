@@ -83,6 +83,9 @@ public final class LobbyDecor {
             double frameY = floor + 24 / 16.0 * FRAME_SCALE;
             add("portal_" + k, () -> model(base.clone().add(0, frameY - floor, 0), "portal_" + k, (float) FRAME_SCALE, yaw), true);
             add("name_" + k, () -> model(base.clone().add(0, 5.85, 0), "name_" + k, 1.3f, yaw), true);
+            float iconScale = switch (k) { case "sfleague" -> 1.1f; case "skyblock" -> 0.85f; case "pvp" -> 1.1f; default -> 1.0f; };
+            double iconY = switch (k) { case "pvp" -> 8.4; case "skyblock" -> 8.3; default -> 7.9; };
+            add("icon_" + k, () -> model(base.clone().add(0, iconY, 0), "icon_" + k, iconScale, yaw), true);
             add("status_" + k, () -> {
                 TextDisplay td = label(base.clone().add(0, 4.85, 0), statusText(k), 1.35f);
                 td.setRotation(yaw, 0);
@@ -99,8 +102,8 @@ public final class LobbyDecor {
             }, false);
         }
         // logo
-        Location logo = new Location(w, ox, floor + 14.0, oz - 19.0, 0, 0);
-        add("logo", () -> model(logo, "logo", 3.6f, 0), true);
+        Location logo = new Location(w, ox, floor + 18.0, oz - 19.0, 0, 0);
+        add("logo", () -> model(logo, "logo", 4.2f, 0), true);
         add("legacy_logo", () -> {
             TextDisplay td = label(new Location(w, ox, floor + 7.5, oz - 12.5),
                     Component.text("✦ PISAN GAMES ✦", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD), 3f);
@@ -122,7 +125,7 @@ public final class LobbyDecor {
             String model = "crystal_" + cr[i];
             add("crystal_" + i, () -> model(l, model, 1.0f, 0), true);
         }
-        Location top = new Location(w, ox, floor + 19.2, oz - 19.0);
+        Location top = new Location(w, ox, floor + 24.0, oz - 19.0);
         add("crystal_logo", () -> model(top, "crystal_logo", 2.2f, 0), true);
 
         for (Spec s : specs) spawnSpec(s);
@@ -154,11 +157,12 @@ public final class LobbyDecor {
             if (e == null || !e.isValid()) spawnSpec(s);
         }
         for (var en : live.entrySet()) {
-            if (en.getKey().startsWith("crystal") && en.getValue() instanceof ItemDisplay d) {
+            if ((en.getKey().startsWith("crystal") || en.getKey().startsWith("icon_")) && en.getValue() instanceof ItemDisplay d) {
                 Transformation t = d.getTransformation();
                 d.setInterpolationDelay(0);
                 d.setInterpolationDuration(40);
-                float ang = (float) Math.toRadians((tick % 4) * 90 + 90);
+                // top donmez (isigi modele islenmis, hep on yuzu gorunsun); sadece suzulur
+                float ang = en.getKey().equals("icon_sfleague") ? 0f : (float) Math.toRadians((tick % 4) * 90 + 90);
                 float bob = (tick % 2 == 0) ? 0.15f : -0.15f;
                 d.setTransformation(new Transformation(new Vector3f(0, bob, 0), new Quaternionf().rotationY(ang), t.getScale(), new Quaternionf()));
             }
