@@ -58,8 +58,9 @@ public final class LobbyListener implements Listener {
         p.getInventory().setHeldItemSlot(4);
         p.setFoodLevel(20);
         p.teleport(plugin.spawn());
+        Bukkit.getScheduler().runTaskLater(plugin, () -> { if (p.isOnline()) plugin.decor().applyVisibility(p); }, 2L);
         p.showTitle(Title.title(Component.text("PISAN GAMES", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD),
-                Component.text("Pusulayla bir oyun sec", NamedTextColor.GRAY),
+                Component.text("Bir portala gir ya da pusulayı kullan", NamedTextColor.GRAY),
                 Title.Times.times(Duration.ofMillis(300), Duration.ofSeconds(2), Duration.ofMillis(600))));
     }
 
@@ -133,7 +134,28 @@ public final class LobbyListener implements Listener {
 
     @EventHandler
     public void onMove(PlayerMoveEvent e) {
-        if (e.getTo().getBlockY() == e.getFrom().getBlockY()) return;
+        Player p = e.getPlayer();
+        Location to = e.getTo();
+        if (e.hasChangedPosition()) for (LobbyDecor.Portal pt : plugin.decor().portals()) {
+            Location c = pt.center();
+            if (c.getWorld() != to.getWorld()) continue;
+            double dx = to.getX() - c.getX(), dz = to.getZ() - c.getZ(), dy = to.getY() - c.getY();
+            double along = dx * pt.normal().getX() + dz * pt.normal().getZ();
+            double side = dx * -pt.normal().getZ() + dz * pt.normal().getX();
+            if (Math.abs(along) > 0.75 || Math.abs(side) > 1.55 || dy < -0.5 || dy > 4.0) continue;
+            long now = System.currentTimeMillis();
+            Long last = plateCooldown.get(p.getUniqueId());
+            if (last != null && now - last < 4000) return;
+            plateCooldown.put(p.getUniqueId(), now);
+            // portaldan geri it: bekleme sirasinda portalin icinde kalmasin
+            p.setVelocity(pt.normal().clone().multiply(0.9).setY(0.35));
+            p.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 1.6f);
+            p.getWorld().spawnParticle(Particle.PORTAL, to.clone().add(0, 1, 0), 60, 0.4, 0.8, 0.4, 0.6);
+            GameServer gs = plugin.server(pt.key());
+            if (gs != null) plugin.connector().connect(p, gs);
+            return;
+        }
+        if (to.getBlockY() == e.getFrom().getBlockY()) return;
         Location sp = plugin.spawn();
         if (e.getTo().getWorld() == sp.getWorld() && e.getTo().getY() < sp.getY() - 25) e.getPlayer().teleport(sp);
     }

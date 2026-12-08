@@ -17,6 +17,7 @@ public final class PisanGames extends JavaPlugin {
     private ExarotonClient api;
     private Connector connector;
     private Auth auth;
+    private LobbyDecor decor;
     private final Map<String, GameServer> servers = new LinkedHashMap<>();
     /** sunucu anahtari -> son bilinen durum (menude gosterilir) */
     private final Map<String, ExarotonClient.ServerInfo> status = new ConcurrentHashMap<>();
@@ -34,18 +35,26 @@ public final class PisanGames extends JavaPlugin {
             saveConfig();
             getLogger().warning("Yeni auth-secret uretildi; ayni degeri hedef sunucularin PisanHub ayarina koy.");
         }
+        getServer().getPluginManager().registerEvents(new LobbyPack(this), this);
+        decor = new LobbyDecor(this);
         LobbyListener listener = new LobbyListener(this);
         getServer().getPluginManager().registerEvents(listener, this);
         Bukkit.getScheduler().runTask(this, () -> {
             setupWorld();
-            if (!getConfig().getBoolean("built")) {
+            if (getConfig().getInt("lobby-version", 0) < LobbyBuilder.VERSION) {
+                getLogger().info("Lobi yeni duzene gore yeniden kuruluyor (surum " + LobbyBuilder.VERSION + ").");
                 new LobbyBuilder(this).build(spawn());
-                getConfig().set("built", true);
-                saveConfig();
-            } else new LobbyBuilder(this).labels(spawn());
+            }
+            decor.setup(spawn());
         });
+        Bukkit.getScheduler().runTaskTimer(this, () -> decor.tick(), 40L, 40L);
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, this::refreshStatus, 20L, 20L * 15);
         if (!api.hasToken()) getLogger().warning("config.yml icinde exaroton-token ayarlanmamis!");
+    }
+
+    @Override
+    public void onDisable() {
+        if (decor != null) decor.clear();
     }
 
     private void load() {
@@ -88,6 +97,7 @@ public final class PisanGames extends JavaPlugin {
     public ExarotonClient api() { return api; }
     public Connector connector() { return connector; }
     public Auth auth() { return auth; }
+    public LobbyDecor decor() { return decor; }
     public String secret() { return getConfig().getString("auth-secret", ""); }
     public String probeName() { return getConfig().getString("probe-name", "PisanTest"); }
     @SuppressWarnings("deprecation")
@@ -132,7 +142,7 @@ public final class PisanGames extends JavaPlugin {
     private boolean admin(CommandSender sender, String[] args) {
         String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
         switch (sub) {
-            case "reload" -> { load(); sender.sendMessage(Component.text("PisanGames yenilendi.", NamedTextColor.GREEN)); }
+            case "reload" -> { load(); decor.setup(spawn()); sender.sendMessage(Component.text("PisanGames yenilendi.", NamedTextColor.GREEN)); }
             case "setspawn" -> {
                 if (!(sender instanceof Player p)) return true;
                 Location l = p.getLocation();
@@ -145,6 +155,7 @@ public final class PisanGames extends JavaPlugin {
             }
             case "rebuild" -> {
                 new LobbyBuilder(this).build(spawn());
+                decor.setup(spawn());
                 sender.sendMessage(Component.text("Lobi yeniden kuruldu.", NamedTextColor.GREEN));
             }
             default -> sender.sendMessage(Component.text("/pisangames reload | setspawn | rebuild", NamedTextColor.YELLOW)

@@ -16,6 +16,13 @@ probe-name: PisanTest
 # Hedef sunucu en fazla kac saniye icinde acilmazsa vazgecilsin
 start-timeout-seconds: 240
 
+# Zorunlu 3D lobi kaynak paketi (lobby-pack/PisanLobby.zip). 1.21.4+ istemcilere girerken gonderilir;
+# reddeden lobiye alinmaz. url bos ise paket gonderilmez.
+resource-pack:
+  url: ""
+  sha1: ""
+  required: true
+
 # Lobi spawn (bos birakilirsa ilk acilista platform otomatik kurulur)
 spawn:
   world: world

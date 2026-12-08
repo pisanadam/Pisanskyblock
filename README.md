@@ -47,6 +47,13 @@ Ayarlar: `plugins/PisanCore/config.yml` (jeneratör şansları), `plugins/PisanC
 ## Pisan Games lobisi (`Pisangames.exaroton.me`)
 Oyuncu lobiye girer → pusula (`/oyun`) veya lobideki 4 plakadan birini seçer → sunucu uyuyorsa başlatılır (bossbar ile ilerleme), açılınca 1.20.5+ istemciler transfer paketiyle otomatik geçer. Daha eski istemcilere adres tıkla-kopyala olarak verilir.
 
+### 3D lobi (PisanGames 2.1)
+- Lobi zorunlu bir kaynak paketi kullanir: `lobby-pack/PisanLobby.zip` (`python3 lobby-pack/build_lobby_pack.py` ile uretilir, sha1 `lobby-pack/sha1.txt`). Giris penceresinden hemen sonra, dunyaya girmeden gonderilir; reddeden lobiye alinmaz. Ayar: `resource-pack.url/sha1/required`.
+- Pakette: her oyun icin kendi renginde 3D portal (donen parlayan yuzey), 3D sunucu isimleri ve "PISAN GAMES" logosu, fenerler, donen kristaller, zemin bloklarinin 64x64 yeni dokulari.
+- Oyuna gecmek icin portala yurumek yeterli (plakalar kaldirildi). Portalin ustunde canli durum: Acik / Uyuyor / Aciliyor.
+- Susler lobi chunk'lari yuklu tutularak korunur ve 2 sn'de bir kontrol edilip eksilen yeniden konur (eskiden son oyuncu cikinca isimler kayboluyordu).
+- 1.21.4'ten eski istemcilere paket gonderilmez; onlar 3D susler yerine duz yazili isimleri gorur.
+
 Komutlar: `/oyun [pvp|skyblock|sfleague|strike]`, `/pvp`, `/skyblock`, `/sfleague`, `/strike`, `/lobi`. Admin: `/pisangames reload|setspawn|rebuild`.
 
 Kurulum: `cd pisangames && mvn package`, jar'ı `plugins/` içine at. `plugins/PisanGames/config.yml` içinde `exaroton-token` ayarla (git'e koyma). Hedef sunucularda transfer açık olmalı: Paper'da `accepts-transfers=true`, Velocity'de `accepts-transfers = true`.
