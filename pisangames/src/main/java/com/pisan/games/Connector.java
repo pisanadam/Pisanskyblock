@@ -171,6 +171,9 @@ public final class Connector {
         // imzali bilet: hedef sunucu tekrar sifre sormadan oyuncuyu tanir
         p.storeCookie(new org.bukkit.NamespacedKey(Ticket.NAMESPACE, Ticket.KEY),
                 Ticket.create(plugin.secret(), p.getName(), plugin.getConfig().getInt("ticket-seconds", 120) * 1000L));
+        // lobi kaynak paketini (3D lobi) birak: istemci transferde sunucu paketlerini tutuyor, yoksa
+        // Skyblock/PvP'de lobi dokulari kalir, Strike'ta da silah paketinin ustune biner
+        p.removeResourcePacks();
         p.transfer(info.connectHost(), info.port());
     }
 

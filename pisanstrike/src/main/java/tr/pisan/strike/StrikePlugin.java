@@ -1619,6 +1619,8 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
          }
       }
 
+      // baska sunucudan (lobi) kalmis paketleri temizle: transferle gelen istemci onlari hala tutuyor
+      p.removeResourcePacks();
       p.setResourcePack(url, hash, this.getConfig().getString("resource-pack-prompt", "§63D silah modelleri için paketi kabul et!"), false);
    }
 

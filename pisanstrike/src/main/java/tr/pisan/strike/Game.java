@@ -1240,12 +1240,10 @@ final class Game {
       }
 
       try {
-         Location to = p.getLocation();
-         to.setYaw(to.getYaw() - dYaw);
-         to.setPitch(Math.max(-90.0F, to.getPitch() - dPitch));
-         p.teleport(to,
-            io.papermc.paper.entity.TeleportFlag.Relative.X, io.papermc.paper.entity.TeleportFlag.Relative.Y, io.papermc.paper.entity.TeleportFlag.Relative.Z,
-            io.papermc.paper.entity.TeleportFlag.Relative.YAW, io.papermc.paper.entity.TeleportFlag.Relative.PITCH);
+         // Sadece bakis acisini cevir. Eskiden teleport kullaniliyordu: 26.x'te teleport istemcinin hizini
+         // sifirliyor ve onay gelene kadar hareketini yok sayiyordu -> ates edince durma ve geri isinlanma.
+         Location cur = p.getLocation();
+         p.setRotation(cur.getYaw() - dYaw, Math.max(-90.0F, cur.getPitch() - dPitch));
       } catch (Throwable ignored) {
       }
    }
