@@ -1587,13 +1587,51 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       }, 60L);
    }
 
+   /** Oyuncuya en son hangi kaynaktan paket gonderildi: "raw" (tek parca) veya "cdn" (jsDelivr parcalari). */
+   private final java.util.Map<UUID, String> packSource = new java.util.concurrent.ConcurrentHashMap<>();
+   /** Parcali paketlerin kimlikleri: ayni oyuncuya tekrar gonderildiginde istemci onbellegi kullanir. */
+   static UUID partId(String file) {
+      return UUID.nameUUIDFromBytes(("pisanstrike:" + file).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+   }
+
+   /** 1.20.3 (765) ve ustu istemciler ayni anda birden fazla sunucu paketi yukleyebilir. */
+   static final int MULTI_PACK_PROTOCOL = 765;
+
    void sendPack(Player p) {
       int q = this.quality(p);
+      String key = QUALITIES[q] + "-" + ANIM_FPS[this.anim.tier(p)];
+      // once secilen kalitenin parcali (jsDelivr) surumu; yoksa tek parca paket (raw.githubusercontent)
+      if (this.sendCdn(p, key)) {
+         return;
+      }
+      this.sendRaw(p, key, q);
+   }
+
+   private boolean sendCdn(Player p, String key) {
+      String base = this.getConfig().getString("cdn-url", "");
+      List<String> parts = this.getConfig().getStringList("cdn-packs." + key);
+      if (base == null || base.isBlank() || parts.isEmpty() || !p.isOnline()) {
+         return false;
+      }
+      int proto = Anim.clientProtocol(p);
+      if (proto >= 0 && proto < MULTI_PACK_PROTOCOL) {
+         return false;
+      }
+      p.removeResourcePacks();
+      String prompt = this.getConfig().getString("resource-pack-prompt", "§63D silah modelleri için paketi kabul et!");
+      for (String part : parts) {
+         String[] f = part.trim().split("\\s+");
+         p.addResourcePack(partId(f[0]), base + f[0], f.length > 1 ? hex(f[1]) : null, prompt, false);
+      }
+      this.packSource.put(p.getUniqueId(), "cdn");
+      return true;
+   }
+
+   private void sendRaw(Player p, String key, int q) {
       String url, sha;
       String base = this.getConfig().getString("packs-url", "");
       if (base != null && !base.isBlank()) {
          // her model kalitesi x animasyon kalitesi icin ayri paket (sadece secilen kare seti yuklenir)
-         String key = QUALITIES[q] + "-" + ANIM_FPS[this.anim.tier(p)];
          url = base + "PisanStrike-" + key + ".zip";
          sha = this.getConfig().getString("packs-sha1." + key, "");
       } else {
@@ -1611,17 +1649,21 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
          return;
       }
 
-      byte[] hash = null;
-      if (sha != null && sha.matches("[0-9a-fA-F]{40}")) {
-         hash = new byte[20];
-         for (int i = 0; i < 20; i++) {
-            hash[i] = (byte) Integer.parseInt(sha.substring(i * 2, i * 2 + 2), 16);
-         }
-      }
-
       // baska sunucudan (lobi) kalmis paketleri temizle: transferle gelen istemci onlari hala tutuyor
       p.removeResourcePacks();
-      p.setResourcePack(url, hash, this.getConfig().getString("resource-pack-prompt", "§63D silah modelleri için paketi kabul et!"), false);
+      p.setResourcePack(url, hex(sha), this.getConfig().getString("resource-pack-prompt", "§63D silah modelleri için paketi kabul et!"), false);
+      this.packSource.put(p.getUniqueId(), "raw");
+   }
+
+   static byte[] hex(String sha) {
+      if (sha == null || !sha.matches("[0-9a-fA-F]{40}")) {
+         return null;
+      }
+      byte[] hash = new byte[20];
+      for (int i = 0; i < 20; i++) {
+         hash[i] = (byte) Integer.parseInt(sha.substring(i * 2, i * 2 + 2), 16);
+      }
+      return hash;
    }
 
    /** /animkalite [dusuk|orta|yuksek]: cekme/sarjor animasyonunun kare sayisi (istemcide oynar). */
@@ -1724,15 +1766,31 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
             e.getPlayer().sendMessage("§eSilah paketini reddettin; silahlar arbalet görünecek. §7Sunucu listesinde Strike → Düzenle → Sunucu kaynak paketleri: Açık yapıp tekrar gir.");
             break;
          case FAILED_DOWNLOAD:
-            e.getPlayer().sendMessage("§cSilah paketi indirilemedi. §7Tekrar girmeyi dene.");
-            this.getLogger().warning(e.getPlayer().getName() + " kaynak paketini indiremedi.");
+         case INVALID_URL: {
+            Player p = e.getPlayer();
+            String src = this.packSource.get(p.getUniqueId());
+            this.getLogger().warning(p.getName() + " kaynak paketini indiremedi (" + src + ", " + e.getStatus() + ").");
+            // GitHub'dan inmediyse varsayilan kaliteyi jsDelivr parcalarindan dene
+            if ("raw".equals(src)) {
+               this.packSource.put(p.getUniqueId(), "fallback");
+               String def = this.getConfig().getString("cdn-fallback", "dusuk-20");
+               if (this.sendCdn(p, def)) {
+                  p.sendMessage("§eSeçtiğin kalitedeki paket indirilemedi; §fdüşük kalite §epaket yükleniyor.");
+                  break;
+               }
+            }
+            if (!"fallback".equals(src) || !"cdn".equals(this.packSource.get(p.getUniqueId()))) {
+               p.sendMessage("§cSilah paketi indirilemedi. §7Tekrar girmeyi dene.");
+            }
             break;
+         }
          default:
       }
    }
 
    @EventHandler
    public void quit(PlayerQuitEvent var1) {
+      this.packSource.remove(var1.getPlayer().getUniqueId());
       this.anim.forget(var1.getPlayer().getUniqueId());
       Player var2 = var1.getPlayer();
       var1.setQuitMessage(null);
