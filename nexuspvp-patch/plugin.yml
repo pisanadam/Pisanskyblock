@@ -1,0 +1,127 @@
+name: NexusPvP
+version: 1.6.5-pisan1
+main: dev.nexuspvp.NexusPlugin
+description: Pisan PvP - NPC lobi, duello, FFA, turnuva ve kit duzenleyici.
+author: Pisan PvP
+commands:
+  party:
+    description: Parti kur, davet et ve grup maci oyna
+    aliases: [parti, p]
+  partychat:
+    description: Parti sohbeti
+    aliases: [pc, partichat]
+  partyannounce:
+    description: Herkese acik partini duyur
+    aliases: [partiduyur]
+  bot:
+    description: '/bot [kit] [lt5..ht1|kukla] [tur] - PvP tier seviyesinde bot veya antrenman kuklasi'
+    aliases: [botpvp]
+  ping:
+    description: '/ping [oyuncu] - gecikmeyi goster'
+  tierlist:
+    description: '/tierlist [kit] - tier listesini menude goster'
+    aliases: [tierlistesi, tiers]
+  tierlistglobal:
+    description: '/tierlistglobal - global tier siralamasi, oyuncu kafalariyla'
+    aliases: [tierglobal, globaltier]
+  basarimlar:
+    description: '/basarimlar [oyuncu] - basarimlar'
+    aliases: [basarim, achievements]
+  egitim:
+    description: '/egitim - antrenman merkezi (aim, reach, jump reset, mace dodge, freeplay, futbol)'
+    aliases: [training, trainer, alistirma]
+  aim:
+    description: '/aim - aim antrenmani'
+    aliases: [aimtrainer]
+  reach:
+    description: '/reach [top] - reach testi ve gunluk siralama'
+    aliases: [reachtest]
+  jumpreset:
+    description: '/jumpreset - jump reset antrenmani'
+    aliases: [jr]
+  macedodge:
+    description: '/macedodge [kolay|orta|zor|imkansiz] - mace botundan kacma'
+    aliases: [dodge]
+  fp:
+    description: '/fp [kit] [seviye] - freeplay bot maci'
+    aliases: [freeplay]
+  futbol:
+    description: '/futbol [zorluk] - mizrak ve ruzgar topuyla futbol'
+    aliases: [football, topoyunu]
+  sifirla:
+    description: '/sifirla - antrenmani sifirla'
+    aliases: [resetle]
+  etkinlik:
+    description: '/etkinlik - sunucu etkinlikleri (son kalan, takim, sumo, spleef, tek mermi, tepe, ok yagmuru...)'
+    aliases: [event, etkinlikler]
+  tiertest:
+    description: '/tiertest <kit> | top [kit] | profil [oyuncu] - botlarla tier testi ve siralama'
+    aliases: [tt, tiertesti]
+  radyo:
+    description: '/radyo [ulke|istasyon|kapat|ses] - canli radyoyu nota bloklariyla dinle'
+    aliases: [radio, muzik]
+  pvp:
+    description: PvP menusunu ac
+    aliases: [oyna]
+  queue:
+    description: '/queue <kit> [ranked]'
+    aliases: [sira]
+  leave:
+    description: Kuyruktan veya mactan ayril
+    aliases: [ayril]
+  duel:
+    description: '/duel <oyuncu> <kit>'
+    aliases: [duello]
+  accept:
+    description: '/accept <oyuncu>'
+    aliases: [kabul]
+  decline:
+    description: Duello davetini reddet
+    aliases: [reddet, reject]
+  spectate:
+    description: '/spectate <oyuncu>'
+    aliases: [izle]
+  stats:
+    description: '/stats [oyuncu]'
+    aliases: [istatistik]
+  top:
+    description: '/top [kit]'
+    aliases: [liderler]
+  hub:
+    description: Lobiye don
+    aliases: [lobby, lobi, spawn]
+  rematch:
+    description: Son rakibine tekrar duello teklif et
+    aliases: [tekrar]
+  practice:
+    description: PvP bolumune don
+    aliases: [antrenman]
+  ffa:
+    description: '/ffa [kit|leave]'
+  tournament:
+    description: '/tournament join|leave|status'
+    aliases: [turnuva]
+  kit:
+    description: '/kit [kit] - kisisel kit duzeni'
+    aliases: [kitler]
+  settings:
+    description: Kisisel ayarlar
+    aliases: [ayarlar]
+  ranks:
+    description: Rutbe ve Elo menusu
+    aliases: [rutbe, elolar]
+  nexusadmin:
+    description: '/nexusadmin save'
+    permission: nexuspvp.admin
+    aliases: [pisanadmin]
+permissions:
+  nexuspvp.tournament.admin:
+    default: op
+  pisanpvp.tournament.admin:
+    default: op
+  nexuspvp.admin:
+    default: op
+  nexuspvp.command.bypass:
+    default: op
+
+api-version: '26.3'

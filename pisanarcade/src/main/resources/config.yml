@@ -1,0 +1,6 @@
+# Pisan Games ana lobisinin adresi (hub'daki pusula buraya geri gonderir). Bos ise pusula verilmez.
+lobby:
+  host: ""
+  port: 25565
+# Hub platformu bu surumle kuruldu (degistirirsen yeniden kurulur)
+hub-built: 0

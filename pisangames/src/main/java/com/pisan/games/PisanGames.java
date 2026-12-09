@@ -67,7 +67,7 @@ public final class PisanGames extends JavaPlugin {
             Material icon = Material.matchMaterial(s.getString("icon", "COMPASS"));
             servers.put(k, new GameServer(k, s.getString("id"), s.getString("name", k),
                     icon == null ? Material.COMPASS : icon, s.getInt("slot", 13), s.getStringList("lore"),
-                    s.getStringList("requires")));
+                    s.getStringList("requires"), s.getString("arcade", "")));
         }
     }
 
@@ -124,7 +124,7 @@ public final class PisanGames extends JavaPlugin {
         if (!auth.isAuthed(p)) { p.sendMessage(Component.text("Önce giriş yap.", NamedTextColor.RED)); return true; }
         switch (name) {
             case "lobi" -> p.teleport(spawn());
-            case "pvp", "skyblock", "sfleague", "strike" -> go(p, name);
+            case "pvp", "skyblock", "sfleague", "strike", "bedwars", "skywars" -> go(p, name);
             case "oyun" -> {
                 if (args.length > 0) go(p, args[0].toLowerCase(Locale.ROOT));
                 else GameMenu.open(this, p);

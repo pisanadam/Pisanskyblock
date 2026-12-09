@@ -1,0 +1,28 @@
+name: PisanArcade
+version: ${project.version}
+main: com.pisan.arcade.ArcadePlugin
+api-version: '26.3'
+author: Pisan
+description: Pisan Arcade - takimli BedWars, SkyWars, TNT Run, seviye sistemi
+softdepend: [ViaVersion, PisanHub]
+commands:
+  oyunlar:
+    aliases: [arcade, minigames, minioyunlar, oyun, menu]
+    description: Mini oyun menusu (/oyunlar [mod|ayril])
+  bedwars:
+    aliases: [bw]
+    description: BedWars (/bedwars [solo|ikili|uclu])
+  skywars:
+    aliases: [sw]
+    description: SkyWars (/skywars [solo|ikili])
+  tntrun:
+    description: TNT Run sirasina gir
+  seviye:
+    aliases: [level, lvl, stats]
+    description: Seviye ve istatistikler (/seviye [oyuncu|top])
+  leave:
+    aliases: [ayril, hub, lobi, lobby, spawn, l]
+    description: Oyundan cik, arcade lobisine don
+permissions:
+  pisanarcade.admin:
+    default: op

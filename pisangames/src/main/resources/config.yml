@@ -34,6 +34,15 @@ spawn:
 built: false
 
 servers:
+  bedwars:
+    id: ARCADE_SUNUCU_ID
+    name: "&d&lBed Wars"
+    icon: RED_BED
+    slot: 20
+    arcade: bedwars
+    lore:
+      - "&7Solo, ikili, uclu takimlar"
+      - "&7Yatagini koru, digerlerini kir"
   pvp:
     id: TAZFy4OoHMvlc9Uz
     name: "&c&lPisan PvP"
@@ -69,3 +78,13 @@ servers:
     lore:
       - "&7CS2 tarzi maclar"
       - "&7Parti kur, harita sec, 1v1, olum maci"
+  skywars:
+    id: ARCADE_SUNUCU_ID
+    name: "&e&lSky Wars"
+    icon: ENDER_EYE
+    slot: 24
+    arcade: skywars
+    lore:
+      - "&7Solo ve ikili adalar"
+      - "&7Sandiklari yagmala, son kalan kazanir"
+      - "&7Menude TNT Run ve etkinlikler de var"

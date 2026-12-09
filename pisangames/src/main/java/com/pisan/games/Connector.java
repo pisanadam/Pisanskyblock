@@ -173,6 +173,9 @@ public final class Connector {
                 Ticket.create(plugin.secret(), p.getName(), plugin.getConfig().getInt("ticket-seconds", 120) * 1000L));
         // lobi kaynak paketini (3D lobi) birak: istemci transferde sunucu paketlerini tutuyor, yoksa
         // Skyblock/PvP'de lobi dokulari kalir, Strike'ta da silah paketinin ustune biner
+        // mini oyun portali: Arcade sunucusu girince bu cerezi okuyup oyuncuyu dogrudan oyuna/menuye alir
+        if (!gs.arcade().isEmpty())
+            p.storeCookie(new org.bukkit.NamespacedKey("pisan", "arcade"), gs.arcade().getBytes(java.nio.charset.StandardCharsets.UTF_8));
         p.removeResourcePacks();
         p.transfer(info.connectHost(), info.port());
     }

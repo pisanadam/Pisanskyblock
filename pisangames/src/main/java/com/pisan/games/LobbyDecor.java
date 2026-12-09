@@ -83,7 +83,7 @@ public final class LobbyDecor {
             double frameY = floor + 24 / 16.0 * FRAME_SCALE;
             add("portal_" + k, () -> model(base.clone().add(0, frameY - floor, 0), "portal_" + k, (float) FRAME_SCALE, yaw), true);
             add("name_" + k, () -> model(base.clone().add(0, 5.85, 0), "name_" + k, 1.3f, yaw), true);
-            float iconScale = switch (k) { case "sfleague" -> 1.1f; case "skyblock" -> 0.85f; case "pvp" -> 1.1f; default -> 1.0f; };
+            float iconScale = switch (k) { case "sfleague" -> 1.1f; case "skyblock", "skywars" -> 0.85f; case "pvp" -> 1.1f; case "bedwars" -> 1.05f; default -> 1.0f; };
             double iconY = switch (k) { case "pvp" -> 8.4; case "skyblock" -> 8.3; default -> 7.9; };
             add("icon_" + k, () -> model(base.clone().add(0, iconY, 0), "icon_" + k, iconScale, yaw), true);
             add("status_" + k, () -> {

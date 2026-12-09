@@ -1,0 +1,1068 @@
+package com.pisan.arcade;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
+import java.util.UUID;
+import java.util.logging.Level;
+import java.util.stream.Stream;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.GameRule;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.World;
+import org.bukkit.WorldCreator;
+import org.bukkit.block.Block;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.command.TabCompleter;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockBurnEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFadeEvent;
+import org.bukkit.event.block.BlockFormEvent;
+import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.block.BlockIgniteEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.block.BlockSpreadEvent;
+import org.bukkit.event.block.LeavesDecayEvent;
+import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.FoodLevelChangeEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.CraftItemEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.player.PlayerBedEnterEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerPickupItemEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.player.PlayerToggleFlightEvent;
+import org.bukkit.event.weather.WeatherChangeEvent;
+import org.bukkit.generator.ChunkGenerator;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
+
+/** Pisan Arcade: takımlı BedWars, SkyWars, TNT Run, otomatik sıra, otomatik etkinlik ve ortak seviye. */
+final class Arcade implements Listener, CommandExecutor, TabCompleter {
+   static final String WORLD = "pisan_arcade";
+   static final int SLOTS = 8;
+   final ArcadePlugin plugin;
+   final ArcadeStats stats;
+   final NamespacedKey cookie = new NamespacedKey("pisan", "arcade");
+   final List<ArcadeGame> games = new ArrayList<>();
+   final Map<UUID, ArcadeGame> byPlayer = new HashMap<>();
+   private final boolean[] slotBusy = new boolean[SLOTS];
+   private final Random random = new Random();
+   private final List<int[]> clearing = new ArrayList<>();
+   World world;
+
+   Arcade(ArcadePlugin plugin) {
+      this.plugin = plugin;
+      this.stats = new ArcadeStats(plugin);
+   }
+
+   // ---------------------------------------------------------------- kurulum
+
+   void enable() {
+      World old = Bukkit.getWorld(WORLD);
+      if (old == null) {
+         Path dir = new File(Bukkit.getWorldContainer(), WORLD).toPath();
+         if (Files.isDirectory(dir)) {
+            try (Stream<Path> walk = Files.walk(dir)) {
+               walk.sorted(Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
+            } catch (IOException e) {
+               this.plugin.getLogger().warning("Eski arcade dünyası silinemedi: " + e);
+            }
+         }
+
+         WorldCreator creator = new WorldCreator(WORLD);
+         creator.generator(new Arcade.Void());
+         creator.generateStructures(false);
+         this.world = creator.createWorld();
+      } else {
+         this.world = old;
+      }
+
+      if (this.world == null) {
+         throw new IllegalStateException("Arcade dünyası oluşturulamadı");
+      }
+
+      this.rule(GameRule.DO_MOB_SPAWNING, false);
+      this.rule(GameRule.DO_DAYLIGHT_CYCLE, false);
+      this.rule(GameRule.DO_WEATHER_CYCLE, false);
+      this.rule(GameRule.ANNOUNCE_ADVANCEMENTS, false);
+      this.rule(GameRule.DO_FIRE_TICK, false);
+      this.rule(GameRule.SHOW_DEATH_MESSAGES, false);
+      this.rule(GameRule.DO_IMMEDIATE_RESPAWN, true);
+      this.rule(GameRule.MOB_GRIEFING, false);
+      this.world.setTime(6000L);
+      this.world.setStorm(false);
+      this.world.setThundering(false);
+      this.world.setAutoSave(false);
+      this.plugin.getServer().getPluginManager().registerEvents(this, this.plugin);
+
+      for (String name : Arrays.asList("oyunlar", "bedwars", "skywars", "tntrun", "seviye")) {
+         PluginCommand c = this.plugin.getCommand(name);
+         if (c != null) {
+            c.setExecutor(this);
+            c.setTabCompleter(this);
+         }
+      }
+
+      Bukkit.getScheduler().runTaskTimer(this.plugin, this::tick, 1L, 1L);
+      Bukkit.getScheduler().runTaskTimer(this.plugin, this.stats::save, 1200L, 1200L);
+      this.plugin.getLogger().info("PISAN ARCADE READY • BedWars Solo/İkili/Üçlü • SkyWars Solo/İkili • TNT Run");
+   }
+
+   private <T> void rule(GameRule<T> rule, T value) {
+      try {
+         this.world.setGameRule(rule, value);
+      } catch (RuntimeException ignored) {
+      }
+   }
+
+   void shutdown() {
+      for (ArcadeGame g : new ArrayList<>(this.games)) {
+         for (Player p : g.online()) {
+            this.byPlayer.remove(p.getUniqueId());
+            if (p.getScoreboard() == g.board) {
+               p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
+            }
+
+            try {
+               this.plugin.toLobby(p);
+            } catch (RuntimeException ignored) {
+            }
+         }
+      }
+
+      this.games.clear();
+      this.stats.save();
+   }
+
+   // ---------------------------------------------------------------- sorgular
+
+   boolean owns(World w) {
+      return w != null && w == this.world;
+   }
+
+   boolean busy(UUID id) {
+      return this.byPlayer.containsKey(id);
+   }
+
+   boolean inGame(UUID id) {
+      return this.byPlayer.containsKey(id);
+   }
+
+   ArcadeGame game(UUID id) {
+      return this.byPlayer.get(id);
+   }
+
+   ArcadeGame gameAt(org.bukkit.Location l) {
+      if (!this.owns(l.getWorld())) {
+         return null;
+      } else {
+         for (ArcadeGame g : this.games) {
+            if (g.inside(l)) {
+               return g;
+            }
+         }
+
+         return null;
+      }
+   }
+
+   String chatTag(UUID id) {
+      return this.stats.tag(id);
+   }
+
+   boolean allowsCommand(String message) {
+      String raw = message.substring(1).toLowerCase(Locale.ROOT).split("\\s+")[0];
+      if (raw.contains(":")) {
+         raw = raw.substring(raw.indexOf(58) + 1);
+      }
+
+      return Arrays.asList("leave", "ayril", "hub", "lobby", "lobi", "spawn", "oyunlar", "arcade", "seviye", "level", "ping", "msg", "tell", "w", "r", "reply", "pc", "partychat", "bedwars", "skywars", "tntrun", "bw", "sw")
+         .contains(raw);
+   }
+
+   int waiting(ArcadeMode mode) {
+      int n = 0;
+
+      for (ArcadeGame g : this.games) {
+         if (g.mode == mode && (g.state == ArcadeGame.State.WAITING || g.state == ArcadeGame.State.STARTING)) {
+            n += g.players.size();
+         }
+      }
+
+      return n;
+   }
+
+   int playing(ArcadeMode mode) {
+      int n = 0;
+
+      for (ArcadeGame g : this.games) {
+         if (g.mode == mode && g.state == ArcadeGame.State.LIVE) {
+            n += g.players.size();
+         }
+      }
+
+      return n;
+   }
+
+   // ---------------------------------------------------------------- giriş / çıkış
+
+   void join(Player p, ArcadeMode mode) {
+      ArcadeGame current = this.byPlayer.get(p.getUniqueId());
+      if (current != null) {
+         if (current.mode == mode && current.joinable()) {
+            this.plugin.tell(p, "Zaten " + mode.display() + " §7sırasındasın.");
+            return;
+         }
+
+         if (current.state == ArcadeGame.State.LIVE && current.alive.contains(p.getUniqueId())) {
+            this.plugin.tell(p, "Oyun sürerken başka oyuna geçemezsin. Önce §b/leave");
+            return;
+         }
+
+         this.leave(p, false);
+      }
+
+      if (!this.plugin.partyReady(p)) {
+         this.plugin.tell(p, "Şu an başka bir oyundasın ya da sıradasın. Önce §b/leave");
+         return;
+      }
+
+      ArcadeGame target = null;
+
+      for (ArcadeGame g : this.games) {
+         if (g.mode == mode && g.joinable() && (target == null || g.players.size() > target.players.size())) {
+            target = g;
+         }
+      }
+
+      if (target == null) {
+         int slot = -1;
+
+         for (int i = 0; i < SLOTS; i++) {
+            if (!this.slotBusy[i]) {
+               slot = i;
+               break;
+            }
+         }
+
+         if (slot < 0) {
+            this.plugin.tell(p, "Bütün arenalar dolu. Biraz sonra tekrar dene.");
+            return;
+         }
+
+         try {
+            this.slotBusy[slot] = true;
+            target = this.create(mode, slot);
+            this.games.add(target);
+         } catch (RuntimeException e) {
+            this.slotBusy[slot] = false;
+            this.plugin.getLogger().log(Level.SEVERE, "Arcade oyunu kurulamadı", e);
+            this.plugin.tell(p, "Oyun hazırlanamadı. Tekrar dene.");
+            return;
+         }
+      }
+
+      this.byPlayer.put(p.getUniqueId(), target);
+      target.add(p);
+   }
+
+   private ArcadeGame create(ArcadeMode mode, int slot) {
+      switch (mode.family) {
+         case "bedwars":
+            return new BedWarsGame(this, mode, slot);
+         case "skywars":
+            return new SkyWarsGame(this, mode, slot);
+         default:
+            return new TntRunGame(this, mode, slot);
+      }
+   }
+
+   /** Oyuncuyu oyundan çıkarır; ışınlamaz (çağıran ışınlar). */
+   void leave(Player p, boolean disconnected) {
+      ArcadeGame g = this.byPlayer.remove(p.getUniqueId());
+      if (g != null) {
+         g.remove(p, disconnected);
+         if (!disconnected) {
+            p.setGameMode(GameMode.ADVENTURE);
+         }
+      }
+   }
+
+   /** Arcade içinden lobiye dönüş. */
+   void leaveToLobby(Player p) {
+      this.leave(p, false);
+      this.plugin.toLobby(p);
+      this.plugin.tell(p, "Arcade lobisine döndün. Tekrar oynamak için zümrüde tıkla ya da §a/oyunlar");
+   }
+
+   void finished(ArcadeGame g) {
+      if (this.games.remove(g)) {
+         for (UUID id : new ArrayList<>(g.players)) {
+            Player p = Bukkit.getPlayer(id);
+            if (this.byPlayer.get(id) == g) {
+               this.byPlayer.remove(id);
+            }
+
+            if (p != null && p.isOnline()) {
+               if (p.getScoreboard() == g.board) {
+                  p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
+               }
+
+               this.plugin.toLobby(p);
+               this.plugin.tell(p, "Tekrar oynamak için §a/oyunlar §7ya da zümrüde tıkla.");
+            }
+         }
+
+         for (Entity e : this.world.getEntities()) {
+            if (!(e instanceof Player) && g.inside(e.getLocation())) {
+               e.remove();
+            }
+         }
+
+         int r = g.radius() + 22;
+         this.clearing.add(new int[]{g.slot, g.center.getBlockX() - r, g.center.getBlockX() + r, g.center.getBlockZ() - r, g.center.getBlockZ() + r, g.minY() - 2, ArcadeGame.WAIT_Y + 8, g.center.getBlockX() - r});
+         this.stats.save();
+      }
+   }
+
+   private void clearStep() {
+      if (!this.clearing.isEmpty()) {
+         int[] c = this.clearing.get(0);
+         int columns = 0;
+
+         while (columns < 300) {
+            int x = c[7];
+
+            for (int z = c[3]; z <= c[4]; z++) {
+               for (int y = c[5]; y <= c[6]; y++) {
+                  Block b = this.world.getBlockAt(x, y, z);
+                  if (b.getType() != Material.AIR) {
+                     b.setType(Material.AIR, false);
+                  }
+               }
+
+               columns++;
+            }
+
+            c[7]++;
+            if (c[7] > c[2]) {
+               this.clearing.remove(0);
+               this.slotBusy[c[0]] = false;
+               return;
+            }
+         }
+      }
+   }
+
+   private void tick() {
+      for (ArcadeGame g : new ArrayList<>(this.games)) {
+         try {
+            g.tick();
+         } catch (RuntimeException e) {
+            this.plugin.getLogger().log(Level.SEVERE, "Arcade oyun hatası: " + g.mode, e);
+            g.state = ArcadeGame.State.ENDING;
+            g.message("§cOyunda bir hata oluştu; lobiye dönülüyor.");
+            this.finished(g);
+         }
+      }
+
+      this.clearStep();
+   }
+
+   // ---------------------------------------------------------------- lobi çerezi (lobi portalından gelen)
+
+   void joined(Player p) {
+      Bukkit.getScheduler().runTaskLater(this.plugin, () -> {
+         if (p.isOnline()) {
+            try {
+               p.retrieveCookie(this.cookie).whenComplete((data, error) -> {
+                  if (error == null && data != null && data.length > 0 && data.length < 64) {
+                     String wanted = new String(data, StandardCharsets.UTF_8);
+                     Bukkit.getScheduler().runTask(this.plugin, () -> {
+                        if (p.isOnline()) {
+                           try {
+                              p.storeCookie(this.cookie, new byte[0]);
+                           } catch (RuntimeException ignored) {
+                           }
+
+                           this.portal(p, wanted);
+                        }
+                     });
+                  }
+               });
+            } catch (RuntimeException | LinkageError ignored) {
+            }
+         }
+      }, 20L);
+   }
+
+   private void portal(Player p, String wanted) {
+      if ("menu".equals(wanted) || "minigames".equals(wanted)) {
+         this.menu(p);
+      } else if ("bedwars".equals(wanted)) {
+         this.menu(p, "bedwars");
+      } else if ("skywars".equals(wanted)) {
+         this.menu(p, "skywars");
+      } else {
+         ArcadeMode m = ArcadeMode.parse(wanted);
+         if (m != null) {
+            this.join(p, m);
+         }
+      }
+   }
+
+   // ---------------------------------------------------------------- menüler
+
+   static final class Menu implements InventoryHolder {
+      final String kind;
+      final ArcadeGame game;
+      Inventory inventory;
+
+      Menu(String kind, ArcadeGame game) {
+         this.kind = kind;
+         this.game = game;
+      }
+
+      public Inventory getInventory() {
+         return this.inventory;
+      }
+   }
+
+   boolean ownsMenu(Inventory inv) {
+      return inv != null && inv.getHolder() instanceof Arcade.Menu;
+   }
+
+   void menu(Player p) {
+      this.menu(p, null);
+   }
+
+   void menu(Player p, String family) {
+      Arcade.Menu holder = new Arcade.Menu(family == null ? "main" : "main:" + family, null);
+      Inventory inv = Bukkit.createInventory(holder, 45, family == null ? "§8Mini Oyunlar" : "§8Mini Oyunlar §7» §0" + ("bedwars".equals(family) ? "Bed Wars" : "Sky Wars"));
+      holder.inventory = inv;
+      ItemStack pane = Menus.item(Material.BLACK_STAINED_GLASS_PANE, " ");
+
+      for (int i = 0; i < 45; i++) {
+         inv.setItem(i, pane);
+      }
+
+      int[] slots = new int[]{10, 11, 12, 14, 15, 16};
+      ArcadeMode[] modes = ArcadeMode.values();
+
+      for (int i = 0; i < modes.length; i++) {
+         ArcadeMode m = modes[i];
+         boolean highlight = family != null && family.equals(m.family);
+         List<String> lore = new ArrayList<>();
+         lore.add("§7" + this.about(m));
+         lore.add("");
+         lore.add("§7Takım: §f" + (m.teamSize == 1 ? "Tek başına" : m.teamSize + " kişilik takımlar"));
+         lore.add("§7Bekleyen: §a" + this.waiting(m) + "§7/" + m.maxPlayers + " §8• §7Oynayan: §f" + this.playing(m));
+         lore.add("");
+         lore.add("§e▶ Tıkla: katıl");
+         ItemStack item = Menus.item(m.icon, m.display() + (highlight ? " §a§l★" : ""), lore.toArray(new String[0]));
+         if (highlight) {
+            org.bukkit.inventory.meta.ItemMeta meta = item.getItemMeta();
+            meta.setEnchantmentGlintOverride(true);
+            item.setItemMeta(meta);
+         }
+
+         inv.setItem(slots[i], item);
+      }
+
+      int lv = this.stats.level(p.getUniqueId());
+      int xp = this.stats.get(p.getUniqueId(), "xp");
+      inv.setItem(
+         31,
+         Menus.item(
+            Material.EXPERIENCE_BOTTLE,
+            "§a§lSEVİYEN: " + ArcadeStats.color(lv) + lv + "✫",
+            "§7XP: §f" + xp + " §8/ §f" + ArcadeStats.levelFloor(lv + 1),
+            "§7Galibiyet: §f" + this.stats.get(p.getUniqueId(), "wins") + " §8• §7Öldürme: §f" + this.stats.get(p.getUniqueId(), "kills"),
+            "§7Final: §f" + this.stats.get(p.getUniqueId(), "finals") + " §8• §7Yatak: §f" + this.stats.get(p.getUniqueId(), "beds"),
+            "",
+            "§7Galibiyet §f+100 §7• Öldürme §f+10 §7• Final §f+20",
+            "§7Yatak §f+30 §7• Her oyun §f+15"
+         )
+      );
+      inv.setItem(33, Menus.item(Material.GOLD_BLOCK, "§e§lLİDERLER", "§7En yüksek seviyeler", "", "§e▶ Tıkla: listeyi gör"));
+      inv.setItem(40, Menus.item(Material.BARRIER, "§cKapat"));
+      p.openInventory(inv);
+   }
+
+   String about(ArcadeMode m) {
+      switch (m.family) {
+         case "bedwars":
+            return "Yatağını koru, rakip yatakları kır!";
+         case "skywars":
+            return "Adalarda sandıkları yağmala, son kalan kazanır!";
+         default:
+            return "Bastığın blok düşer; en son düşen kazanır!";
+      }
+   }
+
+   @EventHandler(priority = EventPriority.LOW)
+   public void menuClick(InventoryClickEvent e) {
+      if (e.getInventory().getHolder() instanceof Arcade.Menu && e.getWhoClicked() instanceof Player) {
+         e.setCancelled(true);
+         Arcade.Menu holder = (Arcade.Menu)e.getInventory().getHolder();
+         Player p = (Player)e.getWhoClicked();
+         if (e.getClickedInventory() == e.getInventory()) {
+            int slot = e.getRawSlot();
+            if (holder.kind.startsWith("main")) {
+               int[] slots = new int[]{10, 11, 12, 14, 15, 16};
+
+               for (int i = 0; i < slots.length; i++) {
+                  if (slots[i] == slot) {
+                     p.closeInventory();
+                     this.join(p, ArcadeMode.values()[i]);
+                     return;
+                  }
+               }
+
+               if (slot == 33) {
+                  p.closeInventory();
+                  this.top(p);
+               } else if (slot == 40) {
+                  p.closeInventory();
+               }
+            } else if (holder.game != null && this.byPlayer.get(p.getUniqueId()) == holder.game) {
+               holder.game.menuClick(p, holder.kind, slot, e.getClick());
+            }
+         }
+      }
+   }
+
+   @EventHandler(priority = EventPriority.LOW)
+   public void menuDrag(InventoryDragEvent e) {
+      if (e.getInventory().getHolder() instanceof Arcade.Menu) {
+         e.setCancelled(true);
+      }
+   }
+
+   // ---------------------------------------------------------------- komutlar
+
+   public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+      if (!(sender instanceof Player)) {
+         sender.sendMessage("Bu komut oyun içinden kullanılır.");
+         return true;
+      } else {
+         Player p = (Player)sender;
+         String name = command.getName();
+         if ("seviye".equals(name)) {
+            if (args.length >= 1 && ("top".equalsIgnoreCase(args[0]) || "liderler".equalsIgnoreCase(args[0]))) {
+               this.top(p);
+            } else {
+               UUID id = p.getUniqueId();
+               String shown = p.getName();
+               if (args.length >= 1) {
+                  Player other = Bukkit.getPlayerExact(args[0]);
+                  if (other == null) {
+                     this.plugin.tell(p, "Oyuncu çevrim içi değil.");
+                     return true;
+                  }
+
+                  id = other.getUniqueId();
+                  shown = other.getName();
+               }
+
+               int lv = this.stats.level(id);
+               this.plugin.tell(p, "§f" + shown + " §8» " + ArcadeStats.color(lv) + "Seviye " + lv + "✫ §8• §7XP §f" + this.stats.get(id, "xp"));
+               this.plugin.tell(
+                  p,
+                  "§7Oyun §f" + this.stats.get(id, "games") + " §8• §7Galibiyet §f" + this.stats.get(id, "wins") + " §8• §7Öldürme §f" + this.stats.get(id, "kills")
+                     + " §8• §7Final §f" + this.stats.get(id, "finals") + " §8• §7Yatak §f" + this.stats.get(id, "beds")
+               );
+               this.plugin.tell(
+                  p,
+                  "§7BedWars §f" + this.stats.get(id, "wins_bedwars") + " §8• §7SkyWars §f" + this.stats.get(id, "wins_skywars") + " §8• §7TNT Run §f" + this.stats.get(id, "wins_tntrun") + " §7galibiyet"
+               );
+            }
+
+            return true;
+         } else if ("oyunlar".equals(name)) {
+            if (args.length >= 1) {
+               ArcadeMode m = ArcadeMode.parse(args[0]);
+               if (m != null) {
+                  this.join(p, m);
+                  return true;
+               }
+
+               if ("ayril".equalsIgnoreCase(args[0]) || "leave".equalsIgnoreCase(args[0])) {
+                  if (this.inGame(p.getUniqueId())) {
+                     this.leaveToLobby(p);
+                  }
+
+                  return true;
+               }
+            }
+
+            this.menu(p);
+            return true;
+         } else {
+            ArcadeMode m = null;
+            if ("bedwars".equals(name)) {
+               m = ArcadeMode.parse(args.length == 0 ? "bwsolo" : "bw" + args[0]);
+               if (m == null || !m.family.equals("bedwars")) {
+                  this.menu(p, "bedwars");
+                  return true;
+               }
+            } else if ("skywars".equals(name)) {
+               m = ArcadeMode.parse(args.length == 0 ? "swsolo" : "sw" + args[0]);
+               if (m == null || !m.family.equals("skywars")) {
+                  this.menu(p, "skywars");
+                  return true;
+               }
+            } else if ("tntrun".equals(name)) {
+               m = ArcadeMode.TNTRUN;
+            }
+
+            if (m != null) {
+               this.join(p, m);
+            }
+
+            return true;
+         }
+      }
+   }
+
+   public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+      if (args.length != 1) {
+         return new ArrayList<>();
+      } else {
+         String name = command.getName();
+         List<String> values;
+         if ("bedwars".equals(name)) {
+            values = Arrays.asList("solo", "ikili", "uclu");
+         } else if ("skywars".equals(name)) {
+            values = Arrays.asList("solo", "ikili");
+         } else if ("oyunlar".equals(name)) {
+            values = Arrays.asList("bwsolo", "bwikili", "bwuclu", "swsolo", "swikili", "tntrun", "ayril");
+         } else {
+            values = "seviye".equals(name) ? Arrays.asList("top") : new ArrayList<>();
+         }
+
+         List<String> out = new ArrayList<>();
+
+         for (String v : values) {
+            if (v.startsWith(args[0].toLowerCase(Locale.ROOT))) {
+               out.add(v);
+            }
+         }
+
+         return out;
+      }
+   }
+
+   void top(Player p) {
+      p.sendMessage("§8§m              §r §e§lLİDERLER §8§m              ");
+      int i = 1;
+
+      for (UUID id : this.stats.top("xp", 10)) {
+         int lv = this.stats.level(id);
+         p.sendMessage("§e" + i++ + ". " + ArcadeStats.color(lv) + "[" + lv + "✫] §f" + this.stats.name(id) + " §8• §7" + this.stats.get(id, "wins") + " galibiyet");
+      }
+   }
+
+   // ---------------------------------------------------------------- olaylar (yalnız arcade dünyası)
+
+   private ArcadeGame of(Player p) {
+      return this.owns(p.getWorld()) ? this.byPlayer.get(p.getUniqueId()) : null;
+   }
+
+   @EventHandler(priority = EventPriority.HIGH)
+   public void damage(EntityDamageEvent e) {
+      if (this.owns(e.getEntity().getWorld())) {
+         if (e.getEntity() instanceof Player) {
+            Player p = (Player)e.getEntity();
+            ArcadeGame g = this.byPlayer.get(p.getUniqueId());
+            if (g == null) {
+               e.setCancelled(true);
+               if (e.getCause() == EntityDamageEvent.DamageCause.VOID) {
+                  Bukkit.getScheduler().runTask(this.plugin, () -> this.plugin.toLobby(p));
+               }
+            } else {
+               g.damage(e, p);
+            }
+         } else if (e.getEntity() instanceof org.bukkit.entity.Villager || e.getEntity() instanceof org.bukkit.entity.Display) {
+            e.setCancelled(true);
+         }
+      }
+   }
+
+   @EventHandler(priority = EventPriority.HIGHEST)
+   public void death(PlayerDeathEvent e) {
+      ArcadeGame g = this.of(e.getEntity());
+      if (g != null || this.owns(e.getEntity().getWorld())) {
+         e.setCancelled(true);
+         e.getDrops().clear();
+         e.setDeathMessage(null);
+         Player p = e.getEntity();
+         p.setHealth(p.getMaxHealth());
+         if (g != null) {
+            g.kill(p, EntityDamageEvent.DamageCause.CUSTOM);
+         }
+      }
+   }
+
+   @EventHandler
+   public void respawn(PlayerRespawnEvent e) {
+      ArcadeGame g = this.of(e.getPlayer());
+      if (g != null) {
+         e.setRespawnLocation(g.state == ArcadeGame.State.LIVE ? g.spectateSpot() : g.waitSpot());
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void food(FoodLevelChangeEvent e) {
+      if (e.getEntity() instanceof Player) {
+         ArcadeGame g = this.of((Player)e.getEntity());
+         if (g != null && (!g.hunger() || g.state != ArcadeGame.State.LIVE) || g == null && this.owns(e.getEntity().getWorld())) {
+            e.setCancelled(true);
+         }
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void move(PlayerMoveEvent e) {
+      if (this.owns(e.getTo().getWorld())) {
+         Player p = e.getPlayer();
+         ArcadeGame g = this.byPlayer.get(p.getUniqueId());
+         if (g == null) {
+            if (!p.hasPermission("pisanarcade.admin")) {
+               Bukkit.getScheduler().runTask(this.plugin, () -> this.plugin.toLobby(p));
+            }
+         } else if (e.getFrom().getBlockX() != e.getTo().getBlockX() || e.getFrom().getBlockY() != e.getTo().getBlockY() || e.getFrom().getBlockZ() != e.getTo().getBlockZ()) {
+            if (g.state != ArcadeGame.State.LIVE) {
+               if (e.getTo().getY() < ArcadeGame.WAIT_Y - 6) {
+                  this.plugin.teleport(p, g.state == ArcadeGame.State.ENDING ? g.spectateSpot() : g.waitSpot());
+               }
+            } else if (!g.alive.contains(p.getUniqueId())) {
+               if (!g.inside(e.getTo()) || e.getTo().getY() < g.minY() - 10 || e.getTo().getY() > ArcadeGame.WAIT_Y + 20) {
+                  this.plugin.teleport(p, g.spectateSpot());
+               }
+            } else if (e.getTo().getY() < g.minY()) {
+               g.kill(p, EntityDamageEvent.DamageCause.VOID);
+            } else if (!g.inside(e.getTo())) {
+               e.setTo(e.getFrom());
+            } else {
+               g.onMove(e);
+            }
+         }
+      }
+   }
+
+   @EventHandler(priority = EventPriority.HIGH)
+   public void place(BlockPlaceEvent e) {
+      if (this.owns(e.getBlock().getWorld())) {
+         ArcadeGame g = this.of(e.getPlayer());
+         if (g != null && g.state == ArcadeGame.State.LIVE && g.alive.contains(e.getPlayer().getUniqueId())) {
+            e.setCancelled(false);
+            g.onPlace(e);
+         } else if (!e.getPlayer().hasPermission("pisanarcade.admin") || g != null) {
+            e.setCancelled(true);
+         }
+      }
+   }
+
+   @EventHandler(priority = EventPriority.HIGH)
+   public void breakBlock(BlockBreakEvent e) {
+      if (this.owns(e.getBlock().getWorld())) {
+         ArcadeGame g = this.of(e.getPlayer());
+         if (g != null && g.state == ArcadeGame.State.LIVE && g.alive.contains(e.getPlayer().getUniqueId())) {
+            e.setCancelled(false);
+            g.onBreak(e);
+         } else if (!e.getPlayer().hasPermission("pisanarcade.admin") || g != null) {
+            e.setCancelled(true);
+         }
+      }
+   }
+
+   @EventHandler(priority = EventPriority.HIGH)
+   public void bucket(PlayerBucketEmptyEvent e) {
+      if (this.owns(e.getPlayer().getWorld())) {
+         ArcadeGame g = this.of(e.getPlayer());
+         Block target = e.getBlockClicked().getRelative(e.getBlockFace());
+         if (g != null && g.state == ArcadeGame.State.LIVE && g.alive.contains(e.getPlayer().getUniqueId()) && g.canPlace(e.getPlayer(), target)) {
+            g.placed.add(ArcadeGame.key(target));
+         } else {
+            e.setCancelled(true);
+         }
+      }
+   }
+
+   @EventHandler(priority = EventPriority.HIGH)
+   public void interact(PlayerInteractEvent e) {
+      Player p = e.getPlayer();
+      if (this.owns(p.getWorld())) {
+         ArcadeGame g = this.byPlayer.get(p.getUniqueId());
+         ItemStack held = e.getItem();
+         boolean right = e.getAction() == Action.RIGHT_CLICK_AIR || e.getAction() == Action.RIGHT_CLICK_BLOCK;
+         if (g == null) {
+            e.setCancelled(true);
+         } else if (g.state != ArcadeGame.State.LIVE || !g.alive.contains(p.getUniqueId())) {
+            e.setCancelled(true);
+            if (right && held != null && e.getHand() == org.bukkit.inventory.EquipmentSlot.HAND) {
+               if (held.getType() == Material.RED_BED) {
+                  this.leaveToLobby(p);
+               } else if (held.getType() == Material.EMERALD) {
+                  this.menu(p);
+               }
+            }
+         } else {
+            if (e.getClickedBlock() != null && e.getClickedBlock().getType().name().endsWith("_BED") && right && !p.isSneaking()) {
+               e.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
+            }
+
+            Block clicked = e.getClickedBlock();
+            if (clicked != null && right && Arrays.asList("CRAFTING_TABLE", "FURNACE", "ANVIL", "ENCHANTING_TABLE", "BREWING_STAND", "SMITHING_TABLE", "LOOM", "GRINDSTONE", "STONECUTTER")
+               .contains(clicked.getType().name()) && !g.mode.family.equals("skywars")) {
+               e.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
+            }
+
+            g.onInteract(e);
+         }
+      }
+   }
+
+   @EventHandler(priority = EventPriority.HIGH)
+   public void interactEntity(PlayerInteractEntityEvent e) {
+      if (this.owns(e.getPlayer().getWorld())) {
+         ArcadeGame g = this.of(e.getPlayer());
+         e.setCancelled(true);
+         if (g != null && g.state == ArcadeGame.State.LIVE && g.alive.contains(e.getPlayer().getUniqueId())) {
+            g.onInteractEntity(e);
+         }
+      }
+   }
+
+   @EventHandler(priority = EventPriority.HIGH)
+   public void explode(EntityExplodeEvent e) {
+      if (this.owns(e.getLocation().getWorld())) {
+         ArcadeGame g = this.gameAt(e.getLocation());
+         if (g == null) {
+            e.blockList().clear();
+         } else {
+            g.onExplode(e);
+         }
+      }
+   }
+
+   @EventHandler(priority = EventPriority.HIGH)
+   public void blockExplode(BlockExplodeEvent e) {
+      if (this.owns(e.getBlock().getWorld())) {
+         e.blockList().clear();
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void creature(CreatureSpawnEvent e) {
+      if (this.owns(e.getLocation().getWorld()) && e.getSpawnReason() != CreatureSpawnEvent.SpawnReason.CUSTOM) {
+         e.setCancelled(true);
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void flow(BlockFromToEvent e) {
+      if (this.owns(e.getBlock().getWorld())) {
+         ArcadeGame g = this.gameAt(e.getBlock().getLocation());
+         if (g == null || !g.insideBuild(e.getToBlock())) {
+            e.setCancelled(true);
+         } else {
+            g.placed.add(ArcadeGame.key(e.getToBlock()));
+         }
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void form(BlockFormEvent e) {
+      if (this.owns(e.getBlock().getWorld())) {
+         ArcadeGame g = this.gameAt(e.getBlock().getLocation());
+         if (g != null) {
+            g.placed.add(ArcadeGame.key(e.getBlock()));
+         }
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void fade(BlockFadeEvent e) {
+      if (this.owns(e.getBlock().getWorld())) {
+         e.setCancelled(true);
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void spread(BlockSpreadEvent e) {
+      if (this.owns(e.getBlock().getWorld())) {
+         e.setCancelled(true);
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void decay(LeavesDecayEvent e) {
+      if (this.owns(e.getBlock().getWorld())) {
+         e.setCancelled(true);
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void ignite(BlockIgniteEvent e) {
+      if (this.owns(e.getBlock().getWorld())) {
+         e.setCancelled(true);
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void burn(BlockBurnEvent e) {
+      if (this.owns(e.getBlock().getWorld())) {
+         e.setCancelled(true);
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void changeBlock(EntityChangeBlockEvent e) {
+      if (this.owns(e.getBlock().getWorld()) && !(e.getEntity() instanceof org.bukkit.entity.FallingBlock)) {
+         e.setCancelled(true);
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void weather(WeatherChangeEvent e) {
+      if (this.owns(e.getWorld()) && e.toWeatherState()) {
+         e.setCancelled(true);
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void craft(CraftItemEvent e) {
+      if (this.owns(e.getWhoClicked().getWorld())) {
+         e.setCancelled(true);
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void bed(PlayerBedEnterEvent e) {
+      if (this.owns(e.getPlayer().getWorld())) {
+         e.setCancelled(true);
+      }
+   }
+
+   @EventHandler(priority = EventPriority.HIGH)
+   public void drop(PlayerDropItemEvent e) {
+      ArcadeGame g = this.of(e.getPlayer());
+      if (g != null || this.owns(e.getPlayer().getWorld())) {
+         if (g == null || g.state != ArcadeGame.State.LIVE || !g.alive.contains(e.getPlayer().getUniqueId()) || g.mode.family.equals("tntrun")) {
+            e.setCancelled(true);
+         } else {
+            String type = e.getItemDrop().getItemStack().getType().name();
+            if (g.mode.family.equals("bedwars") && (type.endsWith("_SWORD") || type.endsWith("_PICKAXE") || type.endsWith("_AXE") || type.equals("SHEARS"))) {
+               e.setCancelled(true);
+            } else {
+               e.setCancelled(false);
+            }
+         }
+      }
+   }
+
+   @EventHandler(priority = EventPriority.HIGH)
+   public void pickup(PlayerPickupItemEvent e) {
+      ArcadeGame g = this.of(e.getPlayer());
+      if (g != null || this.owns(e.getPlayer().getWorld())) {
+         e.setCancelled(g == null || g.state != ArcadeGame.State.LIVE || !g.alive.contains(e.getPlayer().getUniqueId()));
+      }
+   }
+
+   @EventHandler(priority = EventPriority.HIGH)
+   public void click(InventoryClickEvent e) {
+      if (e.getWhoClicked() instanceof Player && this.owns(e.getWhoClicked().getWorld()) && !(e.getInventory().getHolder() instanceof Arcade.Menu)) {
+         Player p = (Player)e.getWhoClicked();
+         ArcadeGame g = this.byPlayer.get(p.getUniqueId());
+         if (g == null || g.state != ArcadeGame.State.LIVE || !g.alive.contains(p.getUniqueId())) {
+            e.setCancelled(true);
+         } else if (g.mode.family.equals("bedwars") && e.getSlotType() == InventoryType.SlotType.ARMOR) {
+            e.setCancelled(true);
+         } else {
+            e.setCancelled(false);
+         }
+      }
+   }
+
+   @EventHandler(priority = EventPriority.HIGH)
+   public void drag(InventoryDragEvent e) {
+      if (e.getWhoClicked() instanceof Player && this.owns(e.getWhoClicked().getWorld()) && !(e.getInventory().getHolder() instanceof Arcade.Menu)) {
+         ArcadeGame g = this.byPlayer.get(e.getWhoClicked().getUniqueId());
+         e.setCancelled(g == null || g.state != ArcadeGame.State.LIVE);
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void flight(PlayerToggleFlightEvent e) {
+      ArcadeGame g = this.of(e.getPlayer());
+      if (g != null && e.getPlayer().getGameMode() != GameMode.SPECTATOR && e.getPlayer().getGameMode() != GameMode.CREATIVE) {
+         g.onToggleFlight(e);
+      }
+   }
+
+   static final class Void extends ChunkGenerator {
+      public boolean shouldGenerateNoise() {
+         return false;
+      }
+
+      public boolean shouldGenerateSurface() {
+         return false;
+      }
+
+      public boolean shouldGenerateCaves() {
+         return false;
+      }
+
+      public boolean shouldGenerateDecorations() {
+         return false;
+      }
+
+      public boolean shouldGenerateMobs() {
+         return false;
+      }
+
+      public boolean shouldGenerateStructures() {
+         return false;
+      }
+
+      public org.bukkit.Location getFixedSpawnLocation(World world, Random random) {
+         return new org.bukkit.Location(world, 0.5, ArcadeGame.WAIT_Y + 1, 0.5);
+      }
+   }
+}

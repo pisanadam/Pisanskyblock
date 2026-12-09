@@ -20,6 +20,12 @@ commands:
   strike:
     aliases: [cs, pisanstrike]
     description: Pisan Strike'a gec
+  bedwars:
+    aliases: [bw]
+    description: Bed Wars'a gec
+  skywars:
+    aliases: [sw]
+    description: Sky Wars'a gec
   lobi:
     aliases: [spawn, hub]
     description: Lobi spawnina isinlan
