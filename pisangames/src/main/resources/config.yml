@@ -35,12 +35,15 @@ built: false
 
 servers:
   bedwars:
-    id: ARCADE_SUNUCU_ID
+    id: TAZFy4OoHMvlc9Uz
     name: "&d&lBed Wars"
     icon: RED_BED
     slot: 20
+    # Pisan PvP > Takim Oyunlari (pisan:arcade cerezi menuyu acar)
     arcade: bedwars
+    requires: [jjIPSedKM9u4zEiX, rXCwX8k1YmYNqRAi]
     lore:
+      - "&7Pisan PvP - Takim Oyunlari"
       - "&7Solo, ikili, uclu takimlar"
       - "&7Yatagini koru, digerlerini kir"
   pvp:
@@ -79,12 +82,23 @@ servers:
       - "&7CS2 tarzi maclar"
       - "&7Parti kur, harita sec, 1v1, olum maci"
   skywars:
-    id: ARCADE_SUNUCU_ID
+    id: TAZFy4OoHMvlc9Uz
     name: "&e&lSky Wars"
     icon: ENDER_EYE
     slot: 24
     arcade: skywars
+    requires: [jjIPSedKM9u4zEiX, rXCwX8k1YmYNqRAi]
     lore:
+      - "&7Pisan PvP - Takim Oyunlari"
       - "&7Solo ve ikili adalar"
       - "&7Sandiklari yagmala, son kalan kazanir"
-      - "&7Menude TNT Run ve etkinlikler de var"
+  arcade:
+    id: xuMhF1XZV8vWE3x5
+    name: "&6&lPisan Arcade"
+    icon: TNT
+    slot: 22
+    arcade: menu
+    lore:
+      - "&7Mini oyunlar"
+      - "&6TNT Run &8• &fSpleef"
+      - "&dBlok Partisi &8• &bKartopu Savasi"

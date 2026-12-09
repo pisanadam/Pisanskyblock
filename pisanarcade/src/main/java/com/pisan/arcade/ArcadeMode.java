@@ -9,7 +9,10 @@ enum ArcadeMode {
    BW_TRIO("bedwars", "BedWars Üçlü", "§c", Material.YELLOW_BED, 4, 3, 2, 12),
    SW_SOLO("skywars", "SkyWars Solo", "§b", Material.ENDER_EYE, 12, 1, 2, 12),
    SW_DUO("skywars", "SkyWars İkili", "§b", Material.ENDER_PEARL, 6, 2, 2, 12),
-   TNTRUN("tntrun", "TNT Run", "§6", Material.TNT, 12, 1, 2, 12);
+   TNTRUN("tntrun", "TNT Run", "§6", Material.TNT, 12, 1, 2, 12),
+   SPLEEF("spleef", "Spleef", "§f", Material.DIAMOND_SHOVEL, 12, 1, 2, 12),
+   BLOCKPARTY("blockparty", "Blok Partisi", "§d", Material.JUKEBOX, 16, 1, 2, 16),
+   KARTOPU("kartopu", "Kartopu Savaşı", "§b", Material.SNOWBALL, 2, 6, 2, 12);
 
    final String family;
    final String title;
@@ -29,6 +32,23 @@ enum ArcadeMode {
       this.teamSize = teamSize;
       this.minPlayers = minPlayers;
       this.maxPlayers = Math.min(maxPlayers, maxTeams * teamSize);
+   }
+
+   String key() {
+      switch (this) {
+         case BW_SOLO:
+            return "bwsolo";
+         case BW_DUO:
+            return "bwikili";
+         case BW_TRIO:
+            return "bwuclu";
+         case SW_SOLO:
+            return "swsolo";
+         case SW_DUO:
+            return "swikili";
+         default:
+            return this.family;
+      }
    }
 
    String display() {
@@ -69,6 +89,17 @@ enum ArcadeMode {
          case "tntrun":
          case "tnt":
             return TNTRUN;
+         case "spleef":
+            return SPLEEF;
+         case "blockparty":
+         case "blokpartisi":
+         case "blok":
+            return BLOCKPARTY;
+         case "kartopu":
+         case "kartopusavasi":
+         case "snowball":
+         case "yumurta":
+            return KARTOPU;
          default:
             for (ArcadeMode m : values()) {
                if (m.name().equalsIgnoreCase(raw)) {

@@ -124,7 +124,7 @@ public final class PisanGames extends JavaPlugin {
         if (!auth.isAuthed(p)) { p.sendMessage(Component.text("Önce giriş yap.", NamedTextColor.RED)); return true; }
         switch (name) {
             case "lobi" -> p.teleport(spawn());
-            case "pvp", "skyblock", "sfleague", "strike", "bedwars", "skywars" -> go(p, name);
+            case "pvp", "skyblock", "sfleague", "strike", "bedwars", "skywars", "arcade" -> go(p, name);
             case "oyun" -> {
                 if (args.length > 0) go(p, args[0].toLowerCase(Locale.ROOT));
                 else GameMenu.open(this, p);

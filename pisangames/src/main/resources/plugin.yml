@@ -26,6 +26,9 @@ commands:
   skywars:
     aliases: [sw]
     description: Sky Wars'a gec
+  arcade:
+    aliases: [minioyunlar, tntrun, spleef]
+    description: Pisan Arcade'e gec (TNT Run, Spleef, Blok Partisi, Kartopu)
   lobi:
     aliases: [spawn, hub]
     description: Lobi spawnina isinlan

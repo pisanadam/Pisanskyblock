@@ -44,7 +44,7 @@ final class ArcadeHub implements Listener {
    static final int Y = 100;
    static final int R = 20;
    static final String TAG = "pisan_hub";
-   static final int BUILD_VERSION = 1;
+   static final int BUILD_VERSION = 2;
 
    private final ArcadePlugin plugin;
    World world;
@@ -152,20 +152,23 @@ final class ArcadeHub implements Listener {
                this.world.getBlockAt(s[0] + x, Y, s[1] + z).setType(Material.POLISHED_BLACKSTONE_BRICKS, false);
             }
          }
-         this.world.getBlockAt(s[0], Y, s[1]).setType(s[2] == 0 ? Material.RED_GLAZED_TERRACOTTA : s[2] == 1 ? Material.YELLOW_GLAZED_TERRACOTTA : Material.TNT, false);
+         Material[] tops = {Material.TNT, Material.SNOW_BLOCK, Material.MAGENTA_GLAZED_TERRACOTTA, Material.BLUE_ICE};
+         this.world.getBlockAt(s[0], Y, s[1]).setType(tops[s[2]], false);
       }
    }
 
-   /** x, z, tur (0 bedwars, 1 skywars, 2 tntrun) */
+   static final String[] KEYS = {"tntrun", "spleef", "blockparty", "kartopu"};
+
+   /** x, z, tur (KEYS sirasi) */
    private static int[][] stationXZ() {
-      return new int[][]{{-7, -7, 0}, {0, -10, 1}, {7, -7, 2}};
+      return new int[][]{{-9, -6, 0}, {-3, -10, 1}, {3, -10, 2}, {9, -6, 3}};
    }
 
    private void decorate() {
-      String[] keys = {"bedwars", "skywars", "tntrun"};
-      Villager.Profession[] profs = {Villager.Profession.WEAPONSMITH, Villager.Profession.CARTOGRAPHER, Villager.Profession.MASON};
+      String[] keys = KEYS;
+      Villager.Profession[] profs = {Villager.Profession.MASON, Villager.Profession.CARTOGRAPHER, Villager.Profession.CLERIC, Villager.Profession.FISHERMAN};
       int[][] xz = stationXZ();
-      for (int i = 0; i < 3; i++) {
+      for (int i = 0; i < keys.length; i++) {
          Location base = new Location(this.world, xz[i][0] + 0.5, Y + 1, xz[i][1] + 0.5);
          Location look = this.spawn().clone().subtract(base);
          base.setYaw((float) Math.toDegrees(Math.atan2(-look.getX(), look.getZ())));
@@ -216,26 +219,23 @@ final class ArcadeHub implements Listener {
          if (!s.npc().isValid()) {
             continue;
          }
-         String text;
+         ArcadeMode m = ArcadeMode.parse(s.key());
+         int n = m == null ? 0 : a.waiting(m) + a.playing(m);
+         String sub;
          switch (s.key()) {
-            case "bedwars": {
-               int n = 0;
-               for (ArcadeMode m : new ArcadeMode[]{ArcadeMode.BW_SOLO, ArcadeMode.BW_DUO, ArcadeMode.BW_TRIO}) {
-                  n += a.waiting(m) + a.playing(m);
-               }
-               text = "§c§lBED WARS\n§7Solo • İkili • Üçlü\n§f" + n + " §7oyuncu\n§e▶ Tıkla";
+            case "spleef":
+               sub = "Karı kaz, rakibi düşür!";
                break;
-            }
-            case "skywars": {
-               int n = a.waiting(ArcadeMode.SW_SOLO) + a.playing(ArcadeMode.SW_SOLO) + a.waiting(ArcadeMode.SW_DUO) + a.playing(ArcadeMode.SW_DUO);
-               text = "§e§lSKY WARS\n§7Solo • İkili\n§f" + n + " §7oyuncu\n§e▶ Tıkla";
+            case "blockparty":
+               sub = "Müzik durunca renge koş!";
                break;
-            }
-            default: {
-               int n = a.waiting(ArcadeMode.TNTRUN) + a.playing(ArcadeMode.TNTRUN);
-               text = "§6§lTNT RUN\n§7Bastığın blok düşer!\n§f" + n + " §7oyuncu\n§e▶ Tıkla";
-            }
+            case "kartopu":
+               sub = "Takım halinde kartopu savaşı";
+               break;
+            default:
+               sub = "Bastığın blok düşer!";
          }
+         String text = m == null ? s.key() : m.color + "§l" + m.title.toUpperCase(java.util.Locale.forLanguageTag("tr")) + "\n§7" + sub + "\n§f" + n + " §7oyuncu\n§e▶ Tıkla";
          s.label().setText(text);
       }
       if (this.leaders != null && this.leaders.isValid()) {
@@ -254,7 +254,7 @@ final class ArcadeHub implements Listener {
    }
 
    void hotbar(Player p) {
-      p.getInventory().setItem(0, Menus.item(Material.EMERALD, "§a§lMİNİ OYUNLAR §7(sağ tık)", "§7BedWars, SkyWars, TNT Run"));
+      p.getInventory().setItem(0, Menus.item(Material.EMERALD, "§a§lMİNİ OYUNLAR §7(sağ tık)", "§7TNT Run, Spleef, Blok Partisi, Kartopu"));
       p.getInventory().setItem(4, Menus.item(Material.EXPERIENCE_BOTTLE, "§e§lSEVİYEN §7(sağ tık)", "§7İstatistiklerin"));
       if (!this.lobbyHost().isEmpty()) {
          p.getInventory().setItem(8, Menus.item(Material.COMPASS, "§d§lPISAN GAMES LOBİSİ §7(sağ tık)", "§7Ana lobiye dön"));
@@ -319,10 +319,11 @@ final class ArcadeHub implements Listener {
          if (t.startsWith("station:")) {
             String key = t.substring(8);
             p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 1.0F, 1.0F);
-            if (key.equals("tntrun")) {
-               this.plugin.arcade.join(p, ArcadeMode.TNTRUN);
+            ArcadeMode m = ArcadeMode.parse(key);
+            if (m != null) {
+               this.plugin.arcade.join(p, m);
             } else {
-               this.plugin.arcade.menu(p, key);
+               this.plugin.arcade.menu(p);
             }
             return;
          }

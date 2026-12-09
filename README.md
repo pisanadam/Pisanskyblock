@@ -104,18 +104,25 @@ CS2 tarzı oyun plugini. Kaynak, sunucudaki jar'dan geri çevrildi (Vineflower) 
 - Sunucuda ViaVersion + ViaBackwards var (1.20.1 ve sonrası tam, eski sürümler ViaBackwards ile).
 
 ## Pisan Arcade (`pisanarcade/`, ayrı Exaroton sunucusu, Paper 26.3)
-Bağımsız mini oyun sunucusu: **BedWars** (Solo 8 takım, İkili 6×2, Üçlü 4×3), **SkyWars** (Solo 12, İkili 6×2), **TNT Run** (12 kişi). Haritalar kodla, boş `pisan_arcade` dünyasında 8 ayrı slotta kurulur, oyun bitince temizlenir.
-- Hub (`pisan_hub` dünyası): BedWars / SkyWars / TNT Run NPC'leri (canlı oyuncu sayılı), liderler tablosu, seviye paneli. Zümrüt = menü, şişe = seviye, pusula = Pisan Games lobisine dön (`lobby.host`).
-- Sıra: en dolu bekleyen oyuna girilir; dolunca geri sayım 30 sn → 10 sn. Takımlar otomatik.
-- BedWars: demir/altın jeneratörü, elmas/zümrüt adaları, mağaza (bloklar, silahlar, kalıcı zırh, kazma/balta kademeleri, TNT, ateş topu, inci...) ve takım yükseltmeleri (keskinlik, koruma, acele, demirci, iyileşme havuzu, tuzak). Yatak kırılınca final ölüm. Etkinlikler: Elmas II/III, Zümrüt II/III, yatakların yıkılması, oyun sonu.
-- SkyWars: camdan kafesler, ada + orta sandıkları, 2 kez sandık yenilenmesi, ölüm maçı.
-- Ortak seviye ve istatistik (`plugins/PisanArcade/arcade-stats.yml`): oyun +15, galibiyet +100, öldürme +10, final +20, yatak +30 XP. Sohbette `[N✫]` etiketi.
-- Komutlar: `/oyunlar [bwsolo|bwikili|bwuclu|swsolo|swikili|tntrun|ayril]`, `/bedwars [solo|ikili|uclu]`, `/skywars [solo|ikili]`, `/tntrun`, `/seviye [oyuncu|top]`, `/leave`.
-- Lobi portalı: PisanGames `servers.<x>.arcade` değeri `pisan:arcade` çerezine yazılır; arcade sunucusu girişte çerezi okuyup ilgili menüyü açar (`bedwars`, `skywars`, `menu`) ya da doğrudan sıraya sokar (`bwsolo`, `tntrun`...).
+Mini oyun sunucusu: **TNT Run**, **Spleef**, **Blok Partisi**, **Kartopu Savaşı**. Haritalar kodla, boş `pisan_arcade` dünyasında 8 ayrı slotta kurulur, oyun bitince temizlenir.
+- TNT Run (12): basılan blok düşer, 3 kat, 3 çift zıplama. Spleef (12): 2 kat kar, verimlilik V kürek, kırılan kar kartopu olur ve kartopu bloğu deler; 3. dakikada kar erimeye başlar.
+- Blok Partisi (16): müzik → renk gösterilir → süre (5 sn'den 1,1 sn'ye) bitince diğer renkler yok olur; 40 tur.
+- Kartopu Savaşı (2 takım × 6): siperli arena, kartopu 2❤ / yumurta 3❤, mermiler kendiliğinden dolar, 7 dk sonunda çok kalan takım kazanır.
+- Hub (`pisan_hub`): 4 NPC (canlı oyuncu sayılı), liderler tablosu, seviye paneli. Zümrüt = menü, şişe = seviye, pusula = Pisan Games lobisine dön (`lobby.host`).
+- Komutlar: `/oyunlar`, `/tntrun`, `/spleef`, `/blockparty`, `/kartopu`, `/seviye [oyuncu|top]`, `/leave`.
+- Ortak seviye (`arcade-stats.yml`): oyun +15, galibiyet +100, öldürme +10 XP. Sohbette `[N✫]` etiketi.
+- Lobi portalı `arcade: menu` → `pisan:arcade` çerezi; arcade girişte çerezi okuyup menüyü açar ya da doğrudan sıraya sokar.
+- **Ortak kaynak:** BedWars/SkyWars sınıfları da burada durur ama bu sunucuda kapalıdır (`ArcadePlugin.arcadeModes()`); PvP'de "Takım Oyunları" olarak derlenir.
 - Derleme: `cd pisanarcade && JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 mvn package`.
 - Sunucu: `online-mode=false`, `accepts-transfers=true`, PisanHub (bilet) + ViaVersion/ViaBackwards + PisanArcade.
 
+## Pisan PvP › Takım Oyunları (BedWars + SkyWars)
+NexusPvP modern sunucusunun içinde: **BedWars** (Solo 8 takım, İkili 6×2, Üçlü 4×3) ve **SkyWars** (Solo 12, İkili 6×2).
+`nexuspvp-patch/build.sh`, `pisanarcade/` kaynaklarını paket adını `dev.nexuspvp` yaparak NexusPvP'nin içine derler (tek kod, iki sunucu).
+Ana lobide zümrüt (slot 6) "Takım Oyunları" menüsü; `/oyunlar` (`/takimoyunlari`), `/bedwars [solo|ikili|uclu]`, `/skywars [solo|ikili]`, `/seviye`, `/leave`.
+Lobi portalları Bed Wars / Sky Wars → Pisan PvP (`arcade: bedwars|skywars` çerezi ilgili menüyü açar).
+
 ## NexusPvP / NexusRouter yamaları
 Kaynakları yalnız Exaroton'daki jar'larda; Vineflower ile açılıp sadece değişen sınıflar derlenerek orijinal jar'ın üstüne yazılır.
-- `nexuspvp-patch/`: `NexusPlugin` + `AutoEvents` → PvP ana lobisinde en az 4 boş oyuncu varken 8 dakikada bir sırayla otomatik etkinlik (sumo, spleef, son kalan, tek mermi, tepe, ok yağmuru, rüzgâr, mızrak, takım). `./build.sh NexusPvP-modern.jar <paper-api classpath>`.
+- `nexuspvp-patch/`: `NexusPlugin` (Takım Oyunları kancaları) + `AutoEvents` → PvP ana lobisinde en az 4 boş oyuncu varken 8 dakikada bir sırayla otomatik etkinlik (sumo, spleef, son kalan, tek mermi, tepe, ok yağmuru, rüzgâr, mızrak, takım). `./build.sh NexusPvP-modern.jar <paper-api classpath>`.
 - `nexusrouter/`: `BackendAvailability` → exaroton `extend-time` 400 cevabı (kapanma sayacı yokken) artık uyarı basmaz. `./build.sh NexusRouter.jar velocity.jar`.

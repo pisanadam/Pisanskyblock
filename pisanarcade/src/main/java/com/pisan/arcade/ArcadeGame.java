@@ -181,6 +181,9 @@ abstract class ArcadeGame {
    void onToggleFlight(PlayerToggleFlightEvent e) {
    }
 
+   void onProjectileHit(org.bukkit.event.entity.ProjectileHitEvent e) {
+   }
+
    void menuClick(Player p, String kind, int slot, org.bukkit.event.inventory.ClickType click) {
    }
 
@@ -334,7 +337,26 @@ abstract class ArcadeGame {
    }
 
    private void buildWaiting(boolean build) {
-      Material floor = build ? mat(this.mode.family.equals("bedwars") ? "RED_STAINED_GLASS" : (this.mode.family.equals("skywars") ? "LIGHT_BLUE_STAINED_GLASS" : "ORANGE_STAINED_GLASS"), Material.GLASS) : Material.AIR;
+      String glass;
+      switch (this.mode.family) {
+         case "bedwars":
+            glass = "RED_STAINED_GLASS";
+            break;
+         case "skywars":
+         case "kartopu":
+            glass = "LIGHT_BLUE_STAINED_GLASS";
+            break;
+         case "spleef":
+            glass = "WHITE_STAINED_GLASS";
+            break;
+         case "blockparty":
+            glass = "MAGENTA_STAINED_GLASS";
+            break;
+         default:
+            glass = "ORANGE_STAINED_GLASS";
+      }
+
+      Material floor = build ? mat(glass, Material.GLASS) : Material.AIR;
       Material wall = build ? Material.BARRIER : Material.AIR;
 
       for (int x = -8; x <= 8; x++) {
@@ -382,7 +404,7 @@ abstract class ArcadeGame {
    void lobbyItems(Player p) {
       p.getInventory().clear();
       p.getInventory().setItem(8, Menus.item(Material.RED_BED, "§c§lAYRIL §7[Sağ tık]", "§7Lobiye dön"));
-      p.getInventory().setItem(0, Menus.item(Material.EMERALD, "§a§lMİNİ OYUNLAR §7[Sağ tık]", "§7Başka bir oyuna geç"));
+      p.getInventory().setItem(0, Menus.item(Material.EMERALD, "§a§l" + this.arcade.title.toUpperCase(java.util.Locale.forLanguageTag("tr")) + " §7[Sağ tık]", "§7Başka bir oyuna geç"));
       p.getInventory().setHeldItemSlot(4);
    }
 
@@ -708,7 +730,7 @@ abstract class ArcadeGame {
       }
 
       next.add("§3 ");
-      next.add("§ePisan Arcade");
+      next.add("§e" + this.arcade.plugin.getName().replace("NexusPvP", "Pisan PvP").replace("PisanArcade", "Pisan Arcade"));
       Set<String> unique = new LinkedHashSet<>();
 
       for (String line : next) {

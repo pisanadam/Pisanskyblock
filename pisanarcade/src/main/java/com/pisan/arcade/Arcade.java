@@ -12,7 +12,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.LinkedHashSet;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.stream.Stream;
@@ -83,10 +85,56 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
    private final Random random = new Random();
    private final List<int[]> clearing = new ArrayList<>();
    World world;
+   /** Bu sunucuda açık olan oyunlar ve menü başlığı (PvP: Takım Oyunları, Arcade: Mini Oyunlar). */
+   final List<ArcadeMode> modes;
+   final String title;
 
    Arcade(ArcadePlugin plugin) {
       this.plugin = plugin;
       this.stats = new ArcadeStats(plugin);
+      this.modes = plugin.arcadeModes();
+      this.title = plugin.arcadeTitle();
+   }
+
+   boolean enabled(String family) {
+      for (ArcadeMode m : this.modes) {
+         if (m.family.equals(family)) {
+            return true;
+         }
+      }
+
+      return false;
+   }
+
+   int familySize(String family) {
+      int n = 0;
+
+      for (ArcadeMode m : this.modes) {
+         if (m.family.equals(family)) {
+            n++;
+         }
+      }
+
+      return n;
+   }
+
+   static String familyName(String family) {
+      switch (family) {
+         case "bedwars":
+            return "Bed Wars";
+         case "skywars":
+            return "Sky Wars";
+         case "tntrun":
+            return "TNT Run";
+         case "spleef":
+            return "Spleef";
+         case "blockparty":
+            return "Blok Partisi";
+         case "kartopu":
+            return "Kartopu Savaşı";
+         default:
+            return family;
+      }
    }
 
    // ---------------------------------------------------------------- kurulum
@@ -129,7 +177,7 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
       this.world.setAutoSave(false);
       this.plugin.getServer().getPluginManager().registerEvents(this, this.plugin);
 
-      for (String name : Arrays.asList("oyunlar", "bedwars", "skywars", "tntrun", "seviye")) {
+      for (String name : Arrays.asList("oyunlar", "bedwars", "skywars", "tntrun", "spleef", "blockparty", "kartopu", "seviye")) {
          PluginCommand c = this.plugin.getCommand(name);
          if (c != null) {
             c.setExecutor(this);
@@ -139,7 +187,13 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
 
       Bukkit.getScheduler().runTaskTimer(this.plugin, this::tick, 1L, 1L);
       Bukkit.getScheduler().runTaskTimer(this.plugin, this.stats::save, 1200L, 1200L);
-      this.plugin.getLogger().info("PISAN ARCADE READY • BedWars Solo/İkili/Üçlü • SkyWars Solo/İkili • TNT Run");
+      List<String> names = new ArrayList<>();
+
+      for (ArcadeMode m : this.modes) {
+         names.add(m.title);
+      }
+
+      this.plugin.getLogger().info("PISAN ARCADE READY • " + this.title + ": " + String.join(" • ", names));
    }
 
    private <T> void rule(GameRule<T> rule, T value) {
@@ -210,7 +264,7 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
          raw = raw.substring(raw.indexOf(58) + 1);
       }
 
-      return Arrays.asList("leave", "ayril", "hub", "lobby", "lobi", "spawn", "oyunlar", "arcade", "seviye", "level", "ping", "msg", "tell", "w", "r", "reply", "pc", "partychat", "bedwars", "skywars", "tntrun", "bw", "sw")
+      return Arrays.asList("leave", "ayril", "hub", "lobby", "lobi", "spawn", "oyunlar", "arcade", "seviye", "level", "ping", "msg", "tell", "w", "r", "reply", "pc", "partychat", "bedwars", "skywars", "tntrun", "bw", "sw", "spleef", "blockparty", "blokpartisi", "kartopu", "takimoyunlari", "to", "miniyunlar")
          .contains(raw);
    }
 
@@ -241,6 +295,11 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
    // ---------------------------------------------------------------- giriş / çıkış
 
    void join(Player p, ArcadeMode mode) {
+      if (!this.modes.contains(mode)) {
+         this.plugin.tell(p, mode.display() + " §7bu sunucuda yok.");
+         return;
+      }
+
       ArcadeGame current = this.byPlayer.get(p.getUniqueId());
       if (current != null) {
          if (current.mode == mode && current.joinable()) {
@@ -306,6 +365,12 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
             return new BedWarsGame(this, mode, slot);
          case "skywars":
             return new SkyWarsGame(this, mode, slot);
+         case "spleef":
+            return new SpleefGame(this, mode, slot);
+         case "blockparty":
+            return new BlockPartyGame(this, mode, slot);
+         case "kartopu":
+            return new SnowballGame(this, mode, slot);
          default:
             return new TntRunGame(this, mode, slot);
       }
@@ -433,10 +498,8 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
    private void portal(Player p, String wanted) {
       if ("menu".equals(wanted) || "minigames".equals(wanted)) {
          this.menu(p);
-      } else if ("bedwars".equals(wanted)) {
-         this.menu(p, "bedwars");
-      } else if ("skywars".equals(wanted)) {
-         this.menu(p, "skywars");
+      } else if (this.familySize(wanted) > 1) {
+         this.menu(p, wanted);
       } else {
          ArcadeMode m = ArcadeMode.parse(wanted);
          if (m != null) {
@@ -472,7 +535,7 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
 
    void menu(Player p, String family) {
       Arcade.Menu holder = new Arcade.Menu(family == null ? "main" : "main:" + family, null);
-      Inventory inv = Bukkit.createInventory(holder, 45, family == null ? "§8Mini Oyunlar" : "§8Mini Oyunlar §7» §0" + ("bedwars".equals(family) ? "Bed Wars" : "Sky Wars"));
+      Inventory inv = Bukkit.createInventory(holder, 45, family == null ? "§8" + this.title : "§8" + this.title + " §7» §0" + familyName(family));
       holder.inventory = inv;
       ItemStack pane = Menus.item(Material.BLACK_STAINED_GLASS_PANE, " ");
 
@@ -480,8 +543,8 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
          inv.setItem(i, pane);
       }
 
-      int[] slots = new int[]{10, 11, 12, 14, 15, 16};
-      ArcadeMode[] modes = ArcadeMode.values();
+      int[] slots = this.menuSlots();
+      ArcadeMode[] modes = this.modes.toArray(new ArcadeMode[0]);
 
       for (int i = 0; i < modes.length; i++) {
          ArcadeMode m = modes[i];
@@ -523,12 +586,34 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
       p.openInventory(inv);
    }
 
+   int[] menuSlots() {
+      int n = Math.min(7, this.modes.size());
+      if (n == 4) {
+         return new int[]{10, 12, 14, 16};
+      } else {
+         int[] out = new int[n];
+         int start = 13 - (n - 1) / 2;
+
+         for (int i = 0; i < n; i++) {
+            out[i] = start + i;
+         }
+
+         return out;
+      }
+   }
+
    String about(ArcadeMode m) {
       switch (m.family) {
          case "bedwars":
             return "Yatağını koru, rakip yatakları kır!";
          case "skywars":
             return "Adalarda sandıkları yağmala, son kalan kazanır!";
+         case "spleef":
+            return "Kürekle karı kaz, rakipleri aşağı düşür!";
+         case "blockparty":
+            return "Müzik durunca doğru renge koş!";
+         case "kartopu":
+            return "İki takım, kartopu ve yumurta savaşı!";
          default:
             return "Bastığın blok düşer; en son düşen kazanır!";
       }
@@ -543,12 +628,12 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
          if (e.getClickedInventory() == e.getInventory()) {
             int slot = e.getRawSlot();
             if (holder.kind.startsWith("main")) {
-               int[] slots = new int[]{10, 11, 12, 14, 15, 16};
+               int[] slots = this.menuSlots();
 
                for (int i = 0; i < slots.length; i++) {
                   if (slots[i] == slot) {
                      p.closeInventory();
-                     this.join(p, ArcadeMode.values()[i]);
+                     this.join(p, this.modes.get(i));
                      return;
                   }
                }
@@ -606,10 +691,16 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
                   "§7Oyun §f" + this.stats.get(id, "games") + " §8• §7Galibiyet §f" + this.stats.get(id, "wins") + " §8• §7Öldürme §f" + this.stats.get(id, "kills")
                      + " §8• §7Final §f" + this.stats.get(id, "finals") + " §8• §7Yatak §f" + this.stats.get(id, "beds")
                );
-               this.plugin.tell(
-                  p,
-                  "§7BedWars §f" + this.stats.get(id, "wins_bedwars") + " §8• §7SkyWars §f" + this.stats.get(id, "wins_skywars") + " §8• §7TNT Run §f" + this.stats.get(id, "wins_tntrun") + " §7galibiyet"
-               );
+               List<String> per = new ArrayList<>();
+               Set<String> seen = new LinkedHashSet<>();
+
+               for (ArcadeMode m : this.modes) {
+                  if (seen.add(m.family)) {
+                     per.add("§7" + familyName(m.family) + " §f" + this.stats.get(id, "wins_" + m.family));
+                  }
+               }
+
+               this.plugin.tell(p, String.join(" §8• ", per) + " §7galibiyet");
             }
 
             return true;
@@ -634,6 +725,11 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
             return true;
          } else {
             ArcadeMode m = null;
+            if (!this.enabled(name)) {
+               this.plugin.tell(p, familyName(name) + " §7bu sunucuda yok.");
+               return true;
+            }
+
             if ("bedwars".equals(name)) {
                m = ArcadeMode.parse(args.length == 0 ? "bwsolo" : "bw" + args[0]);
                if (m == null || !m.family.equals("bedwars")) {
@@ -646,8 +742,8 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
                   this.menu(p, "skywars");
                   return true;
                }
-            } else if ("tntrun".equals(name)) {
-               m = ArcadeMode.TNTRUN;
+            } else {
+               m = ArcadeMode.parse(name);
             }
 
             if (m != null) {
@@ -670,7 +766,13 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
          } else if ("skywars".equals(name)) {
             values = Arrays.asList("solo", "ikili");
          } else if ("oyunlar".equals(name)) {
-            values = Arrays.asList("bwsolo", "bwikili", "bwuclu", "swsolo", "swikili", "tntrun", "ayril");
+            values = new ArrayList<>();
+
+            for (ArcadeMode m : this.modes) {
+               values.add(m.key());
+            }
+
+            values.add("ayril");
          } else {
             values = "seviye".equals(name) ? Arrays.asList("top") : new ArrayList<>();
          }
@@ -984,7 +1086,7 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
    public void drop(PlayerDropItemEvent e) {
       ArcadeGame g = this.of(e.getPlayer());
       if (g != null || this.owns(e.getPlayer().getWorld())) {
-         if (g == null || g.state != ArcadeGame.State.LIVE || !g.alive.contains(e.getPlayer().getUniqueId()) || g.mode.family.equals("tntrun")) {
+         if (g == null || g.state != ArcadeGame.State.LIVE || !g.alive.contains(e.getPlayer().getUniqueId()) || !g.mode.family.equals("bedwars") && !g.mode.family.equals("skywars")) {
             e.setCancelled(true);
          } else {
             String type = e.getItemDrop().getItemStack().getType().name();
@@ -1025,6 +1127,16 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
       if (e.getWhoClicked() instanceof Player && this.owns(e.getWhoClicked().getWorld()) && !(e.getInventory().getHolder() instanceof Arcade.Menu)) {
          ArcadeGame g = this.byPlayer.get(e.getWhoClicked().getUniqueId());
          e.setCancelled(g == null || g.state != ArcadeGame.State.LIVE);
+      }
+   }
+
+   @EventHandler
+   public void projectileHit(org.bukkit.event.entity.ProjectileHitEvent e) {
+      if (this.owns(e.getEntity().getWorld()) && e.getEntity().getShooter() instanceof Player) {
+         ArcadeGame g = this.of((Player)e.getEntity().getShooter());
+         if (g != null && g.state == ArcadeGame.State.LIVE) {
+            g.onProjectileHit(e);
+         }
       }
    }
 

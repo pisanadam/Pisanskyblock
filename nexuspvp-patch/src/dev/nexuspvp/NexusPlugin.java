@@ -122,6 +122,7 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
    private TierTests tiers;
    private LobbyBoard lobbyBoard;
    private LobbyHolograms holograms;
+   Arcade arcade;
    private World world;
    private boolean ready;
    private boolean modern;
@@ -232,6 +233,7 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
             this.kits,
             this.matches,
             id -> this.ffa.contains(id)
+                  || this.arcadeBusy(id)
                   || this.editor != null && this.editor.isEditing(id)
                   || this.parties != null && this.parties.battles.contains(id)
                   || this.bots != null && this.bots.contains(id)
@@ -241,6 +243,7 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
             this.kits,
             this.preferences,
             id -> this.matches.available(id)
+                  && !this.arcadeBusy(id)
                   && !this.ffa.contains(id)
                   && !this.tournaments.contains(id)
                   && (this.parties == null || !this.parties.battles.contains(id))
@@ -249,6 +252,7 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
          this.matches
             .setActivityGuard(
                id -> this.games.isValidating()
+                     || this.arcadeBusy(id)
                      || this.ffa.contains(id)
                      || this.tournaments.contains(id)
                      || this.editor.isEditing(id)
@@ -260,6 +264,7 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
          this.ffa
             .setEntryGuard(
                id -> !this.games.isValidating()
+                     && !this.arcadeBusy(id)
                      && this.matches.available(id)
                      && !this.tournaments.contains(id)
                      && !this.editor.isEditing(id)
@@ -298,6 +303,8 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
          this.npcs = new LobbyNpcs(this, this.worlds, this::enterMode);
          this.npcs.spawn();
          new AutoEvents(this).start();
+         this.arcade = new Arcade(this);
+         this.arcade.enable();
 
          for (String command : COMMANDS) {
             this.getCommand(command).setExecutor(this);
@@ -314,6 +321,10 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
          Bukkit.getScheduler().runTaskTimer(this, this::landings, 5L, 5L);
          Bukkit.getScheduler().runTaskTimer(this, () -> {
             for (Player px : Bukkit.getOnlinePlayers()) {
+               if (this.inArcade(px)) {
+                  continue;
+               }
+
                this.board(px);
                this.healthTags(px);
                this.totemTags(px);
@@ -336,6 +347,10 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
 
    public void onDisable() {
       this.ready = false;
+      if (this.arcade != null) {
+         this.arcade.shutdown();
+      }
+
       if (this.radio != null) {
          this.radio.shutdown();
       }
@@ -399,6 +414,38 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       this.practicePlayers.clear();
       this.playerBoards.clear();
       this.boardLines.clear();
+   }
+
+   boolean inArcade(Entity e) {
+      return this.arcade != null && e != null && this.arcade.owns(e.getWorld());
+   }
+
+   boolean inArcade(Location l) {
+      return this.arcade != null && l != null && this.arcade.owns(l.getWorld());
+   }
+
+   java.util.List<ArcadeMode> arcadeModes() {
+      return java.util.Arrays.asList(ArcadeMode.BW_SOLO, ArcadeMode.BW_DUO, ArcadeMode.BW_TRIO, ArcadeMode.SW_SOLO, ArcadeMode.SW_DUO);
+   }
+
+   String arcadeTitle() {
+      return "Takım Oyunları";
+   }
+
+   boolean arcadeBusy(UUID id) {
+      return this.arcade != null && this.arcade.busy(id);
+   }
+
+   KitRegistry kitRegistry() {
+      return this.kits;
+   }
+
+   BotDuels botDuels() {
+      return this.bots;
+   }
+
+   ProfileStore profileStore() {
+      return this.profiles;
    }
 
    void tell(CommandSender sender, String message) {
@@ -485,6 +532,7 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
          p.getInventory().setItem(8, PlayerMenus.item(Material.NETHER_STAR, "§e§lOYUNLAR §7[Sağ tık]", "§7FFA ve turnuvalar"));
       }
 
+      p.getInventory().setItem(6, PlayerMenus.item(Material.EMERALD, "§a§lTAKIM OYUNLARI §7[Sağ tık]", "§7Bed Wars • Sky Wars", "§7Solo, ikili, üçlü takımlar • seviye"));
       p.getInventory().setItem(4, PlayerMenus.item(Material.COMPASS, "§d§lRÜTBE & ELO §7[Sağ tık]", "§7Rütbelerin, puanların ve liderler"));
       p.getInventory().setItem(7, PlayerMenus.item(Material.BOOK, "§b§lKİTLER & AYARLAR §7[Sağ tık]", "§7Kişisel kit düzeni ve tercihler"));
       p.getInventory().setHeldItemSlot(practice ? 0 : 4);
@@ -497,18 +545,11 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       }
    }
 
-   KitRegistry kitRegistry() {
-      return this.kits;
-   }
-
-   BotDuels botDuels() {
-      return this.bots;
-   }
-
    boolean partyReady(Player p) {
       UUID id = p.getUniqueId();
       return p.isOnline()
          && !p.isDead()
+         && !this.arcadeBusy(id)
          && this.matches.available(id)
          && !this.ffa.contains(id)
          && !this.tournaments.contains(id)
@@ -577,6 +618,10 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
    }
 
    void preparePracticeAction(Player p, boolean preserveQueues) {
+      if (this.arcade != null) {
+         this.arcade.leave(p, false);
+      }
+
       if (this.bots != null) {
          this.bots.leave(p);
       }
@@ -619,6 +664,10 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
    }
 
    void leaveActivity(Player p, boolean disconnected) {
+      if (this.arcade != null) {
+         this.arcade.leave(p, disconnected);
+      }
+
       if (this.bots != null) {
          this.bots.leave(p);
       }
@@ -740,7 +789,14 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
                }
                break;
             case "leave":
+               boolean wasArcade = this.inArcade(p);
                this.leaveActivity(p, false);
+               if (wasArcade) {
+                  this.toLobby(p);
+                  this.tell(p, "Ana lobiye döndün.");
+                  break;
+               }
+
                this.tell(p, "Oyun bölümüne döndün.");
                break;
             case "hub":
@@ -1253,6 +1309,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       this.toLobby(e.getPlayer());
       this.tell(e.getPlayer(), "§fPisan PvP'ye hoş geldin! §7Legacy veya Modern PvP NPC'sine tıklayarak bölümünü seç.");
       this.tell(e.getPlayer(), "§dPusula: rütbe ve Elo §8• §bKitap: kitler ve ayarlar");
+      if (this.arcade != null) {
+         this.arcade.joined(e.getPlayer());
+      }
    }
 
    @EventHandler
@@ -1283,6 +1342,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
 
    @EventHandler
    public void death(PlayerDeathEvent e) {
+      if (this.inArcade(e.getEntity())) {
+         return;
+      }
       e.setDeathMessage(null);
       e.setKeepInventory(true);
       e.getDrops().clear();
@@ -1308,6 +1370,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
 
    @EventHandler
    public void respawn(PlayerRespawnEvent e) {
+      if (this.inArcade(e.getPlayer())) {
+         return;
+      }
       if (this.parties == null || !this.parties.battles.respawn(e)) {
          Player p = e.getPlayer();
          if (this.games == null || !this.games.respawn(e)) {
@@ -1465,6 +1530,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void damage(EntityDamageEvent e) {
+      if (this.inArcade(e.getEntity())) {
+         return;
+      }
       Entity damager = e instanceof EntityDamageByEntityEvent ? ((EntityDamageByEntityEvent)e).getDamager() : null;
       Player source = damager == null ? null : this.attacker(damager);
       if (this.games != null && this.games.shopEntity(e.getEntity())) {
@@ -1560,6 +1628,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void regain(EntityRegainHealthEvent e) {
+      if (this.inArcade(e.getEntity())) {
+         return;
+      }
       if (this.parties != null
          && this.parties.battles.contains(e.getEntity().getUniqueId())
          && (e.getRegainReason() == RegainReason.SATIATED || e.getRegainReason() == RegainReason.REGEN)
@@ -1593,6 +1664,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void food(FoodLevelChangeEvent e) {
+      if (this.inArcade(e.getEntity())) {
+         return;
+      }
       if (this.parties != null && this.parties.battles.contains(e.getEntity().getUniqueId())) {
          if (!this.parties.battles.hunger(e.getEntity().getUniqueId())) {
             e.setCancelled(true);
@@ -1613,6 +1687,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void move(PlayerMoveEvent e) {
+      if (this.inArcade(e.getPlayer())) {
+         return;
+      }
       if (!(e instanceof PlayerTeleportEvent)
          && e.getTo() != null
          && (e.getFrom().getX() != e.getTo().getX() || e.getFrom().getY() != e.getTo().getY() || e.getFrom().getZ() != e.getTo().getZ())) {
@@ -1664,6 +1741,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void teleportEvent(PlayerTeleportEvent e) {
+      if (this.inArcade(e.getTo()) || this.inArcade(e.getPlayer())) {
+         return;
+      }
       UUID id = e.getPlayer().getUniqueId();
       if (!this.internalTeleports.contains(id)) {
          if (this.parties != null && this.parties.battles.contains(id)) {
@@ -1719,6 +1799,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void place(BlockPlaceEvent e) {
+      if (this.inArcade(e.getBlock().getLocation())) {
+         return;
+      }
       this.worlds.recordArenaChange(e.getBlock().getLocation());
       if (e.getBlock().getType().isSolid() && BridgePlacement.occupied(e.getBlock())) {
          e.setCancelled(true);
@@ -1739,6 +1822,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void breakBlock(BlockBreakEvent e) {
+      if (this.inArcade(e.getBlock().getLocation())) {
+         return;
+      }
       this.worlds.recordArenaChange(e.getBlock().getLocation());
       if (this.parties == null || !this.parties.battles.breakBlock(e)) {
          if (this.ffa.contains(e.getPlayer().getUniqueId())) {
@@ -1757,6 +1843,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       priority = EventPriority.MONITOR
    )
    public void placementResult(BlockPlaceEvent e) {
+      if (this.inArcade(e.getBlock().getLocation())) {
+         return;
+      }
       if (e.isCancelled() && this.games != null) {
          this.games.syncRejectedPlacement(e.getPlayer(), e.getBlock().getLocation());
       }
@@ -1766,6 +1855,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void emptyBucket(PlayerBucketEmptyEvent e) {
+      if (this.inArcade(e.getPlayer())) {
+         return;
+      }
       this.worlds.recordArenaChange(e.getBlockClicked().getRelative(e.getBlockFace()).getLocation());
       if (this.games != null) {
          this.games.bucket(e.getPlayer(), e.getBlockClicked().getRelative(e.getBlockFace()).getLocation());
@@ -1780,6 +1872,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void fillBucket(PlayerBucketFillEvent e) {
+      if (this.inArcade(e.getPlayer())) {
+         return;
+      }
       this.worlds.recordArenaChange(e.getBlockClicked().getLocation());
       if (this.games != null) {
          this.games.bucket(e.getPlayer(), e.getBlockClicked().getLocation());
@@ -1794,6 +1889,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void flow(BlockFromToEvent e) {
+      if (this.inArcade(e.getBlock().getLocation())) {
+         return;
+      }
       if (this.parties != null && this.parties.battles.maps.roomAt(e.getBlock().getLocation()) != null) {
          if (!this.parties.battles.flow(e.getBlock().getLocation(), e.getToBlock().getLocation())) {
             e.setCancelled(true);
@@ -1827,6 +1925,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void ignite(BlockIgniteEvent e) {
+      if (this.inArcade(e.getBlock().getLocation())) {
+         return;
+      }
       if (e.getPlayer() == null || !this.worlds.cartArena(e.getBlock().getLocation()) || !this.building(e.getPlayer(), e.getBlock().getLocation())) {
          e.setCancelled(true);
       }
@@ -1836,6 +1937,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void burn(BlockBurnEvent e) {
+      if (this.inArcade(e.getBlock().getLocation())) {
+         return;
+      }
       e.setCancelled(true);
    }
 
@@ -1843,6 +1947,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void explode(EntityExplodeEvent e) {
+      if (this.inArcade(e.getLocation())) {
+         return;
+      }
       for (Block block : e.blockList()) {
          this.worlds.recordArenaChange(block.getLocation());
       }
@@ -1888,6 +1995,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void blockExplosion(BlockExplodeEvent e) {
+      if (this.inArcade(e.getBlock().getLocation())) {
+         return;
+      }
       this.worlds.recordArenaChange(e.getBlock().getLocation());
 
       for (Block block : e.blockList()) {
@@ -1922,6 +2032,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void fallingBlock(EntityChangeBlockEvent e) {
+      if (this.inArcade(e.getBlock().getLocation())) {
+         return;
+      }
       if (this.worlds.crystalFfaBlock(e.getBlock().getLocation())) {
          this.worlds.recordCrystalChange(e.getBlock().getLocation());
       }
@@ -1944,6 +2057,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void creatures(CreatureSpawnEvent e) {
+      if (this.inArcade(e.getLocation())) {
+         return;
+      }
       if ((this.games == null || !this.games.isSpawning() || e.getSpawnReason() != SpawnReason.CUSTOM)
          && (
             (this.npcs == null || !this.npcs.isSpawning()) && (this.bots == null || !this.bots.isSpawning()) && !LobbyHolograms.spawning
@@ -1958,6 +2074,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void groundItem(ItemSpawnEvent e) {
+      if (this.inArcade(e.getLocation())) {
+         return;
+      }
       if (this.worlds != null) {
          this.worlds.trackGroundItem(e.getEntity());
       }
@@ -1967,6 +2086,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void drop(PlayerDropItemEvent e) {
+      if (this.inArcade(e.getPlayer())) {
+         return;
+      }
       e.setCancelled(true);
    }
 
@@ -1974,6 +2096,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void pickup(PlayerPickupItemEvent e) {
+      if (this.inArcade(e.getPlayer())) {
+         return;
+      }
       if (!this.ownTrident(e)) {
          if ((this.parties == null || !this.parties.battles.pickup(e)) && (this.games == null || !this.games.pickup(e))) {
             e.setCancelled(true);
@@ -1985,6 +2110,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void dig(BlockDamageEvent e) {
+      if (this.inArcade(e.getPlayer())) {
+         return;
+      }
       if (this.games != null) {
          this.games.dig(e);
       }
@@ -1994,6 +2122,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void shoot(EntityShootBowEvent e) {
+      if (this.inArcade(e.getEntity())) {
+         return;
+      }
       if (this.games != null) {
          this.games.shoot(e);
       }
@@ -2003,6 +2134,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void projectileHit(ProjectileHitEvent e) {
+      if (this.inArcade(e.getEntity())) {
+         return;
+      }
       if (this.games != null) {
          this.games.projectileHit(e);
       }
@@ -2012,6 +2146,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void projectile(ProjectileLaunchEvent e) {
+      if (this.inArcade(e.getEntity())) {
+         return;
+      }
       if (e.getEntity().getShooter() instanceof Player) {
          Player p = (Player)e.getEntity().getShooter();
          MatchManager.Match m = this.matches.match(p.getUniqueId());
@@ -2028,6 +2165,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
       ignoreCancelled = true
    )
    public void splash(PotionSplashEvent e) {
+      if (this.inArcade(e.getEntity())) {
+         return;
+      }
       Player source = this.attacker(e.getPotion());
 
       for (LivingEntity entity : e.getAffectedEntities()) {
@@ -2057,6 +2197,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
 
    @EventHandler
    public void interact(PlayerInteractEvent e) {
+      if (this.inArcade(e.getPlayer())) {
+         return;
+      }
       if ((this.parties == null || !this.parties.battles.interact(e)) && (this.games == null || !this.games.interact(e))) {
          Player p = e.getPlayer();
          UUID id = p.getUniqueId();
@@ -2086,6 +2229,8 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
                         this.menus.games(p);
                      } else if (held.getType() == Material.NAME_TAG) {
                         this.openParty(p);
+                     } else if (held.getType() == Material.EMERALD && this.arcade != null) {
+                        this.arcade.menu(p);
                      }
                   }
                }
@@ -2154,6 +2299,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
 
    @EventHandler
    public void interactEntity(PlayerInteractEntityEvent e) {
+      if (this.inArcade(e.getPlayer())) {
+         return;
+      }
       if (this.games != null && this.games.interactEntity(e.getPlayer(), e.getRightClicked())) {
          e.setCancelled(true);
       } else if (this.npcs != null && this.npcs.click(e.getPlayer(), e.getRightClicked())) {
@@ -2177,6 +2325,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
 
    @EventHandler
    public void click(InventoryClickEvent e) {
+      if (this.inArcade(e.getWhoClicked()) || this.arcade != null && this.arcade.ownsMenu(e.getInventory())) {
+         return;
+      }
       if (e.getWhoClicked() instanceof Player
          && (this.games == null || !this.games.click(e))
          && !this.editor.handleClick(e)
@@ -2195,6 +2346,9 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
 
    @EventHandler
    public void drag(InventoryDragEvent e) {
+      if (this.inArcade(e.getWhoClicked()) || this.arcade != null && this.arcade.ownsMenu(e.getInventory())) {
+         return;
+      }
       if ((this.parties == null || !(e.getWhoClicked() instanceof Player) || !this.parties.battles.active((Player)e.getWhoClicked()))
          && (this.games == null || !this.games.drag(e))
          && !this.editor.handleDrag(e)
@@ -2221,6 +2375,15 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
    )
    public void command(PlayerCommandPreprocessEvent e) {
       UUID id = e.getPlayer().getUniqueId();
+      if (this.arcade != null && this.arcade.inGame(id) && !e.getPlayer().hasPermission("nexuspvp.command.bypass")) {
+         if (!this.arcade.allowsCommand(e.getMessage())) {
+            e.setCancelled(true);
+            this.tell(e.getPlayer(), "Oyun sırasında bu komut kullanılamaz. Çıkmak için §b/leave");
+         }
+
+         return;
+      }
+
       if ((this.matches.view(id) != null || this.ffa.contains(id) || this.parties != null && this.parties.battles.contains(id))
          && !e.getPlayer().hasPermission("nexuspvp.command.bypass")) {
          String[] parts = e.getMessage().substring(1).toLowerCase(Locale.ROOT).split("\\s+");
@@ -2264,7 +2427,8 @@ public final class NexusPlugin extends JavaPlugin implements Listener, CommandEx
             e.setCancelled(true);
          } else {
             e.setMessage(ChatColor.stripColor(e.getMessage()));
-            e.setFormat("§8[§b" + (this.modern ? "Modern" : "Legacy") + "§8] §f%1$s §8» §7%2$s");
+            String level = this.arcade == null ? "" : this.arcade.chatTag(e.getPlayer().getUniqueId());
+            e.setFormat("§8[§b" + (this.modern ? "Modern" : "Legacy") + "§8] " + level + "§f%1$s §8» §7%2$s");
          }
       }
    }

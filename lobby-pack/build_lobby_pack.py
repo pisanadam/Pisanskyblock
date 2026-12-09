@@ -23,6 +23,7 @@ GAMES = {
     "strike":   ((255, 150, 30), (255, 220, 120), (120, 55, 0), "Strike"),
     "bedwars":  ((255, 70, 140), (255, 175, 210), (120, 10, 60), "Bed Wars"),
     "skywars":  ((255, 230, 60), (255, 250, 180), (130, 100, 0), "Sky Wars"),
+    "arcade":   ((255, 120, 40), (255, 200, 140), (130, 40, 0), "Arcade"),
 }
 LOGO = ((190, 90, 255), (255, 170, 250), (70, 20, 120))
 GOLD = ((255, 205, 80), (255, 240, 170), (150, 95, 10))
@@ -501,6 +502,8 @@ ICOL = {
     "b1": (58, 58, 66), "b2": (34, 34, 40), "b3": (18, 18, 22),
     "red": (220, 40, 50), "red_d": (150, 20, 30), "red_l": (250, 90, 90), "wool": (245, 245, 250),
     "chest": (170, 112, 50), "chest_d": (110, 70, 30), "lock": (220, 220, 230), "cloud": (235, 245, 255),
+    "tnt": (210, 50, 40), "tnt_d": (150, 30, 25), "tnt_w": (235, 235, 230), "fuse": (60, 60, 60), "spark": (255, 230, 90),
+    "snow": (245, 250, 255), "snow_d": (200, 215, 230),
 }
 INAMES = list(ICOL)
 
@@ -658,10 +661,22 @@ def icon_sky():
     ]
 
 
+def icon_arcade():
+    # TNT blogu (beyaz bant) + yanan fitil + yaninda kartopu
+    return [
+        ib([-2, 0, 2], [12, 14, 16], "tnt", top="tnt_d"),
+        ib([-2.2, 5, 1.8], [12.2, 9, 16.2], "tnt_w"),
+        ib([4, 14, 8], [6, 18, 10], "fuse"),
+        ib([3.5, 18, 7.5], [6.5, 21, 10.5], "spark", emit=15),
+        ib([14, 0, 6], [20, 6, 12], "snow", top="snow"),
+        ib([14.5, 0.5, 5.6], [19.5, 5.5, 12.4], "snow_d"),
+    ]
+
+
 def icon_models():
     add_tex(f"{NS}/textures/item/icons", icon_texture())
     for key, fn in (("pvp", icon_sword), ("skyblock", icon_island), ("sfleague", icon_ball), ("strike", icon_rifle),
-                    ("bedwars", icon_bed), ("skywars", icon_sky)):
+                    ("bedwars", icon_bed), ("skywars", icon_sky), ("arcade", icon_arcade)):
         add_item(f"icon_{key}", fn(), {"i": f"{NS}:item/icons"})
 
 

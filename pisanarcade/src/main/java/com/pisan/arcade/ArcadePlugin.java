@@ -59,6 +59,14 @@ public final class ArcadePlugin extends JavaPlugin implements Listener {
 
    // ---------------------------------------------------------------- Arcade'in kullandigi yardimcilar
 
+   java.util.List<ArcadeMode> arcadeModes() {
+      return java.util.Arrays.asList(ArcadeMode.TNTRUN, ArcadeMode.SPLEEF, ArcadeMode.BLOCKPARTY, ArcadeMode.KARTOPU);
+   }
+
+   String arcadeTitle() {
+      return "Mini Oyunlar";
+   }
+
    void tell(CommandSender sender, String message) {
       sender.sendMessage("§d§lArcade §8» §7" + message);
    }
@@ -175,13 +183,10 @@ public final class ArcadePlugin extends JavaPlugin implements Listener {
       lines.add("  ");
       lines.add("§7Galibiyet: §a" + st.get(id, "wins"));
       lines.add("§7Öldürme: §f" + st.get(id, "kills"));
-      lines.add("§7Final: §f" + st.get(id, "finals") + " §8• §7Yatak: §f" + st.get(id, "beds"));
-      lines.add("   ");
-      lines.add("§7BedWars: §f" + (this.arcade.waiting(ArcadeMode.BW_SOLO) + this.arcade.waiting(ArcadeMode.BW_DUO) + this.arcade.waiting(ArcadeMode.BW_TRIO)
-            + this.arcade.playing(ArcadeMode.BW_SOLO) + this.arcade.playing(ArcadeMode.BW_DUO) + this.arcade.playing(ArcadeMode.BW_TRIO)));
-      lines.add("§7SkyWars: §f" + (this.arcade.waiting(ArcadeMode.SW_SOLO) + this.arcade.waiting(ArcadeMode.SW_DUO)
-            + this.arcade.playing(ArcadeMode.SW_SOLO) + this.arcade.playing(ArcadeMode.SW_DUO)));
-      lines.add("§7TNT Run: §f" + (this.arcade.waiting(ArcadeMode.TNTRUN) + this.arcade.playing(ArcadeMode.TNTRUN)));
+            lines.add("   ");
+      for (ArcadeMode m : this.arcade.modes) {
+         lines.add("§7" + m.title + ": §f" + (this.arcade.waiting(m) + this.arcade.playing(m)));
+      }
       lines.add("    ");
       lines.add("§dpisan arcade");
       int score = lines.size();

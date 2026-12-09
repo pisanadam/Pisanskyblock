@@ -1,5 +1,5 @@
 name: NexusPvP
-version: 1.6.5-pisan1
+version: 1.6.5-pisan2
 main: dev.nexuspvp.NexusPlugin
 description: Pisan PvP - NPC lobi, duello, FFA, turnuva ve kit duzenleyici.
 author: Pisan PvP
@@ -114,6 +114,18 @@ commands:
     description: '/nexusadmin save'
     permission: nexuspvp.admin
     aliases: [pisanadmin]
+  oyunlar:
+    description: 'Takim Oyunlari menusu (/oyunlar [mod|ayril])'
+    aliases: [takimoyunlari, takimoyun, teamgames]
+  bedwars:
+    description: '/bedwars [solo|ikili|uclu]'
+    aliases: [bw]
+  skywars:
+    description: '/skywars [solo|ikili]'
+    aliases: [sw]
+  seviye:
+    description: 'Seviye ve istatistikler (/seviye [oyuncu|top])'
+    aliases: [level, lvl]
 permissions:
   nexuspvp.tournament.admin:
     default: op
