@@ -1770,16 +1770,23 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
             Player p = e.getPlayer();
             String src = this.packSource.get(p.getUniqueId());
             this.getLogger().warning(p.getName() + " kaynak paketini indiremedi (" + src + ", " + e.getStatus() + ").");
-            // GitHub'dan inmediyse varsayilan kaliteyi jsDelivr parcalarindan dene
-            if ("raw".equals(src)) {
-               this.packSource.put(p.getUniqueId(), "fallback");
-               String def = this.getConfig().getString("cdn-fallback", "dusuk-20");
-               if (this.sendCdn(p, def)) {
-                  p.sendMessage("§eSeçtiğin kalitedeki paket indirilemedi; §fdüşük kalite §epaket yükleniyor.");
-                  break;
+            int q = this.quality(p);
+            String key = QUALITIES[q] + "-" + ANIM_FPS[this.anim.tier(p)];
+            if ("cdn".equals(src)) {
+               // jsDelivr inmediyse tek parca paketi GitHub'dan dene (parcalarin hepsi icin bir kez)
+               this.packSource.put(p.getUniqueId(), "deneniyor");
+               this.sendRaw(p, key, q);
+               this.packSource.put(p.getUniqueId(), "raw-son");
+            } else if ("raw".equals(src)) {
+               this.packSource.put(p.getUniqueId(), "deneniyor");
+               if (this.sendCdn(p, key)) {
+                  this.packSource.put(p.getUniqueId(), "cdn-son");
+               } else {
+                  this.packSource.put(p.getUniqueId(), "bitti");
+                  p.sendMessage("§cSilah paketi indirilemedi. §7Tekrar girmeyi dene.");
                }
-            }
-            if (!"fallback".equals(src) || !"cdn".equals(this.packSource.get(p.getUniqueId()))) {
+            } else if ("raw-son".equals(src) || "cdn-son".equals(src)) {
+               this.packSource.put(p.getUniqueId(), "bitti");
                p.sendMessage("§cSilah paketi indirilemedi. §7Tekrar girmeyi dene.");
             }
             break;
