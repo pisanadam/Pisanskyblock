@@ -170,11 +170,19 @@ public final class LobbyDecor {
         for (var en : statusLabels.entrySet()) if (en.getValue().isValid()) en.getValue().text(statusText(en.getKey()));
     }
 
+    /** Tarayici/APK istemcisi (minecraft-web-client) 3D item modellerini cizemez: duz yazilari gorur. */
+    public static boolean webClient(Player p) {
+        String b = p.getClientBrandName();
+        if (b == null) return false;
+        b = b.toLowerCase(java.util.Locale.ROOT);
+        return b.contains("pisan-web") || b.contains("web-client");
+    }
+
     /** Oyuncunun surumune gore 3D (yeni) ya da duz (eski) varliklari gosterir. */
     public void applyVisibility(Player p) { for (var en : live.entrySet()) applyVisibility(p, en.getKey(), en.getValue()); }
 
     private void applyVisibility(Player p, String id, Entity e) {
-        boolean modern = Auth.protocol(p.getUniqueId()) >= MODEL_PROTOCOL;
+        boolean modern = Auth.protocol(p.getUniqueId()) >= MODEL_PROTOCOL && !webClient(p);
         boolean is3d = specs.stream().anyMatch(s -> s.id().equals(id) && s.modern());
         if (id.startsWith("legacy_")) { if (modern) p.hideEntity(plugin, e); else p.showEntity(plugin, e); }
         else if (is3d && !modern) p.hideEntity(plugin, e);

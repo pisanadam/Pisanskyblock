@@ -59,6 +59,8 @@ public final class LobbyListener implements Listener {
         p.setFoodLevel(20);
         p.teleport(plugin.spawn());
         Bukkit.getScheduler().runTaskLater(plugin, () -> { if (p.isOnline()) plugin.decor().applyVisibility(p); }, 2L);
+        // marka paketi gec gelebilir (web istemcisi): bir kez daha uygula
+        Bukkit.getScheduler().runTaskLater(plugin, () -> { if (p.isOnline()) plugin.decor().applyVisibility(p); }, 60L);
         p.showTitle(Title.title(Component.text("PISAN GAMES", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD),
                 Component.text("Bir portala gir ya da pusulayı kullan", NamedTextColor.GRAY),
                 Title.Times.times(Duration.ofMillis(300), Duration.ofSeconds(2), Duration.ofMillis(600))));

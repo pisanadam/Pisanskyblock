@@ -68,22 +68,32 @@ index dd65c73..cf63c1f 100644
 +}
 \ No newline at end of file
 diff --git a/src/index.ts b/src/index.ts
-index 4332d98..f202de4 100644
+index 4332d98..3b9c6b7 100644
 --- a/src/index.ts
 +++ b/src/index.ts
 @@ -104,6 +104,7 @@ import { loadingTimerState } from './react/LoadingTimer'
  import { loadPluginsIntoWorld } from './react/CreateWorldProvider'
  import { appStorage } from './react/appStorageProvider'
  import { selectBestProxy } from './core/proxyAutoSelect'
-+import { installPisanTransfer } from './pisanTransfer'
++import { installPisanTransfer, installPisanLogin } from './pisanTransfer'
  import { resolveAuthProxy } from './core/authProxy'
  import { getConnectProxy, getCurrentUsername, getProxiesData } from './react/ServersList'
  import { versionToNumber } from 'mc-assets/dist/utils'
-@@ -691,6 +692,7 @@ export async function connect (connectOptions: ConnectOptions) {
+@@ -611,7 +612,7 @@ export async function connect (connectOptions: ConnectOptions) {
+       await downloadMcData(finalVersion)
+     }
+ 
+-    const brand = clientDataStream ? 'minecraft-web-client' : undefined
++    const brand = clientDataStream ? 'minecraft-web-client' : 'pisan-web'
+     beginLoadingStage('connect')
+     bot = mineflayer.createBot({
+       host: server.host,
+@@ -691,6 +692,8 @@ export async function connect (connectOptions: ConnectOptions) {
        // "mapDownloader-saveInternal": false, // do not save into memory, todo must be implemeneted as we do really care of ram
      }) as unknown as typeof __type_bot
      window.bot = bot
 +    installPisanTransfer(bot, connectOptions)
++    installPisanLogin(bot)
      if (connectOptions.viewerWsConnect) {
        void onBotCreatedViewerHandler()
      }
