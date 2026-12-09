@@ -1,3 +1,5 @@
+import { pisanState } from './pisanStart'
+import { appStorage } from './react/appStorageProvider'
 // Pisan: 1.20.5+ transfer + cookie desteği (lobi -> Strike/Arcade geçişleri için)
 const COOKIES = 'pisan-cookies'
 const TRANSFER = 'pisan-transfer'
@@ -7,6 +9,7 @@ const loadCookies = (): Record<string, string> => {
 }
 
 export const installPisanTransfer = (bot: any, connectOptions: any) => {
+  pisanState.connectedOnce = true
   const client = bot._client
   if (!client) return
   if (sessionStorage.getItem(TRANSFER) === '1') {
@@ -29,8 +32,11 @@ export const installPisanTransfer = (bot: any, connectOptions: any) => {
   client.on('transfer', ({ host, port }: { host: string, port: number }) => {
     console.log('[pisan] transfer ->', host, port)
     sessionStorage.setItem(TRANSFER, '1')
+    const acc = connectOptions.authenticatedAccount
+      ? appStorage.authenticatedAccounts.find(a => a.username === bot.username) ?? connectOptions.authenticatedAccount
+      : undefined
     sessionStorage.setItem('reconnectOptions', JSON.stringify({
-      value: { ...connectOptions, server: `${host}:${port}`, saveServerToHistory: false },
+      value: { ...connectOptions, ...acc ? { authenticatedAccount: acc } : {}, server: `${host}:${port}`, saveServerToHistory: false },
       timestamp: Date.now()
     }))
     try { client.end('transfer') } catch {}

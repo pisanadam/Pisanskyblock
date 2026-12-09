@@ -2,7 +2,11 @@ package com.pisan.web;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.res.AssetManager;
+import android.net.Uri;
+import android.os.Message;
+import android.webkit.WebResourceRequest;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.KeyEvent;
@@ -47,15 +51,43 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        web.setWebViewClient(new WebViewClient());
+        s.setSupportMultipleWindows(true);
+        s.setJavaScriptCanOpenWindowsAutomatically(true);
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                return openExternal(r.getUrl());
+            }
+        });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); }
+            // Microsoft girişi gibi yeni pencere bağlantıları telefonun tarayıcısında açılır
+            @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean user, Message msg) {
+                WebView tmp = new WebView(MainActivity.this);
+                tmp.setWebViewClient(new WebViewClient() {
+                    @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) {
+                        openExternal(r.getUrl());
+                        w.destroy();
+                        return true;
+                    }
+                });
+                ((WebView.WebViewTransport) msg.obj).setWebView(tmp);
+                msg.sendToTarget();
+                return true;
+            }
         });
         web.setBackgroundColor(0xff000000);
         setContentView(web);
         hideBars();
         if (b != null) web.restoreState(b);
         else web.loadUrl("http://localhost:" + port + "/index.html");
+    }
+
+    /** localhost dışındaki adresleri dış tarayıcıda açar (oyun sayfası kapanmasın) */
+    private boolean openExternal(Uri u) {
+        String h = u.getHost();
+        if (h == null || h.equals("localhost") || h.equals("127.0.0.1")) return false;
+        try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
+        return true;
     }
 
     private void hideBars() {

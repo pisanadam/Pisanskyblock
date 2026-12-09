@@ -67,19 +67,32 @@ index dd65c73..cf63c1f 100644
 -}
 +}
 \ No newline at end of file
+diff --git a/src/flyingSquidUtils.ts b/src/flyingSquidUtils.ts
+index 2ae0be7..d775aad 100644
+--- a/src/flyingSquidUtils.ts
++++ b/src/flyingSquidUtils.ts
+@@ -39,6 +39,7 @@ export const disconnect = async () => {
+     void localServer.quit() // todo investigate we should await
+   }
+   window.history.replaceState({}, '', `${window.location.pathname}`) // remove qs
++  try { sessionStorage.setItem('pisan-show-start', '1') } catch {}
+   bot.end('You left the server')
+   location.reload()
+ }
 diff --git a/src/index.ts b/src/index.ts
-index 4332d98..3b9c6b7 100644
+index 4332d98..ffc3eed 100644
 --- a/src/index.ts
 +++ b/src/index.ts
-@@ -104,6 +104,7 @@ import { loadingTimerState } from './react/LoadingTimer'
+@@ -104,6 +104,8 @@ import { loadingTimerState } from './react/LoadingTimer'
  import { loadPluginsIntoWorld } from './react/CreateWorldProvider'
  import { appStorage } from './react/appStorageProvider'
  import { selectBestProxy } from './core/proxyAutoSelect'
 +import { installPisanTransfer, installPisanLogin } from './pisanTransfer'
++import { pisanDirect, savedLogin, showPisanStart, loginToConnect, PISAN_SERVER, PISAN_VERSION } from './pisanStart'
  import { resolveAuthProxy } from './core/authProxy'
  import { getConnectProxy, getCurrentUsername, getProxiesData } from './react/ServersList'
  import { versionToNumber } from 'mc-assets/dist/utils'
-@@ -611,7 +612,7 @@ export async function connect (connectOptions: ConnectOptions) {
+@@ -611,7 +613,7 @@ export async function connect (connectOptions: ConnectOptions) {
        await downloadMcData(finalVersion)
      }
  
@@ -88,7 +101,7 @@ index 4332d98..3b9c6b7 100644
      beginLoadingStage('connect')
      bot = mineflayer.createBot({
        host: server.host,
-@@ -691,6 +692,8 @@ export async function connect (connectOptions: ConnectOptions) {
+@@ -691,6 +693,8 @@ export async function connect (connectOptions: ConnectOptions) {
        // "mapDownloader-saveInternal": false, // do not save into memory, todo must be implemeneted as we do really care of ram
      }) as unknown as typeof __type_bot
      window.bot = bot
@@ -97,6 +110,76 @@ index 4332d98..3b9c6b7 100644
      if (connectOptions.viewerWsConnect) {
        void onBotCreatedViewerHandler()
      }
+@@ -1156,6 +1160,22 @@ const maybeEnterGame = () => {
+     return waitForConfigFsLoad(enterSave)
+   }
+ 
++  if (pisanDirect()) {
++    return waitForConfigFsLoad(async () => {
++      setLoadingScreenStatus(undefined)
++      const askAgain = sessionStorage.getItem('pisan-show-start') === '1'
++      sessionStorage.removeItem('pisan-show-start')
++      const login = (askAgain ? null : savedLogin()) ?? await showPisanStart()
++      void connect({
++        server: appQueryParams.ip || PISAN_SERVER,
++        proxy: appQueryParams.proxy || 'https://proxy.mcraft.fun',
++        botVersion: appQueryParams.version || PISAN_VERSION,
++        saveServerToHistory: false,
++        ...loginToConnect(login),
++      } as any)
++    })
++  }
++
+   if (appQueryParams.ip || appQueryParams.proxy) {
+     const openServerAction = () => {
+       if (appQueryParams.autoConnect && miscUiState.appConfig?.allowAutoConnect) {
+diff --git a/src/react/MainMenuRenderApp.tsx b/src/react/MainMenuRenderApp.tsx
+index cb3620c..6cc1c93 100644
+--- a/src/react/MainMenuRenderApp.tsx
++++ b/src/react/MainMenuRenderApp.tsx
+@@ -10,6 +10,7 @@ import { pickWorldDirectory } from '../worldDrop/droppedWorld'
+ 
+ import { hadModsActivated } from '../clientMods'
+ import MainMenu from './MainMenu'
++import { pisanDirect, pisanState, showPisanStart } from '../pisanStart'
+ import { withInjectableUi } from './extendableSystem'
+ import { knownNoLocalWorlds } from './SingleplayerProvider'
+ 
+@@ -117,6 +118,13 @@ const MainMenuRenderAppBase = () => {
+     }
+   }, [])
+ 
++  // Pisan: ana menü yerine Pisan giriş ekranı (oyundan çıkınca), seçimden sonra yeniden bağlan
++  useEffect(() => {
++    if (!pisanDirect() || noDisplay || !pisanState.connectedOnce) return
++    void showPisanStart().then(() => location.reload())
++  }, [noDisplay])
++  if (pisanDirect()) return null
++
+   const mapsProviderUrl = appConfig?.mapsProvider && new URL(appConfig?.mapsProvider)
+   if (mapsProviderUrl && location.origin !== 'https://mcraft.fun') {
+     mapsProviderUrl.searchParams.set('to', location.href)
+diff --git a/src/react/PauseScreen.tsx b/src/react/PauseScreen.tsx
+index 6df125c..1216cd1 100644
+--- a/src/react/PauseScreen.tsx
++++ b/src/react/PauseScreen.tsx
+@@ -18,6 +18,7 @@ import {
+ } from '../globalState'
+ import { fsState } from '../loadSave'
+ import { disconnect } from '../flyingSquidUtils'
++import { pisanDirect } from '../pisanStart'
+ import { pointerLock } from '../utils'
+ import { setLoadingScreenStatus } from '../appStatus'
+ import { closeWan, openToWanAndCopyJoinLink, getJoinLink } from '../localServerMultiplayer'
+@@ -362,7 +363,7 @@ export default () => {
+       )}
+       {!lockConnect && <>
+         <Button className="button" style={{ width: '204px' }} onClick={disconnect}>
+-          {fsState.inMemorySave && !fsState.syncFs && !fsState.isReadonly ? 'Save & Quit' : 'Disconnect & Reset'}
++          {fsState.inMemorySave && !fsState.syncFs && !fsState.isReadonly ? 'Save & Quit' : pisanDirect() ? 'Çıkış / Hesap Değiştir' : 'Disconnect & Reset'}
+         </Button>
+       </>}
+     </div>
 diff --git a/src/resourcePack.ts b/src/resourcePack.ts
 index ff502ae..cd3c7e6 100644
 --- a/src/resourcePack.ts

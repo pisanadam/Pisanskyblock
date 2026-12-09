@@ -10,6 +10,12 @@
 | `android/` | APK kaynak kodu + `build.sh` (Gradle gerekmez). |
 
 ## Pisan değişiklikleri
+- **Ana menü yok** (`pisanStart.ts`): açılışta Pisan giriş ekranı — oyuncu kendi adını yazar (3-16, harf/rakam/_)
+  ya da **Microsoft ile Giriş** seçer. Seçim kaydedilir, sonraki açılışlarda doğrudan sunucuya bağlanır.
+  Duraklat menüsündeki "Çıkış / Hesap Değiştir" giriş ekranına döner. Eski menü için adrese `?menu` ekle.
+- **Lobi girişi**: sohbetteki `/kayit` `/giris` istekleri ekranda şifre kutusu olarak açılır; istemci `pisan-web`
+  markası gönderir, lobi bu oyunculara 3D model yerine düz portal yazıları gösterir.
+- APK: Microsoft giriş bağlantısı gibi dış adresler telefonun tarayıcısında açılır.
 - **Transfer + cookie**: lobi → Strike/Arcade/PvP geçişleri (`pisanTransfer.ts`). Transfer paketinde sayfa yeni adrese
   yeniden bağlanır; `store_cookie`/`cookie_request` oturum boyunca saklanır (PisanHub bileti, `pisan:arcade`).
 - **Kaynak paketleri**: soru sorulmaz. Lobi 3D paketi indirilir; büyük Strike paketleri "yüklendi" sayılır
@@ -20,7 +26,7 @@
 ## Yeniden derleme
 ```
 git clone https://github.com/zardoy/minecraft-web-client && cd minecraft-web-client
-git checkout a781948 && git apply ../pisanweb/client.patch && cp ../pisanweb/pisanTransfer.ts src/
+git checkout a781948 && git apply ../pisanweb/client.patch && cp ../pisanweb/pisanTransfer.ts ../pisanweb/pisanStart.ts src/
 pnpm install && pnpm build-single-file        # -> dist/single/index.html
 BT=<build-tools/35> PF=<platforms/android-35> HTML=dist/single/index.html ../pisanweb/android/build.sh
 ```
