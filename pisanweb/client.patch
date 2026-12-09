@@ -1,0 +1,150 @@
+diff --git a/config.json b/config.json
+index dd65c73..cf63c1f 100644
+--- a/config.json
++++ b/config.json
+@@ -4,40 +4,22 @@
+   "defaultProxy": "https://proxy.mcraft.fun",
+   "defaultProxies": [
+     "https://proxy.mcraft.fun",
+-    "https://proxy2.mcraft.fun",
+-    "https://proxy3.mcraft.fun",
+-    "https://pwc.koyeb.app"
++    "https://proxy2.mcraft.fun"
+   ],
+   "mapsProvider": "https://maps.mcraft.fun/",
+   "skinTexturesProxy": "",
+   "p2pRelayServer": "wss://p2p.mcraft.fun",
+   "promoteServers": [
+     {
+-      "ip": "wss://play.mcraft.fun"
+-    },
+-    {
+-      "ip": "wss://play.webmc.fun",
+-      "name": "WebMC"
+-    },
+-    {
+-      "ip": "wss://ws.fuchsmc.net"
+-    },
+-    {
+-      "ip": "wss://play2.mcraft.fun",
+-      "description": "Mirror for play.mcraft.fun"
+-    },
+-    {
+-      "ip": "wss://play3.mcraft.fun",
+-      "description": "Mirror for play.mcraft.fun"
+-    },
+-    {
+-      "ip": "wss://play-creative.mcraft.fun",
+-      "description": "Might be available soon, stay tuned!"
++      "ip": "Pisangames.exaroton.me",
++      "name": "PISAN NETWORK",
++      "version": "1.21.4",
++      "description": "Lobi • Pisan Strike • PvP • Arcade"
+     }
+   ],
+-  "rightSideText": "A Minecraft client clone in the browser!",
+-  "splashText": "Mind the bugs and have fun!",
+-  "splashTextFallback": "Welcome!",
++  "rightSideText": "Pisan Network - tarayıcı istemcisi",
++  "splashText": "Pisan Network!",
++  "splashTextFallback": "Pisan Network!",
+   "pauseLinks": [
+     [
+       {
+@@ -48,7 +30,7 @@
+       }
+     ]
+   ],
+-  "defaultUsername": "mcrafter{0-9999}",
++  "defaultUsername": "Pisan{0-9999}",
+   "mobileButtons": [
+     {
+       "action": "general.selectItem",
+@@ -77,4 +59,4 @@
+       "label": ""
+     }
+   ]
+-}
++}
+\ No newline at end of file
+diff --git a/src/index.ts b/src/index.ts
+index 4332d98..f202de4 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -104,6 +104,7 @@ import { loadingTimerState } from './react/LoadingTimer'
+ import { loadPluginsIntoWorld } from './react/CreateWorldProvider'
+ import { appStorage } from './react/appStorageProvider'
+ import { selectBestProxy } from './core/proxyAutoSelect'
++import { installPisanTransfer } from './pisanTransfer'
+ import { resolveAuthProxy } from './core/authProxy'
+ import { getConnectProxy, getCurrentUsername, getProxiesData } from './react/ServersList'
+ import { versionToNumber } from 'mc-assets/dist/utils'
+@@ -691,6 +692,7 @@ export async function connect (connectOptions: ConnectOptions) {
+       // "mapDownloader-saveInternal": false, // do not save into memory, todo must be implemeneted as we do really care of ram
+     }) as unknown as typeof __type_bot
+     window.bot = bot
++    installPisanTransfer(bot, connectOptions)
+     if (connectOptions.viewerWsConnect) {
+       void onBotCreatedViewerHandler()
+     }
+diff --git a/src/resourcePack.ts b/src/resourcePack.ts
+index ff502ae..cd3c7e6 100644
+--- a/src/resourcePack.ts
++++ b/src/resourcePack.ts
+@@ -520,27 +520,35 @@ export const onAppLoad = () => {
+       // TODO!
+       const hash = 'hash' in packet ? packet.hash : '-'
+       const forced = 'forced' in packet ? packet.forced : false
+-      const choice = options.serverResourcePacks === 'never'
+-        ? false
+-        : options.serverResourcePacks === 'always'
+-          ? true
+-          : await showOptionsModal(promptMessageText, ['Download & Install (recommended)', 'Pretend Installed (not recommended)'], {
+-            cancel: !forced,
+-            minecraftJsonMessage: promptMessagePacket,
+-          })
+-      if (Date.now() - start < 700) {
+-        void new Promise(resolve => {
+-          // wait for state protocol switch
+-          setTimeout(resolve, 700)
+-        }).then(() => {
+-          if (choice === false || choice === 'Pretend Installed (not recommended)' || choice === 'Download & Install (recommended)' || choice) {
+-            console.log('accepting resource pack')
+-            bot.acceptResourcePack()
+-          } else {
+-            bot.denyResourcePack()
+-          }
+-        })
+-      }
++      // Pisan: soru sormadan kabul et; sadece küçük lobi paketini indir, büyük oyun paketlerini (Strike) yüklenmiş say
++      const pisanAuto = /PisanLobby|pisan/i.test(String(packet.url ?? '')) && options.serverResourcePacks !== 'never'
++      const choice = pisanAuto
++        ? (/PisanLobby/i.test(String(packet.url)) ? 'Download & Install (recommended)' : 'Pretend Installed (not recommended)')
++        : options.serverResourcePacks === 'never'
++          ? false
++          : options.serverResourcePacks === 'always'
++            ? true
++            : await showOptionsModal(promptMessageText, ['Download & Install (recommended)', 'Pretend Installed (not recommended)'], {
++              cancel: !forced,
++              minecraftJsonMessage: promptMessagePacket,
++            })
++      const accepted = choice === 'Pretend Installed (not recommended)' || choice === 'Download & Install (recommended)' || choice === true
++      const wait = Math.max(0, 700 - (Date.now() - start))
++      void new Promise(resolve => {
++        // wait for state protocol switch
++        setTimeout(resolve, wait)
++      }).then(() => {
++        if (bot._client.state === 'configuration') return // mineflayer zaten yanıtladı
++        if (packet.uuid !== undefined && bot.supportFeature('resourcePackUsesUUID')) {
++          // her paket için ayrı yanıt (çok parçalı paketler)
++          for (const result of accepted ? [3, 0] : [1]) bot._client.write('resource_pack_receive', { uuid: packet.uuid, result })
++        } else if (accepted) {
++          console.log('accepting resource pack')
++          bot.acceptResourcePack()
++        } else {
++          bot.denyResourcePack()
++        }
++      })
+       if (choice === true || choice === 'Download & Install (recommended)') {
+         await downloadAndUseResourcePack(packet.url, createFullScreenProgressReporter()).catch((err) => {
+           console.error(err)
