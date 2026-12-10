@@ -90,6 +90,7 @@ public final class PackHttp extends ChannelInboundHandlerAdapter {
     }
 
     private void pass(ChannelHandlerContext ctx, ByteBuf data) {
+        try { logHandshake(ctx, data); } catch (Throwable ignored) {}
         ctx.pipeline().remove(this);
         ctx.fireChannelRead(data);
     }
@@ -119,6 +120,33 @@ public final class PackHttp extends ChannelInboundHandlerAdapter {
         log.info("Paket HTTP " + p[0] + " " + name + " (" + len / 1024 + " KB) " + addr);
         if (headOnly) { ctx.writeAndFlush(Unpooled.EMPTY_BUFFER).addListener(ChannelFutureListener.CLOSE); return; }
         ctx.writeAndFlush(new io.netty.channel.DefaultFileRegion(f, 0, len)).addListener(ChannelFutureListener.CLOSE);
+    }
+
+    /** Minecraft el sikismasi: giris/transfer ise baglanti kaydina yaz (sunucu listesi pingleri haric). */
+    private static void logHandshake(ChannelHandlerContext ctx, ByteBuf b) {
+        int[] i = {b.readerIndex()};
+        varint(b, i); // paket uzunlugu
+        if (varint(b, i) != 0) return;
+        int proto = varint(b, i);
+        int hl = varint(b, i);
+        if (hl < 0 || hl > 255 || i[0] + hl + 2 > b.writerIndex()) return;
+        String host = b.toString(i[0], hl, StandardCharsets.UTF_8);
+        i[0] += hl + 2;
+        int intent = varint(b, i);
+        if (intent == 2 || intent == 3)
+            ConnLog.write("tcp " + ctx.channel().remoteAddress() + " " + (intent == 3 ? "transfer" : "giris") + " protokol " + proto
+                    + " host " + host.replace('\0', '|'));
+    }
+
+    private static int varint(ByteBuf b, int[] i) {
+        int v = 0, n = 0;
+        while (i[0] < b.writerIndex()) {
+            byte x = b.getByte(i[0]++);
+            v |= (x & 0x7F) << (7 * n++);
+            if ((x & 0x80) == 0) return v;
+            if (n > 5) return -1;
+        }
+        return -1;
     }
 
     @Override

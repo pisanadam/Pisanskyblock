@@ -37,6 +37,7 @@ public final class PisanGames extends JavaPlugin {
         }
         getServer().getPluginManager().registerEvents(new LobbyPack(this), this);
         getServer().getPluginManager().registerEvents(new Preload(this), this);
+        getServer().getPluginManager().registerEvents(new ConnLog(this), this);
         if (PackHttp.install(this)) {
             getLogger().info("Paket HTTP sunucusu oyun portunda hazir (plugins/PisanGames/packs/).");
             resolveSelfPackUrl(0);
