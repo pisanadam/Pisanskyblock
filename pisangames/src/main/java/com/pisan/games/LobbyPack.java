@@ -14,7 +14,6 @@ import org.bukkit.event.Listener;
 
 import java.net.URI;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -43,21 +42,23 @@ public final class LobbyPack implements Listener {
         if (url.isBlank() || Auth.protocol(id) < LobbyDecor.MODEL_PROTOCOL) return;
         boolean required = plugin.getConfig().getBoolean("resource-pack.required", true);
 
-        CompletableFuture<ResourcePackStatus> done = new CompletableFuture<>();
-        ResourcePackInfo info = ResourcePackInfo.resourcePackInfo(
-                UUID.nameUUIDFromBytes(("pisangames-lobby-" + sha1).getBytes()), URI.create(url), sha1);
-        conn.getAudience().sendResourcePacks(ResourcePackRequest.resourcePackRequest()
-                .packs(info)
-                .required(required)
-                .replace(true)
-                .prompt(Component.text("PISAN GAMES", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD)
-                        .append(Component.text(" 3D lobi paketi gerekli (portallar, 3D yazılar, bloklar).", NamedTextColor.WHITE)))
-                .callback((uuid, status, audience) -> { if (!status.intermediate()) done.complete(status); }));
-        ResourcePackStatus st;
-        try { st = done.get(plugin.getConfig().getInt("resource-pack.timeout-seconds", 40), TimeUnit.SECONDS); }
-        catch (Exception ex) { st = ResourcePackStatus.FAILED_DOWNLOAD; }
+        java.util.List<String> urls = new java.util.ArrayList<>();
+        urls.add(url);
+        urls.addAll(plugin.getConfig().getStringList("resource-pack.fallback-urls"));
+        int answerWait = plugin.getConfig().getInt("resource-pack.answer-seconds", 10);
+        int loadWait = plugin.getConfig().getInt("resource-pack.load-seconds", 120);
+
+        ResourcePackStatus st = ResourcePackStatus.FAILED_DOWNLOAD;
+        // eski/takili kalmis sunucu paketlerini temizle, sonra paketi yeniden gonder
+        conn.getAudience().clearResourcePacks();
+        plugin.getLogger().info(name + " lobi paketi gonderiliyor (protokol " + Auth.protocol(id) + ")");
+        for (int i = 0; i < urls.size() && conn.isConnected(); i++) {
+            st = sendAndWait(conn, name, urls.get(i), sha1, required, answerWait, loadWait);
+            // istemci hic cevap vermediyse (null) baska adres denemek bosuna: oyunda tekrar sorulur
+            if (st == null || st == ResourcePackStatus.SUCCESSFULLY_LOADED || st == ResourcePackStatus.DECLINED) break;
+        }
         if (st == ResourcePackStatus.SUCCESSFULLY_LOADED) return;
-        plugin.getLogger().info(name + " lobi paketini yuklemedi: " + st);
+        plugin.getLogger().info(name + " lobi paketi olmadan giriyor: " + (st == null ? "cevap yok" : st));
         if (st == ResourcePackStatus.DECLINED && required && conn.isConnected()) {
             conn.disconnect(Component.text("Pisan Games lobisi 3D kaynak paketi ister.\n\n", NamedTextColor.RED)
                     .append(Component.text("Sunucu listesinde Pisan Games → Düzenle → Kaynak Paketleri: Açık yap, sonra tekrar gir.", NamedTextColor.WHITE)));
@@ -65,5 +66,71 @@ public final class LobbyPack implements Listener {
         }
         // Indirme hatasi/zaman asimi: oyuncuyu bekletip atmak yerine duz yazili lobiye al.
         NO_PACK.add(id);
+    }
+
+    /** Paketsiz giren oyuncuya paketi oyun icinde (istege bagli) tekrar sorar. */
+    @EventHandler
+    public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) {
+        org.bukkit.entity.Player p = e.getPlayer();
+        if (!NO_PACK.contains(p.getUniqueId()) || LobbyDecor.webClient(p)) return;
+        String url = plugin.getConfig().getString("resource-pack.url", "");
+        String sha1 = plugin.getConfig().getString("resource-pack.sha1", "");
+        if (url.isBlank()) return;
+        org.bukkit.Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!p.isOnline()) return;
+            p.sendResourcePacks(ResourcePackRequest.resourcePackRequest()
+                    .packs(ResourcePackInfo.resourcePackInfo(
+                            UUID.nameUUIDFromBytes(("pisangames-lobby-" + sha1).getBytes()), URI.create(url), sha1))
+                    .required(false).replace(true)
+                    .prompt(Component.text("PISAN GAMES", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD)
+                            .append(Component.text(" 3D lobi paketini yüklemek ister misin? (portallar, 3D yazılar)", NamedTextColor.WHITE))));
+        }, 40L);
+    }
+
+    @EventHandler
+    public void onStatus(org.bukkit.event.player.PlayerResourcePackStatusEvent e) {
+        org.bukkit.entity.Player p = e.getPlayer();
+        plugin.getLogger().info(p.getName() + " oyun ici paket " + e.getStatus());
+        if (e.getStatus() == org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED
+                && NO_PACK.remove(p.getUniqueId())) plugin.decor().applyVisibility(p);
+    }
+
+    /**
+     * Paketi gonderir. Istemci {@code answerWait} saniye icinde hic cevap vermezse vazgecer; kabul
+     * edip indirmeye/yuklemeye baslamissa (yavas bilgisayar) {@code loadWait} saniyeye kadar bekler.
+     */
+    private ResourcePackStatus sendAndWait(PlayerConfigurationConnection conn, String name, String url, String sha1,
+                                           boolean required, int answerWait, int loadWait) {
+        java.util.concurrent.BlockingQueue<ResourcePackStatus> q = new java.util.concurrent.LinkedBlockingQueue<>();
+        ResourcePackInfo info = ResourcePackInfo.resourcePackInfo(
+                UUID.nameUUIDFromBytes(("pisangames-lobby-" + sha1).getBytes()), URI.create(url), sha1);
+        long t0 = System.currentTimeMillis();
+        conn.getAudience().sendResourcePacks(ResourcePackRequest.resourcePackRequest()
+                .packs(info)
+                .required(required)
+                .replace(true)
+                .prompt(Component.text("PISAN GAMES", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD)
+                        .append(Component.text(" 3D lobi paketi gerekli (portallar, 3D yazılar, bloklar).", NamedTextColor.WHITE)))
+                .callback((uuid, status, audience) -> q.add(status)));
+        long deadline = t0 + answerWait * 1000L;
+        boolean answered = false;
+        while (conn.isConnected()) {
+            long left = deadline - System.currentTimeMillis();
+            if (left <= 0) break;
+            ResourcePackStatus s;
+            try { s = q.poll(Math.min(left, 1000), TimeUnit.MILLISECONDS); }
+            catch (InterruptedException ex) { Thread.currentThread().interrupt(); break; }
+            if (s == null) continue;
+            plugin.getLogger().info(name + " paket " + s + " (" + (System.currentTimeMillis() - t0) / 100 / 10.0 + " sn) " + host(url));
+            if (!s.intermediate()) return s;
+            if (!answered) { answered = true; deadline = t0 + loadWait * 1000L; }
+        }
+        plugin.getLogger().info(name + " paket cevabi gelmedi (" + (answered ? "yukleme" : "ilk cevap") + " zaman asimi) " + host(url));
+        conn.getAudience().clearResourcePacks();
+        return answered ? ResourcePackStatus.FAILED_DOWNLOAD : null;
+    }
+
+    private static String host(String url) {
+        try { return URI.create(url).getHost(); } catch (Exception e) { return "?"; }
     }
 }

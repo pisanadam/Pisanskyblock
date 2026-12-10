@@ -22,6 +22,12 @@ resource-pack:
   url: ""
   sha1: ""
   required: true
+  # ana adres indirilemezse sirayla denenir (ayni dosya, baska sunucu)
+  fallback-urls: []
+  # istemci bu kadar saniyede hic cevap vermezse paketsiz (duz yazili) lobiye alinir
+  answer-seconds: 10
+  # paketi kabul edip indiren/yukleyen yavas istemciler icin en fazla bekleme
+  load-seconds: 120
 
 # Lobi spawn (bos birakilirsa ilk acilista platform otomatik kurulur)
 spawn:

@@ -199,7 +199,7 @@ public final class LobbyDecor {
         if (id.startsWith("websign_")) { if (webClient(p)) p.showEntity(plugin, e); else p.hideEntity(plugin, e); return; }
         if (id.startsWith("sign_")) { if (webClient(p)) p.hideEntity(plugin, e); else p.showEntity(plugin, e); return; }
         if (id.startsWith("legacy_")) { if (modern) p.hideEntity(plugin, e); else p.showEntity(plugin, e); }
-        else if (is3d && !modern) p.hideEntity(plugin, e);
+        else if (is3d) { if (modern) p.showEntity(plugin, e); else p.hideEntity(plugin, e); }
     }
 
     private Component statusText(String key) {
