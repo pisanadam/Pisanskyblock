@@ -194,7 +194,7 @@ public final class LobbyDecor {
     public void applyVisibility(Player p) { for (var en : live.entrySet()) applyVisibility(p, en.getKey(), en.getValue()); }
 
     private void applyVisibility(Player p, String id, Entity e) {
-        boolean modern = Auth.protocol(p.getUniqueId()) >= MODEL_PROTOCOL && !webClient(p);
+        boolean modern = Auth.protocol(p.getUniqueId()) >= MODEL_PROTOCOL && !webClient(p) && !LobbyPack.NO_PACK.contains(p.getUniqueId());
         boolean is3d = specs.stream().anyMatch(s -> s.id().equals(id) && s.modern());
         if (id.startsWith("websign_")) { if (webClient(p)) p.showEntity(plugin, e); else p.hideEntity(plugin, e); return; }
         if (id.startsWith("sign_")) { if (webClient(p)) p.hideEntity(plugin, e); else p.showEntity(plugin, e); return; }
