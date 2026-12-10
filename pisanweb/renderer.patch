@@ -1,0 +1,142 @@
+--- a/src/three/entities.ts
++++ b/src/three/entities.ts
+@@ -1117,6 +1117,118 @@
+     return typeof component === 'string' ? component : (component.text ?? '')
+   }
+ 
++  /** Pisan: block_display ve item_display varliklarini cizer (SF League topu/kaleleri, lobi modelleri). */
++  updatePisanDisplay(e: THREE.Object3D, entity: any) {
++    const dm: any = getGeneralEntitiesMetadata(entity, this.mcData) ?? {}
++    const isBlock = entity.name === 'block_display'
++    let item: any
++    if (isBlock) {
++      const stateId = Number(dm.block_state ?? 0)
++      const block = (this.mcData as any)?.blocksByStateId?.[stateId]
++      const it = block && (this.mcData as any)?.itemsByName?.[block.name]
++      if (it) item = { itemId: it.id, blockId: block.id, components: [] }
++    } else {
++      const st = dm.item_stack
++      if (st && (st.itemId ?? 0) !== 0 && (st.itemCount ?? 1) > 0) item = st
++    }
++    const itemKey = item ? `${item.itemId}:${JSON.stringify(item.components ?? item.nbtData ?? '')}` : ''
++    let root = e.children.find(c => c.name === 'pisan_display') as THREE.Group | undefined
++    if (root && root.userData.itemKey !== itemKey) {
++      disposeObject(root)
++      root.removeFromParent()
++      root = undefined
++    }
++    if (!item) return
++    let holder = root?.children[0] as THREE.Group | undefined
++    if (!root || !holder) {
++      // mineflayer yaw = PI - mcYaw; vanilla display -mcYaw ile doner -> varlik donusune -PI ekle
++      root = new THREE.Group()
++      root.name = 'pisan_display'
++      root.rotation.y = -Math.PI
++      root.userData.itemKey = itemKey
++      holder = new THREE.Group()
++      let res: any
++      // oyuncu kafasi (or. SF League topu): kendi derisiyle ciz
++      const skinUrl = !isBlock && this.pisanHeadSkin(item)
++      if (skinUrl) {
++        try {
++          const head = getMesh(this.worldRenderer, skinUrl, armorModel.head as any)
++          // zirh kafa modeli 10px; merkezini orijine al, 8px (0.5 blok) kafa boyuna indir
++          head.position.y -= 23 / 16 + 5 / 16
++          const g = new THREE.Group()
++          g.add(head)
++          g.scale.set(0.8, 0.8, 0.8)
++          res = { mesh: g, isBlock: false, skull: true }
++        } catch (err) {
++          console.warn('[pisan] head render failed', err)
++        }
++      }
++      if (!res) {
++        try {
++          res = this.getItemMesh(item, { 'minecraft:display_context': 'fixed' } as any)
++        } catch (err) {
++          console.warn('[pisan] display render failed', err)
++        }
++      }
++      if (!res) return
++      const inner = new THREE.Group()
++      inner.add(res.mesh)
++      // block_display modeli kosesinden (0..1) cizilir; esya modeli merkezlidir
++      if (isBlock) res.mesh.position.set(0.5, 0.5, 0.5)
++      else if (!res.skull) {
++        // item_display baglami: 0 none, 5 head -> tam boy; 6 gui, 7 ground, 8 fixed -> yarim boy
++        const ctx = Number(dm.item_display ?? 0)
++        if (ctx >= 6) res.mesh.scale.multiplyScalar(0.5)
++      }
++      holder.add(inner)
++      root.add(holder)
++      e.add(root)
++    }
++    const v = (x: any, d: number) => {
++      if (!x) return new THREE.Vector3(d, d, d)
++      if (Array.isArray(x)) return new THREE.Vector3(x[0], x[1], x[2])
++      return new THREE.Vector3(x.x ?? d, x.y ?? d, x.z ?? d)
++    }
++    const t = v(dm.translation, 0)
++    const sc = v(dm.scale, 1)
++    const left = toQuaternion(dm.left_rotation, new THREE.Quaternion())!
++    const right = toQuaternion(dm.right_rotation, new THREE.Quaternion())!
++    const inner = holder.children[0]
++    // M = T * L * S * R ; R ve S ic grupta, T ve L dis grupta
++    holder.position.copy(t)
++    holder.quaternion.copy(left)
++    holder.scale.set(1, 1, 1)
++    inner.quaternion.copy(right)
++    inner.scale.copy(sc)
++    // billboard: center ise kameraya don (basit)
++    holder.userData.billboard = dm.billboard_render_constraints
++  }
++
++  /** player_head esyasinin deri adresi (profile bileseni ya da eski SkullOwner NBT). */
++  pisanHeadSkin(item: any): string | undefined {
++    try {
++      const name = (this.mcData as any)?.items?.[item.itemId]?.name
++      if (name !== 'player_head') return
++      let tex: string | undefined
++      for (const c of item.components ?? []) {
++        if (c?.type === 'profile') tex = c.data?.properties?.find((p: any) => p.name === 'textures')?.value
++      }
++      if (!tex && item.nbtData) {
++        const n: any = nbt.simplify(item.nbtData)
++        tex = n?.SkullOwner?.Properties?.textures?.[0]?.Value
++      }
++      if (!tex) return
++      let url: string | undefined = JSON.parse(Buffer.from(tex, 'base64').toString())?.textures?.SKIN?.url
++      if (!url) return
++      const { skinTexturesProxy } = this.worldRenderer.worldRendererConfig
++      if (skinTexturesProxy) url = url.replace(/^https?:\/\/textures\.minecraft\.net\//, skinTexturesProxy)
++      else url = url.replace(/^http:\/\//, 'https://')
++      return url
++    } catch {
++      return undefined
++    }
++  }
++
+   getItemMesh(item, specificProps: ItemSpecificContextProperties, faceCamera = false, previousModel?: string) {
+     if (!item.nbt && item.nbtData) item.nbt = item.nbtData
+     const textureUv = this.worldRenderer.getItemRenderData(item, specificProps)
+@@ -1309,6 +1421,8 @@
+         }
+       } else {
+         mesh = getEntityMesh(this.mcData, entity, this.worldRenderer, this.entitiesOptions, { ...overrides, customModel: entity['customModel'] })
++        // Pisan: display varliklarinin kendi modeli yok; icerik updatePisanDisplay ile eklenir
++        if (!mesh && (entity.name === 'block_display' || entity.name === 'item_display')) mesh = new THREE.Group()
+       }
+       if (!mesh) return
+       mesh.name = 'mesh'
+@@ -1545,6 +1659,11 @@
+       }
+     }
+ 
++    // Pisan: block_display / item_display (vanilla 1.19.4+) — blok/esya modeli + donusum matrisi
++    if (entity.name === 'block_display' || entity.name === 'item_display') {
++      this.updatePisanDisplay(e, entity)
++    }
++
+     if (entity.username !== undefined) {
+       e.username = entity.username
+     }
