@@ -11,9 +11,6 @@ import net.kyori.adventure.key.Key;
 import java.io.File;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
 /**
@@ -26,7 +23,6 @@ import java.util.logging.Logger;
  */
 public final class PackHttp extends ChannelInboundHandlerAdapter {
     private static final int MAX_HEADER = 8192;
-    private static final Map<String, byte[]> CACHE = new ConcurrentHashMap<>();
     private static File dir;
     private static Logger log;
 
@@ -63,7 +59,6 @@ public final class PackHttp extends ChannelInboundHandlerAdapter {
             Class<?> holder = Class.forName("io.papermc.paper.network.ChannelInitializeListenerHolder");
             holder.getMethod("removeListener", Key.class).invoke(null, Key.key("pisangames", "pack_http"));
         } catch (Throwable ignored) {}
-        CACHE.clear();
     }
 
     @Override
@@ -107,27 +102,23 @@ public final class PackHttp extends ChannelInboundHandlerAdapter {
         int q = path.indexOf('?');
         if (q >= 0) path = path.substring(0, q);
         String name = path.startsWith("/") ? path.substring(1) : path;
-        byte[] data = null;
-        if (name.matches("[A-Za-z0-9._-]{1,80}\\.zip")) {
-            data = CACHE.computeIfAbsent(name, n -> {
-                File f = new File(dir, n);
-                try { return f.isFile() ? Files.readAllBytes(f.toPath()) : null; } catch (Exception e) { return null; }
-            });
-        }
+        File f = name.matches("[A-Za-z0-9._-]{1,80}\\.zip") ? new File(dir, name) : null;
         String addr = String.valueOf(ctx.channel().remoteAddress());
-        ByteBuf out;
-        if (data == null) {
+        if (f == null || !f.isFile()) {
             byte[] body = "not found".getBytes(StandardCharsets.US_ASCII);
-            out = Unpooled.wrappedBuffer(("HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\nContent-Length: " + body.length
+            ByteBuf out = Unpooled.wrappedBuffer(("HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\nContent-Length: " + body.length
                     + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII), headOnly ? new byte[0] : body);
             log.info("Paket HTTP 404 " + path + " " + addr);
-        } else {
-            out = Unpooled.wrappedBuffer(("HTTP/1.1 200 OK\r\nContent-Type: application/zip\r\nContent-Length: " + data.length
-                    + "\r\nCache-Control: public, max-age=31536000, immutable\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII),
-                    headOnly ? new byte[0] : data);
-            log.info("Paket HTTP " + p[0] + " " + name + " (" + data.length / 1024 + " KB) " + addr);
+            ctx.writeAndFlush(out).addListener(ChannelFutureListener.CLOSE);
+            return;
         }
-        ctx.writeAndFlush(out).addListener(ChannelFutureListener.CLOSE);
+        long len = f.length();
+        ctx.write(Unpooled.wrappedBuffer(("HTTP/1.1 200 OK\r\nContent-Type: application/zip\r\nContent-Length: " + len
+                + "\r\nCache-Control: public, max-age=31536000, immutable\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n")
+                .getBytes(StandardCharsets.US_ASCII)));
+        log.info("Paket HTTP " + p[0] + " " + name + " (" + len / 1024 + " KB) " + addr);
+        if (headOnly) { ctx.writeAndFlush(Unpooled.EMPTY_BUFFER).addListener(ChannelFutureListener.CLOSE); return; }
+        ctx.writeAndFlush(new io.netty.channel.DefaultFileRegion(f, 0, len)).addListener(ChannelFutureListener.CLOSE);
     }
 
     @Override

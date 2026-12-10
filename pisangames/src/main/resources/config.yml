@@ -35,6 +35,14 @@ resource-pack:
   # paketi kabul edip indiren/yukleyen yavas istemciler icin en fazla bekleme
   load-seconds: 120
 
+# Diger sunucularin paketlerini lobide onceden indir (Preload). Ornek:
+# preload:
+#   strike:
+#     id-prefix: "pisanstrike:"
+#     cdn-url: "https://cdn.jsdelivr.net/gh/<repo>@<commit>/strike-pack/cdn/"
+#     files: ["PS-xxxx.zip <sha1>", ...]
+# Dosyalar plugins/PisanGames/packs/ icinde de varsa Java istemcilere oyun portundan sunulur.
+
 # Lobi spawn (bos birakilirsa ilk acilista platform otomatik kurulur)
 spawn:
   world: world

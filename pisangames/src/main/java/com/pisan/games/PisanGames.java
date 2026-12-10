@@ -36,6 +36,7 @@ public final class PisanGames extends JavaPlugin {
             getLogger().warning("Yeni auth-secret uretildi; ayni degeri hedef sunucularin PisanHub ayarina koy.");
         }
         getServer().getPluginManager().registerEvents(new LobbyPack(this), this);
+        getServer().getPluginManager().registerEvents(new Preload(this), this);
         if (PackHttp.install(this)) {
             getLogger().info("Paket HTTP sunucusu oyun portunda hazir (plugins/PisanGames/packs/).");
             resolveSelfPackUrl(0);

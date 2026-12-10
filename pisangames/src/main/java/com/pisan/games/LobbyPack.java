@@ -104,6 +104,8 @@ public final class LobbyPack implements Listener {
     @EventHandler
     public void onStatus(org.bukkit.event.player.PlayerResourcePackStatusEvent e) {
         org.bukkit.entity.Player p = e.getPlayer();
+        String sha1 = plugin.getConfig().getString("resource-pack.sha1", "");
+        if (!e.getID().equals(UUID.nameUUIDFromBytes(("pisangames-lobby-" + sha1).getBytes()))) return;
         plugin.getLogger().info(p.getName() + " oyun ici paket " + e.getStatus());
         if (e.getStatus() == org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED
                 && NO_PACK.remove(p.getUniqueId())) plugin.decor().applyVisibility(p);

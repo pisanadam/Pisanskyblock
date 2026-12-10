@@ -1,0 +1,99 @@
+package com.pisan.games;
+
+import net.kyori.adventure.resource.ResourcePackInfo;
+import net.kyori.adventure.resource.ResourcePackRequest;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerResourcePackStatusEvent;
+
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Diger sunucularin (Strike) paketlerini oyuncu lobideyken onceden indirtir. Minecraft indirdigi paketi
+ * paket kimligi + SHA1 ile onbellege koyar; hedef sunucu ayni kimlik ve SHA1 ile paketi gonderince
+ * istemci dosyayi tekrar indirmez. Lobide uygulanmasinlar diye her parca indirilir indirilmez kaldirilir.
+ *
+ * config: preload.<ad>.id-prefix ("pisanstrike:"), .cdn-url (yedek adres), .files ("dosya sha1" listesi).
+ * Dosyalar plugins/PisanGames/packs/ icindeyse once oyun portundan (PackHttp) sunulur.
+ */
+public final class Preload implements Listener {
+    private record Part(UUID id, String file, String sha1, String cdnUrl) {}
+
+    private final PisanGames plugin;
+    private final List<Part> parts = new ArrayList<>();
+    private final Map<UUID, Set<UUID>> pending = new ConcurrentHashMap<>();
+
+    public Preload(PisanGames plugin) {
+        this.plugin = plugin;
+        ConfigurationSection sec = plugin.getConfig().getConfigurationSection("preload");
+        if (sec == null) return;
+        for (String k : sec.getKeys(false)) {
+            String prefix = sec.getString(k + ".id-prefix", "");
+            String cdn = sec.getString(k + ".cdn-url", "");
+            for (String line : sec.getStringList(k + ".files")) {
+                String[] f = line.trim().split("\\s+");
+                if (f.length < 2) continue;
+                parts.add(new Part(UUID.nameUUIDFromBytes((prefix + f[0]).getBytes(StandardCharsets.UTF_8)), f[0], f[1], cdn + f[0]));
+            }
+        }
+        if (!parts.isEmpty()) plugin.getLogger().info("Onceden indirilecek paket parcasi: " + parts.size());
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent e) {
+        Player p = e.getPlayer();
+        if (parts.isEmpty() || LobbyDecor.webClient(p) || Auth.protocol(p.getUniqueId()) < LobbyDecor.MODEL_PROTOCOL) return;
+        // lobi paketi otursun, sonra (ayni anda bir istek) arka planda indir
+        Bukkit.getScheduler().runTaskLater(plugin, () -> send(p), 100L);
+    }
+
+    private void send(Player p) {
+        if (!p.isOnline()) return;
+        String self = plugin.selfPackUrl();
+        String base = self.isBlank() ? "" : self.substring(0, self.lastIndexOf('/') + 1);
+        List<ResourcePackInfo> infos = new ArrayList<>();
+        Set<UUID> ids = ConcurrentHashMap.newKeySet();
+        for (Part pt : parts) {
+            boolean local = !base.isBlank() && new java.io.File(plugin.getDataFolder(), "packs/" + pt.file()).isFile();
+            infos.add(ResourcePackInfo.resourcePackInfo(pt.id(), URI.create(local ? base + pt.file() : pt.cdnUrl()), pt.sha1()));
+            ids.add(pt.id());
+        }
+        pending.put(p.getUniqueId(), ids);
+        p.sendResourcePacks(ResourcePackRequest.resourcePackRequest().packs(infos).required(false).replace(false)
+                .prompt(Component.text("Strike silah paketleri şimdiden indirilsin mi? (Strike'a girince beklemezsin)", NamedTextColor.YELLOW)));
+    }
+
+    @EventHandler
+    public void onStatus(PlayerResourcePackStatusEvent e) {
+        Set<UUID> ids = pending.get(e.getPlayer().getUniqueId());
+        if (ids == null || !ids.contains(e.getID())) return;
+        var st = e.getStatus();
+        if (st == PlayerResourcePackStatusEvent.Status.ACCEPTED) return;
+        // indirildi (onbellekte) ya da hata: lobide uygulanmasin
+        ids.remove(e.getID());
+        e.getPlayer().removeResourcePacks(e.getID());
+        if (st != PlayerResourcePackStatusEvent.Status.DOWNLOADED)
+            plugin.getLogger().info(e.getPlayer().getName() + " on indirme " + st + " " + e.getID());
+        if (ids.isEmpty()) {
+            pending.remove(e.getPlayer().getUniqueId());
+            plugin.getLogger().info(e.getPlayer().getName() + " Strike paketlerini onceden indirdi");
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) { pending.remove(e.getPlayer().getUniqueId()); }
+}
