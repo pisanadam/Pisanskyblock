@@ -22,6 +22,12 @@ resource-pack:
   url: ""
   sha1: ""
   required: true
+  # paketi oyun portundan da sun (PackHttp): plugins/PisanGames/packs/<self-file>
+  # self-server: bu lobinin exaroton sunucu kimligi; adres (host:port) acilista API'den alinir.
+  # self-url doluysa onun yerine o adres kullanilir. Ikisi de bossa kullanilmaz.
+  self-server: ""
+  self-file: "PisanLobby.zip"
+  self-url: ""
   # ana adres indirilemezse sirayla denenir (ayni dosya, baska sunucu)
   fallback-urls: []
   # istemci bu kadar saniyede hic cevap vermezse paketsiz (duz yazili) lobiye alinir

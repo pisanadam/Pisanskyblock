@@ -36,6 +36,10 @@ public final class PisanGames extends JavaPlugin {
             getLogger().warning("Yeni auth-secret uretildi; ayni degeri hedef sunucularin PisanHub ayarina koy.");
         }
         getServer().getPluginManager().registerEvents(new LobbyPack(this), this);
+        if (PackHttp.install(this)) {
+            getLogger().info("Paket HTTP sunucusu oyun portunda hazir (plugins/PisanGames/packs/).");
+            resolveSelfPackUrl(0);
+        }
         decor = new LobbyDecor(this);
         LobbyListener listener = new LobbyListener(this);
         getServer().getPluginManager().registerEvents(listener, this);
@@ -55,6 +59,7 @@ public final class PisanGames extends JavaPlugin {
     @Override
     public void onDisable() {
         if (decor != null) decor.clear();
+        PackHttp.uninstall();
     }
 
     private void load() {
@@ -98,6 +103,29 @@ public final class PisanGames extends JavaPlugin {
     public Connector connector() { return connector; }
     public Auth auth() { return auth; }
     public LobbyDecor decor() { return decor; }
+
+    /** Oyun portundan sunulan lobi paketinin adresi (exaroton host:port her acilista degisebilir). */
+    private volatile String selfPackUrl = "";
+    public String selfPackUrl() { return selfPackUrl; }
+
+    private void resolveSelfPackUrl(int attempt) {
+        String id = getConfig().getString("resource-pack.self-server", "");
+        String file = getConfig().getString("resource-pack.self-file", "PisanLobby.zip");
+        String fixed = getConfig().getString("resource-pack.self-url", "");
+        if (!fixed.isBlank()) { selfPackUrl = fixed; return; }
+        if (id.isBlank() || !api.hasToken() || !new java.io.File(getDataFolder(), "packs/" + file).isFile()) return;
+        Bukkit.getScheduler().runTaskLaterAsynchronously(this, () -> {
+            try {
+                ExarotonClient.ServerInfo si = api.get(id);
+                if (si.host() != null && !si.host().isBlank() && si.port() > 0) {
+                    selfPackUrl = "http://" + si.host() + ":" + si.port() + "/" + file;
+                    getLogger().info("Lobi paketi oyun portundan: " + selfPackUrl);
+                    return;
+                }
+            } catch (Exception e) { getLogger().warning("Paket adresi alinamadi: " + e.getMessage()); }
+            if (attempt < 30) resolveSelfPackUrl(attempt + 1);
+        }, attempt == 0 ? 40L : 200L);
+    }
     public String secret() { return getConfig().getString("auth-secret", ""); }
     public String probeName() { return getConfig().getString("probe-name", "PisanTest"); }
     @SuppressWarnings("deprecation")

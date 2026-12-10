@@ -43,6 +43,19 @@ public final class LobbyPack implements Listener {
         boolean required = plugin.getConfig().getBoolean("resource-pack.required", true);
 
         java.util.List<String> urls = new java.util.ArrayList<>();
+        // once oyun sunucusunun kendisi (PackHttp): oyuncu buraya zaten baglanabiliyor
+        // tarayici/APK istemcisi http:// adresinden (CORS/karisik icerik) indiremiyor ama "yuklendi" diyor:
+        // sadece markasi bilinen, web olmayan istemcilere
+        String self = plugin.selfPackUrl();
+        String brand = conn.getClientBrandName();
+        // istemci markasini yapilandirmanin hemen basinda yollar; kisa bir sure bekle
+        for (int i = 0; brand == null && i < 15 && conn.isConnected(); i++) {
+            try { Thread.sleep(100); } catch (InterruptedException ex) { Thread.currentThread().interrupt(); break; }
+            brand = conn.getClientBrandName();
+        }
+        boolean web = brand == null || brand.toLowerCase(java.util.Locale.ROOT).matches(".*(pisan-web|web-client).*");
+        if (!self.isBlank() && !web) urls.add(self);
+        plugin.getLogger().info(name + " lobi paketi gonderiliyor (protokol " + Auth.protocol(id) + ", istemci " + brand + ")");
         urls.add(url);
         urls.addAll(plugin.getConfig().getStringList("resource-pack.fallback-urls"));
         int answerWait = plugin.getConfig().getInt("resource-pack.answer-seconds", 10);
@@ -51,7 +64,6 @@ public final class LobbyPack implements Listener {
         ResourcePackStatus st = ResourcePackStatus.FAILED_DOWNLOAD;
         // eski/takili kalmis sunucu paketlerini temizle, sonra paketi yeniden gonder
         conn.getAudience().clearResourcePacks();
-        plugin.getLogger().info(name + " lobi paketi gonderiliyor (protokol " + Auth.protocol(id) + ")");
         for (int i = 0; i < urls.size() && conn.isConnected(); i++) {
             st = sendAndWait(conn, name, urls.get(i), sha1, required, answerWait, loadWait);
             // istemci hic cevap vermediyse (null) baska adres denemek bosuna: oyunda tekrar sorulur
@@ -73,14 +85,16 @@ public final class LobbyPack implements Listener {
     public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) {
         org.bukkit.entity.Player p = e.getPlayer();
         if (!NO_PACK.contains(p.getUniqueId()) || LobbyDecor.webClient(p)) return;
-        String url = plugin.getConfig().getString("resource-pack.url", "");
+        String url = plugin.selfPackUrl();
+        if (url.isBlank()) url = plugin.getConfig().getString("resource-pack.url", "");
         String sha1 = plugin.getConfig().getString("resource-pack.sha1", "");
         if (url.isBlank()) return;
+        final String packUrl = url;
         org.bukkit.Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!p.isOnline()) return;
             p.sendResourcePacks(ResourcePackRequest.resourcePackRequest()
                     .packs(ResourcePackInfo.resourcePackInfo(
-                            UUID.nameUUIDFromBytes(("pisangames-lobby-" + sha1).getBytes()), URI.create(url), sha1))
+                            UUID.nameUUIDFromBytes(("pisangames-lobby-" + sha1).getBytes()), URI.create(packUrl), sha1))
                     .required(false).replace(true)
                     .prompt(Component.text("PISAN GAMES", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD)
                             .append(Component.text(" 3D lobi paketini yüklemek ister misin? (portallar, 3D yazılar)", NamedTextColor.WHITE))));
