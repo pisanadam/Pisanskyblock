@@ -62,7 +62,8 @@ public final class Preload implements Listener {
     }
 
     private void send(Player p) {
-        if (!p.isOnline()) return;
+        // marka girişte henuz gelmemis olabilir: web/APK istemcisi ya da bilinmeyen istemciye gonderme
+        if (!p.isOnline() || p.getClientBrandName() == null || LobbyDecor.webClient(p)) return;
         String self = plugin.selfPackUrl();
         String base = self.isBlank() ? "" : self.substring(0, self.lastIndexOf('/') + 1);
         List<ResourcePackInfo> infos = new ArrayList<>();
