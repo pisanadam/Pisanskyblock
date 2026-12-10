@@ -67,7 +67,7 @@ public final class PisanGames extends JavaPlugin {
             Material icon = Material.matchMaterial(s.getString("icon", "COMPASS"));
             servers.put(k, new GameServer(k, s.getString("id"), s.getString("name", k),
                     icon == null ? Material.COMPASS : icon, s.getInt("slot", 13), s.getStringList("lore"),
-                    s.getStringList("requires"), s.getString("arcade", "")));
+                    s.getStringList("requires"), s.getString("arcade", ""), s.getString("group", ""), s.getStringList("sign")));
         }
     }
 
@@ -104,6 +104,16 @@ public final class PisanGames extends JavaPlugin {
     public int protocol() { return Bukkit.getUnsafe().getProtocolVersion(); }
     public Collection<GameServer> servers() { return servers.values(); }
     public GameServer server(String key) { return servers.get(key); }
+    /** Lobide kendi portali olan sunucular (bir grubun altinda olmayanlar). */
+    public List<GameServer> topServers() { return servers.values().stream().filter(g -> !g.grouped()).toList(); }
+    /** Bu portalin alt menusundeki sunucular. */
+    public List<GameServer> children(String key) { return servers.values().stream().filter(g -> key.equals(g.group())).toList(); }
+
+    /** Portal / menu secimi: alt oyunlari varsa alt menu acilir, yoksa dogrudan baglanir. */
+    public void enter(Player p, GameServer gs) {
+        if (children(gs.key()).isEmpty()) connector.connect(p, gs);
+        else GameMenu.openGroup(this, p, gs);
+    }
     public ExarotonClient.ServerInfo status(String key) { return status.get(key); }
 
     public Location spawn() {

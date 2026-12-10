@@ -46,6 +46,7 @@ servers:
       - "&7Pisan PvP - Takim Oyunlari"
       - "&7Solo, ikili, uclu takimlar"
       - "&7Yatagini koru, digerlerini kir"
+    group: pvp
   pvp:
     id: TAZFy4OoHMvlc9Uz
     name: "&c&lPisan PvP"
@@ -56,6 +57,9 @@ servers:
     lore:
       - "&7Duello, FFA ve turnuva"
       - "&71.8 + guncel surumler"
+    # Lobide tek portal; Bed Wars ve Sky Wars bu portalin alt menusunde (group: pvp)
+    sign:
+    - "&7Düello • FFA • Turnuva"
   skyblock:
     id: xSQJtk6ig0N4wEgt
     name: '&a&lPisan Skyblock & SMP'
@@ -65,6 +69,8 @@ servers:
     - '&bSkyblock: &7ada kur, minyonlar, kasalar'
     - '&aSMP: &725K survival dünyası'
     - '&7Pazar, duel ve takas'
+    sign:
+    - "&bSkyblock &8• &aSMP"
   sfleague:
     id: 1KthvwLvVD1EMKRZ
     name: "&b&lPisan SF League"
@@ -73,6 +79,8 @@ servers:
     lore:
       - "&7Futbol & Basketbol"
       - "&7Duello, sira, turnuva"
+    sign:
+    - "&7Futbol & Basketbol"
   strike:
     id: K1WJHdOKTONcaA7J
     name: "&6&lPisan Strike"
@@ -81,6 +89,8 @@ servers:
     lore:
       - "&7CS2 tarzi maclar"
       - "&7Parti kur, harita sec, 1v1, olum maci"
+    sign:
+    - "&7CS2 tarzı maçlar"
   skywars:
     id: TAZFy4OoHMvlc9Uz
     name: "&e&lSky Wars"
@@ -92,6 +102,7 @@ servers:
       - "&7Pisan PvP - Takim Oyunlari"
       - "&7Solo ve ikili adalar"
       - "&7Sandiklari yagmala, son kalan kazanir"
+    group: pvp
   arcade:
     id: xuMhF1XZV8vWE3x5
     name: "&6&lPisan Arcade"
@@ -102,3 +113,6 @@ servers:
       - "&7Mini oyunlar"
       - "&6TNT Run &8• &fSpleef"
       - "&dBlok Partisi &8• &bKartopu Savasi"
+    sign:
+    - "&6TNT Run &8• &fSpleef"
+    - "&dBlok Partisi &8• &bKartopu"

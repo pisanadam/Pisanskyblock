@@ -112,9 +112,16 @@ public final class LobbyListener implements Listener {
             if (e.getClickedInventory() != e.getView().getTopInventory()) return;
             String key = menu.keyAt(e.getRawSlot());
             if (key == null || !(e.getWhoClicked() instanceof Player p)) return;
+            if (key.equals(GameMenu.BACK)) { GameMenu.open(plugin, p); return; }
             p.closeInventory();
+            // "=" on eki: alt menudeki ana sunucu (or. PvP'nin kendisi) -> dogrudan baglan
+            if (key.startsWith("=")) {
+                GameServer gs = plugin.server(key.substring(1));
+                if (gs != null) plugin.connector().connect(p, gs);
+                return;
+            }
             GameServer gs = plugin.server(key);
-            if (gs != null) plugin.connector().connect(p, gs);
+            if (gs != null) plugin.enter(p, gs);
             return;
         }
         if (e.getWhoClicked() instanceof Player p && !builder(p)) e.setCancelled(true);
@@ -154,7 +161,7 @@ public final class LobbyListener implements Listener {
             p.playSound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 1.6f);
             p.getWorld().spawnParticle(Particle.PORTAL, to.clone().add(0, 1, 0), 60, 0.4, 0.8, 0.4, 0.6);
             GameServer gs = plugin.server(pt.key());
-            if (gs != null) plugin.connector().connect(p, gs);
+            if (gs != null) plugin.enter(p, gs);
             return;
         }
         if (to.getBlockY() == e.getFrom().getBlockY()) return;

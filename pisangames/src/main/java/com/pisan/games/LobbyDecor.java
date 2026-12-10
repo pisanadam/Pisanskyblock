@@ -29,6 +29,7 @@ import java.util.function.Supplier;
 public final class LobbyDecor {
     public static final String TAG = "pisangames";
     public static final int MODEL_PROTOCOL = 769; // 1.21.4: item_model bileseni
+    public static final double SIGN_RING = 7.0;
     public static final double PORTAL_RING = 11.0, PORTAL_STEP = 26.0, FRAME_SCALE = 1.5f;
 
     /** Portal tetik alani (oyuncu buraya yururse o oyuna gider). */
@@ -68,7 +69,7 @@ public final class LobbyDecor {
         for (Entity e : w.getNearbyEntities(spawn, 48, 40, 48))
             if (e.getScoreboardTags().contains(TAG) || e instanceof TextDisplay) e.remove();
 
-        List<GameServer> list = plugin.servers().stream().toList();
+        List<GameServer> list = plugin.topServers();
         int n = list.size();
         for (int i = 0; i < n; i++) {
             GameServer gs = list.get(i);
@@ -91,6 +92,17 @@ public final class LobbyDecor {
                 td.setRotation(yaw, 0);
                 td.setBillboard(Display.Billboard.FIXED);
                 statusLabels.put(k, td);
+                return td;
+            }, false);
+            // yon tabelasi: dogus noktasindan portala giden yolun ustunde, oyuncuya donuk
+            Location signAt = new Location(w, ox + Math.sin(a) * SIGN_RING, floor + 1.9, oz - Math.cos(a) * SIGN_RING);
+            add("sign_" + k, () -> sign(signAt, gs, yaw), false);
+            // tarayici istemcisi yaziyi noktadan asagi dogru cizer: ayni tabela satir sayisi kadar yukarida
+            int lines = 1 + gs.signComponents().size() + plugin.children(k).size();
+            add("websign_" + k, () -> {
+                TextDisplay td = sign(signAt.clone().add(0, 0.28 * lines + 0.1, 0), gs, yaw);
+                td.setBillboard(Display.Billboard.CENTER);
+                td.setVisibleByDefault(false);
                 return td;
             }, false);
             // eski istemciler icin duz isim
@@ -184,6 +196,8 @@ public final class LobbyDecor {
     private void applyVisibility(Player p, String id, Entity e) {
         boolean modern = Auth.protocol(p.getUniqueId()) >= MODEL_PROTOCOL && !webClient(p);
         boolean is3d = specs.stream().anyMatch(s -> s.id().equals(id) && s.modern());
+        if (id.startsWith("websign_")) { if (webClient(p)) p.showEntity(plugin, e); else p.hideEntity(plugin, e); return; }
+        if (id.startsWith("sign_")) { if (webClient(p)) p.hideEntity(plugin, e); else p.showEntity(plugin, e); return; }
         if (id.startsWith("legacy_")) { if (modern) p.hideEntity(plugin, e); else p.showEntity(plugin, e); }
         else if (is3d && !modern) p.hideEntity(plugin, e);
     }
@@ -198,6 +212,23 @@ public final class LobbyDecor {
             return Component.text("◐ Açılıyor…", NamedTextColor.YELLOW, TextDecoration.BOLD);
         return Component.text("☾ ", NamedTextColor.GOLD).append(Component.text("Uyuyor", NamedTextColor.GOLD, TextDecoration.BOLD))
                 .append(Component.text("  girince açılır", NamedTextColor.GRAY));
+    }
+
+    /** Yon tabelasi: "▲ Oyun adi" + alt satirlarda o portalda neler oldugu. Tum istemciler gorur. */
+    private TextDisplay sign(Location l, GameServer gs, float yaw) {
+        // kisa baslik ("Pisan " onekini at): tabelalar yan yana sigsin
+        String title = gs.name().replaceFirst("(?i)^((?:&[0-9a-fk-or])*)pisan ", "$1");
+        Component text = Component.text("▲ ", NamedTextColor.YELLOW, TextDecoration.BOLD)
+                .append(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacyAmpersand().deserialize(title));
+        for (Component c : gs.signComponents()) text = text.appendNewline().append(c.colorIfAbsent(NamedTextColor.GRAY));
+        for (GameServer kid : plugin.children(gs.key()))
+            text = text.appendNewline().append(Component.text("• ", NamedTextColor.DARK_GRAY)).append(kid.displayName().decoration(TextDecoration.BOLD, false));
+        TextDisplay td = label(l, text, 1.0f);
+        td.setRotation(yaw, 0);
+        td.setBillboard(Display.Billboard.FIXED);
+        td.setBackgroundColor(Color.fromARGB(150, 12, 6, 20));
+        td.setLineWidth(125);
+        return td;
     }
 
     private ItemDisplay model(Location l, String model, float scale, float yaw) {
