@@ -10,7 +10,7 @@ ORIG="$1"; CP="$2"
 OUT="$HERE/build"; rm -rf "$OUT"; mkdir -p "$OUT/classes" "$OUT/src/dev/nexuspvp"
 cp "$HERE"/src/dev/nexuspvp/*.java "$OUT/src/dev/nexuspvp/"
 for f in "$ARC"/*.java; do
-  case "$(basename "$f")" in ArcadePlugin.java|ArcadeHub.java|Menus.java|SkywarsLoot.java) continue;; esac
+  case "$(basename "$f")" in ArcadePlugin.java|ArcadeHub.java|ArcadeDecor.java|Menus.java|SkywarsLoot.java) continue;; esac
   sed -e 's/^package com\.pisan\.arcade;/package dev.nexuspvp;/' -e 's/\bArcadePlugin\b/NexusPlugin/g' \
       -e 's/\bMenus\.item(/PlayerMenus.item(/g' -e 's/"pisanarcade\.admin"/"nexuspvp.admin"/g' \
       "$f" > "$OUT/src/dev/nexuspvp/$(basename "$f")"
