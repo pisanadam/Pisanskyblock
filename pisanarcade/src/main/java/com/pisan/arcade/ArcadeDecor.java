@@ -56,6 +56,7 @@ final class ArcadeDecor implements Listener {
 
    ArcadeDecor(ArcadePlugin plugin) {
       this.plugin = plugin;
+      CarRaceGame.PACK = this::has3d;
    }
 
    // ---------------------------------------------------------------- kurulum

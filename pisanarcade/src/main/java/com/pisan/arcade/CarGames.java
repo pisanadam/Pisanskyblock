@@ -62,6 +62,8 @@ final class CarRaceGame extends RaceGame {
       Material.MAGENTA_CONCRETE, Material.GRAY_CONCRETE, Material.ORANGE_CONCRETE, Material.PURPLE_CONCRETE, Material.BLUE_CONCRETE, Material.BROWN_CONCRETE
    };
    static final float SEAT = 0.59F;
+   /** 3D paketi yükleyen oyuncu mu (ArcadeDecor ayarlar; NexusPvP derlemesinde hep false). */
+   static java.util.function.Predicate<UUID> PACK = id -> false;
 
    // ------------------------------------------------------------------ pistler
    static final double[][][] MAPS = {
@@ -593,7 +595,7 @@ final class CarRaceGame extends RaceGame {
    }
 
    boolean has3d(Player p) {
-      return this.plugin.decor != null && this.plugin.decor.has3d(p.getUniqueId());
+      return PACK.test(p.getUniqueId());
    }
 
    void updateVisibility(Car c) {
