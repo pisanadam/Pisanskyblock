@@ -143,7 +143,7 @@ abstract class BotGame extends ArcadeGame {
       ItemStack[] set = {new ItemStack(Material.LEATHER_BOOTS), new ItemStack(Material.LEATHER_LEGGINGS), new ItemStack(Material.LEATHER_CHESTPLATE), new ItemStack(Material.LEATHER_HELMET)};
       for (ItemStack it : set) {
          LeatherArmorMeta m = (LeatherArmorMeta)it.getItemMeta();
-         m.setColor(COLORS[t % COLORS.length]);
+         m.setColor(COLORS[Math.floorMod(t, COLORS.length)]);
          m.setUnbreakable(true);
          it.setItemMeta(m);
       }

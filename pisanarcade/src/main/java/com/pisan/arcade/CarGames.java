@@ -410,7 +410,7 @@ final class CarRaceGame extends RaceGame {
       int h = 3 + this.rnd.nextInt(12);
       int r = this.rnd.nextInt(2);
       for (int y = 1; y <= h; y++) {
-         Material m = t[(y / 2 + x) % t.length];
+         Material m = t[Math.floorMod(y / 2 + x, t.length)];
          for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
                this.set(x + dx, BASE_Y + y, z + dz, m);

@@ -430,7 +430,7 @@ final class HideSeekGame extends RoleGame {
             int st = this.stillTicks.merge(id, 1, Integer::sum);
             if (st == 60) {
                this.solidify(id);
-            } else if (p != null && st > 0 && st % 20 == 0) {
+            } else if (p != null && st > 0 && st < 60 && st % 20 == 0) {
                p.sendActionBar(net.kyori.adventure.text.Component.text("§7Katılaşma: " + "■".repeat(st / 20) + "□".repeat(3 - st / 20)));
             }
          }
