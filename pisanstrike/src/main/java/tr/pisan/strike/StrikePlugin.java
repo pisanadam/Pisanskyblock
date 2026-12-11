@@ -91,6 +91,9 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
 
    public void onEnable() {
       this.saveDefaultConfig();
+      if (PackHttp.install(this)) {
+         this.getLogger().info("Paket HTTP sunucusu oyun portunda hazir (plugins/PisanStrike/packs/).");
+      }
       this.KEY_W = new NamespacedKey(this, "weapon");
       this.KEY_UID = new NamespacedKey(this, "uid");
       this.KEY_UI = new NamespacedKey(this, "ui");
@@ -134,6 +137,7 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
    }
 
    public void onDisable() {
+      PackHttp.uninstall();
       for (Game var2 : new ArrayList<>(this.games)) {
          var2.end("sunucu kapanıyor");
       }
@@ -1589,6 +1593,7 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
 
    /** Oyuncuya en son hangi kaynaktan paket gonderildi: "raw" (tek parca) veya "cdn" (jsDelivr parcalari). */
    private final java.util.Map<UUID, String> packSource = new java.util.concurrent.ConcurrentHashMap<>();
+   private final java.util.Map<UUID, Long> packSwitchAt = new java.util.concurrent.ConcurrentHashMap<>();
    /** Parcali paketlerin kimlikleri: ayni oyuncuya tekrar gonderildiginde istemci onbellegi kullanir. */
    static UUID partId(String file) {
       return UUID.nameUUIDFromBytes(("pisanstrike:" + file).getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -1601,15 +1606,54 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       int q = this.quality(p);
       String key = QUALITIES[q] + "-" + ANIM_FPS[this.anim.tier(p)];
       // once secilen kalitenin parcali (jsDelivr) surumu; yoksa tek parca paket (raw.githubusercontent)
+      // once oyuncunun baglandigi adres (Strike'in kendi portu): bazi aglarda jsDelivr indirmesi takiliyor ve
+      // Minecraft'in indirme sirasi (zaman asimi yok) oyunu kapatana kadar kilitleniyor
+      if (this.sendCdn(p, key, this.selfBase(p), "self")) {
+         return;
+      }
       if (this.sendCdn(p, key)) {
          return;
       }
       this.sendRaw(p, key, q);
    }
 
+   /** Oyuncunun baglandigi adres + port uzerinden plugins/PisanStrike/packs/ adresi; uygun degilse null. */
+   String selfBase(Player p) {
+      if (!this.getConfig().getBoolean("self-host", true)) {
+         return null;
+      }
+      String brand = p.getClientBrandName();
+      if (brand == null || p.getName().startsWith("(mobil)") || brand.toLowerCase(java.util.Locale.ROOT).matches(".*(pisan-web|web-client).*")) {
+         return null;
+      }
+      java.net.InetSocketAddress vh = p.getVirtualHost();
+      if (vh == null || vh.getHostString() == null || vh.getHostString().isBlank()) {
+         return null;
+      }
+      String host = vh.getHostString();
+      while (host.endsWith(".")) {
+         host = host.substring(0, host.length() - 1);
+      }
+      if (host.contains("\u0000")) {
+         host = host.substring(0, host.indexOf('\u0000'));
+      }
+      int port = vh.getPort() > 0 ? vh.getPort() : this.getServer().getPort();
+      return "http://" + host + ":" + port + "/";
+   }
+
    private boolean sendCdn(Player p, String key) {
-      String base = this.getConfig().getString("cdn-url", "");
+      return this.sendCdn(p, key, this.getConfig().getString("cdn-url", ""), "cdn");
+   }
+
+   private boolean sendCdn(Player p, String key, String base, String source) {
       List<String> parts = this.getConfig().getStringList("cdn-packs." + key);
+      if ("self".equals(source) && base != null) {
+         for (String part : parts) {
+            if (!new java.io.File(this.getDataFolder(), "packs/" + part.trim().split("\\s+")[0]).isFile()) {
+               return false;
+            }
+         }
+      }
       if (base == null || base.isBlank() || parts.isEmpty() || !p.isOnline()) {
          return false;
       }
@@ -1623,8 +1667,8 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
          String[] f = part.trim().split("\\s+");
          p.addResourcePack(partId(f[0]), base + f[0], f.length > 1 ? hex(f[1]) : null, prompt, false);
       }
-      this.packSource.put(p.getUniqueId(), "cdn");
-      this.getLogger().info(p.getName() + " silah paketi gonderiliyor: " + key + " (" + parts.size() + " parca, protokol " + proto + ", istemci " + p.getClientBrandName() + ")");
+      this.packSource.put(p.getUniqueId(), source);
+      this.getLogger().info(p.getName() + " silah paketi gonderiliyor: " + key + " (" + parts.size() + " parca, " + source + " " + base + ", protokol " + proto + ", istemci " + p.getClientBrandName() + ")");
       return true;
    }
 
@@ -1773,10 +1817,21 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
          case INVALID_URL: {
             Player p = e.getPlayer();
             String src = this.packSource.get(p.getUniqueId());
+            Long switched = this.packSwitchAt.get(p.getUniqueId());
+            if (switched != null && System.currentTimeMillis() - switched < 3000L) {
+               break; // ayni toplu indirmenin diger parcalari: yedek adres zaten gonderildi
+            }
             this.getLogger().warning(p.getName() + " kaynak paketini indiremedi (" + src + ", " + e.getStatus() + ").");
             int q = this.quality(p);
             String key = QUALITIES[q] + "-" + ANIM_FPS[this.anim.tier(p)];
-            if ("cdn".equals(src)) {
+            if ("self".equals(src)) {
+               // oyun portundan inmediyse jsDelivr parcalarini dene (yine ayni paket kimlikleri)
+               this.packSource.put(p.getUniqueId(), "deneniyor");
+               this.packSwitchAt.put(p.getUniqueId(), System.currentTimeMillis());
+               if (!this.sendCdn(p, key)) {
+                  this.sendRaw(p, key, q);
+               }
+            } else if ("cdn".equals(src)) {
                // jsDelivr inmediyse tek parca paketi GitHub'dan dene (parcalarin hepsi icin bir kez)
                this.packSource.put(p.getUniqueId(), "deneniyor");
                this.sendRaw(p, key, q);

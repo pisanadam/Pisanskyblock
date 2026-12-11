@@ -129,7 +129,8 @@ public final class LobbyPack implements Listener {
                         .append(Component.text(" 3D lobi paketi gerekli (portallar, 3D yazılar, bloklar).", NamedTextColor.WHITE)))
                 .callback((uuid, status, audience) -> q.add(status)));
         long deadline = t0 + answerWait * 1000L;
-        boolean answered = false;
+        boolean answered = false, accepted = false, downloaded = false;
+        int downloadWait = plugin.getConfig().getInt("resource-pack.download-seconds", 12);
         while (conn.isConnected()) {
             long left = deadline - System.currentTimeMillis();
             if (left <= 0) break;
@@ -139,11 +140,20 @@ public final class LobbyPack implements Listener {
             if (s == null) continue;
             plugin.getLogger().info(name + " paket " + s + " (" + (System.currentTimeMillis() - t0) / 100 / 10.0 + " sn) " + host(url));
             if (!s.intermediate()) return s;
-            if (!answered) { answered = true; deadline = t0 + loadWait * 1000L; }
+            answered = true;
+            if (s == ResourcePackStatus.ACCEPTED) {
+                // 1,8 MB'lik paket (cogu zaman onbellekte) birkac saniyede iner. Inmiyorsa istemcinin paket kuyrugu
+                // baska sunucudan kalan buyuk indirmelerle (Strike) tikali: oyuncuyu bekletme, paketi oyunda sor.
+                accepted = true;
+                deadline = System.currentTimeMillis() + downloadWait * 1000L;
+            } else {
+                downloaded = true;
+                deadline = System.currentTimeMillis() + loadWait * 1000L;
+            }
         }
-        plugin.getLogger().info(name + " paket cevabi gelmedi (" + (answered ? "yukleme" : "ilk cevap") + " zaman asimi) " + host(url));
+        plugin.getLogger().info(name + " paket cevabi gelmedi (" + (downloaded ? "yukleme" : accepted ? "indirme" : "ilk cevap") + " zaman asimi) " + host(url));
         conn.getAudience().clearResourcePacks();
-        return answered ? ResourcePackStatus.FAILED_DOWNLOAD : null;
+        return downloaded ? ResourcePackStatus.FAILED_DOWNLOAD : null;
     }
 
     private static String host(String url) {
