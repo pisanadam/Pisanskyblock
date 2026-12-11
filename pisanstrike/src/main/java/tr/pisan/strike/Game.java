@@ -524,6 +524,7 @@ final class Game {
                   var8.scoped = false;
                   var8.zoom = 0;
                   var8.spray = 0;
+                  var8.punchYaw = var8.punchPitch = 0.0;
                   var8.plantTicks = var8.defuseTicks = 0;
                   if (!var12) {
                      var8.armor = 0.0;
@@ -895,8 +896,12 @@ final class Game {
                   }
                }
             }
-         } else if (var3 > Math.max(var2.triggerUntil, var2.lastTrigger + 150L) + 250L) {
-            var2.spray = Math.max(0, var2.spray - 1);
+         } else if (var3 > Math.max(var2.triggerUntil, var2.lastTrigger + 150L) + 100L) {
+            if (var2.spray > 0) {
+               // CS2'de sprey ~0,4 sn'de toparlanir: uzun spreyden sonra da hizli insin
+               var2.spray = Math.max(0, var2.spray - Math.max(1, (var2.spray + 3) / 6));
+               this.settlePunch(var1, var2, var6);
+            }
          }
 
          if (var2.plantTicks > 0 || var3 - var2.plantPress < 300L) {
@@ -1115,13 +1120,16 @@ final class Game {
       }
 
       // CS tarzi: sapma uzun spreyde biraz artar ama asil kayma sabit desenden gelir
-      var8 += var3.recoil * (double)Math.min(var2.spray, 12) * 0.08;
+      var8 += sprayInaccuracy(var3, var2.spray);
       Vector var10 = var4.getDirection();
       double[] var40 = Spray.offset(var3, var2.spray);
-      double var11 = Math.toRadians(var40[1]);
-      double var13 = Math.toRadians(var40[0]);
+      // gorus zaten punch kadar kaydirildi: mermi nisan noktasina gore tam desene gitsin (eskiden punch iki kez
+      // sayiliyordu, mermiler desenin 1,5 kati sapiyordu)
+      boolean tracked = tracksPunch(var3);
+      double var11 = Math.toRadians(var40[1] - (tracked ? var2.punchPitch : 0.0));
+      double var13 = Math.toRadians(var40[0] - (tracked ? var2.punchYaw : 0.0));
       var10 = rotate(var10, var11, var13);
-      this.aimPunch(var1, var3, var2.spray);
+      this.aimPunch(var1, var2, var3, var2.spray);
 
       for (int var15 = 0; var15 < var3.pellets; var15++) {
          this.bullet(var1, var2, var3, var4, cone(var10, var8, this.rnd));
@@ -1222,19 +1230,74 @@ final class Game {
    }
 
    /** Kamera tepmesi: desenin sonraki adiminin yarisi kadar nisani yukari/yana iter (CS'teki aim punch). */
-   void aimPunch(Player p, Weapon w, int n) {
+   /** CS2: gorusun ne kadari mermiyi takip eder (view_recoil_tracking). */
+   double viewPunch() {
+      return this.plugin.getConfig().getDouble("view-punch", 0.5);
+   }
+
+   static boolean tracksPunch(Weapon w) {
+      return w != null && w.kind != Weapon.Kind.SNIPER && w.kind != Weapon.Kind.SHOTGUN && w.kind != Weapon.Kind.KNIFE;
+   }
+
+   /** Sprey uzadikca eklenen rastgele sapma (derece). Ağır makinelilerde CS2'deki gibi buyuk. */
+   static double sprayInaccuracy(Weapon w, int n) {
+      if (w.id.equals("negev")) {
+         // CS2 Negev: ilk mermiler cok dagilir, ~12. mermiden sonra lazer gibi toparlanir
+         return n < 10 ? n * 0.42 : Math.max(0.0, 4.2 - (n - 10) * 0.35);
+      } else if (w.id.equals("m249")) {
+         return Math.min(n, 15) * 0.24;
+      }
+      return w.recoil * (double) Math.min(n, 12) * 0.05;
+   }
+
+   /** Ates sonrasi gorusu desenin view-punch kati kadar kaydirir (CS2 aim punch). */
+   void aimPunch(Player p, Game.PS ps, Weapon w, int n) {
       if (!this.plugin.getConfig().getBoolean("aim-punch", true)) {
          return;
       }
 
-      double[] a = Spray.offset(w, n);
-      double[] b = Spray.offset(w, n + 1);
-      float dYaw = (float) ((b[0] - a[0]) * 0.5);
-      float dPitch = (float) ((b[1] - a[1]) * 0.5);
-      if (w.kind == Weapon.Kind.SNIPER || w.kind == Weapon.Kind.SHOTGUN) {
+      float dYaw;
+      float dPitch;
+      if (tracksPunch(w)) {
+         double k = this.viewPunch();
+         double[] b = Spray.offset(w, n + 1);
+         dYaw = (float) (b[0] * k - ps.punchYaw);
+         dPitch = (float) (b[1] * k - ps.punchPitch);
+         ps.punchYaw += dYaw;
+         ps.punchPitch += dPitch;
+      } else {
+         dYaw = 0.0F;
          dPitch = w.kind == Weapon.Kind.SNIPER ? 1.6F : 1.2F;
       }
 
+      this.rotateView(p, dYaw, dPitch);
+   }
+
+   /** Ates birakilinca punch sprey sayaciyla birlikte geri iner (CS2'deki toparlanma). */
+   void settlePunch(Player p, Game.PS ps, Weapon w) {
+      if (ps.punchYaw == 0.0 && ps.punchPitch == 0.0) {
+         return;
+      }
+
+      double ty = 0.0;
+      double tp = 0.0;
+      if (tracksPunch(w) && ps.spray > 0) {
+         double k = this.viewPunch();
+         double[] a = Spray.offset(w, ps.spray);
+         ty = a[0] * k;
+         tp = a[1] * k;
+      }
+
+      float dYaw = (float) (ty - ps.punchYaw);
+      float dPitch = (float) (tp - ps.punchPitch);
+      ps.punchYaw = ty;
+      ps.punchPitch = tp;
+      if (this.plugin.getConfig().getBoolean("aim-punch", true)) {
+         this.rotateView(p, dYaw, dPitch);
+      }
+   }
+
+   private void rotateView(Player p, float dYaw, float dPitch) {
       if (Math.abs(dYaw) < 0.01F && Math.abs(dPitch) < 0.01F) {
          return;
       }
@@ -1242,8 +1305,9 @@ final class Game {
       try {
          // Sadece bakis acisini cevir. Eskiden teleport kullaniliyordu: 26.x'te teleport istemcinin hizini
          // sifirliyor ve onay gelene kadar hareketini yok sayiyordu -> ates edince durma ve geri isinlanma.
+         // Yatay: mermi saga (+yaw) kayiyorsa gorus de saga kayar.
          Location cur = p.getLocation();
-         p.setRotation(cur.getYaw() - dYaw, Math.max(-90.0F, cur.getPitch() - dPitch));
+         p.setRotation(cur.getYaw() + dYaw, Math.max(-90.0F, Math.min(90.0F, cur.getPitch() - dPitch)));
       } catch (Throwable ignored) {
       }
    }
@@ -2515,6 +2579,9 @@ final class Game {
       int zoom;
       String reloadingItem;
       int spray;
+      /** gorus acisina uygulanmis toplam geri tepme (derece, yatay/dikey); mermi buna gore duzeltilir */
+      double punchYaw;
+      double punchPitch;
       int plantTicks;
       int defuseTicks;
       Location lastLoc;

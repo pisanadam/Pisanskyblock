@@ -1,5 +1,5 @@
 name: PisanStrike
-version: 2.5.0
+version: 2.6.0
 main: tr.pisan.strike.StrikePlugin
 api-version: '26.3'
 description: CS2 tarzi oyun - silahlar, bomba, market, parti, harita secimi, 1v1 ve olum maci. Mod gerektirmez.

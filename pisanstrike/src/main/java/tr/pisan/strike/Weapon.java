@@ -313,8 +313,8 @@ final class Weapon {
       shotgun("xm1014", "XM1014", Weapon.Side.ANY, 2000, 20.0, 0.8, 171, 7, 32, 6, 4.0, 3.8, true, 215, 1042);
       shotgun("mag7", "MAG-7", Weapon.Side.CT, 1300, 30.0, 0.75, 71, 5, 32, 8, 2.5, 3.0, false, 225, 1043);
       shotgun("sawedoff", "Sawed-Off", Weapon.Side.T, 1100, 32.0, 0.75, 71, 7, 32, 8, 4.0, 4.5, false, 210, 1044);
-      gun("negev", "Negev", Weapon.Kind.HEAVY, Weapon.Side.ANY, 1700, 300, 35.0, 0.71, 0.97, 800, 150, 300, 5.7, 1.2, 5.0, 9.0, 0.35, 195, true, false, 1051);
-      gun("m249", "M249", Weapon.Kind.HEAVY, Weapon.Side.ANY, 5200, 300, 32.0, 0.8, 0.97, 750, 100, 200, 5.7, 1.0, 5.0, 9.0, 0.45, 195, true, false, 1052);
+      gun("negev", "Negev", Weapon.Kind.HEAVY, Weapon.Side.ANY, 1700, 300, 35.0, 0.71, 0.97, 800, 150, 300, 5.7, 1.4, 6.0, 10.0, 0.35, 195, true, false, 1051);
+      gun("m249", "M249", Weapon.Kind.HEAVY, Weapon.Side.ANY, 5200, 300, 32.0, 0.8, 0.97, 750, 100, 200, 5.7, 1.7, 6.0, 10.0, 0.45, 195, true, false, 1052);
       thing("knife", "Bıçak", Weapon.Kind.KNIFE, Weapon.Side.ANY, 0, Material.IRON_SWORD, 1061);
       thing("kevlar", "Kevlar Yelek", Weapon.Kind.GEAR, Weapon.Side.ANY, 650, Material.IRON_CHESTPLATE, 1071);
       thing("helmet", "Kevlar + Kask", Weapon.Kind.GEAR, Weapon.Side.ANY, 1000, Material.IRON_HELMET, 1072);

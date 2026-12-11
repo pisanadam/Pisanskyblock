@@ -38,9 +38,9 @@ final class Spray {
          case "aug":
             return new double[]{5.0, 10, 1.8, 8, 1};
          case "negev":
-            return new double[]{4.2, 12, 3.2, 9, 1};
+            return new double[]{6.8, 10, 4.6, 8, 1};
          case "m249":
-            return new double[]{4.6, 12, 3.0, 9, -1};
+            return new double[]{7.4, 11, 5.0, 8, -1};
          case "mac10":
          case "mp9":
             return new double[]{3.2, 8, 2.0, 5, 1};
