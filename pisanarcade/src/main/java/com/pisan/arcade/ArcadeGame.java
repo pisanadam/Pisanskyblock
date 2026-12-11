@@ -94,6 +94,8 @@ abstract class ArcadeGame {
    int waitingTicks;
    /** Son öldürmede öldürenin kimliği (oyuncu ya da bot). */
    UUID lastKiller;
+   /** Oyun kendi araçtan indiriyor (iniş olayı iptal edilmez). */
+   boolean ejecting;
 
    ArcadeGame(Arcade arcade, ArcadeMode mode, int slot) {
       this.arcade = arcade;
@@ -212,6 +214,31 @@ abstract class ArcadeGame {
    }
 
    void ended() {
+   }
+
+   /** Oyun kaldırılırken (normal bitiş ya da herkes çıktı). */
+   void cleanup() {
+   }
+
+   /** Oyunun kendi canlıları (koyun, domuz, at...) hasar aldı. */
+   void onEntityDamage(EntityDamageEvent e) {
+      e.setCancelled(true);
+   }
+
+   /** Araç inme, eğilme, el değiştirme, yay, süzülme olayları. */
+   void onOther(org.bukkit.event.Event e, Player p) {
+   }
+
+   boolean wantsChat() {
+      return false;
+   }
+
+   /** true: sohbet mesajı herkese gösterilmez (ör. doğru tahmin). */
+   boolean hideChat(Player p, String msg) {
+      return false;
+   }
+
+   void onChat(Player p, String msg) {
    }
 
    /** Bot yapay zekası (her tik, yalnız canlı botlar). */

@@ -57,6 +57,7 @@ import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerBedEnterEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
@@ -81,6 +82,9 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
    final NamespacedKey cookie = new NamespacedKey("pisan", "arcade");
    final List<ArcadeGame> games = new ArrayList<>();
    final Map<UUID, ArcadeGame> byPlayer = new HashMap<>();
+   /** Bot varlık kimliği -> bot */
+   final Map<UUID, ArcadeBot> botByEntity = new HashMap<>();
+   ArcadeParty party;
    private final boolean[] slotBusy = new boolean[SLOTS];
    private final Random random = new Random();
    private final List<int[]> clearing = new ArrayList<>();
@@ -91,6 +95,7 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
 
    Arcade(ArcadePlugin plugin) {
       this.plugin = plugin;
+      this.party = new ArcadeParty(this);
       this.stats = new ArcadeStats(plugin);
       this.modes = plugin.arcadeModes();
       this.title = plugin.arcadeTitle();
@@ -133,6 +138,11 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
          case "kartopu":
             return "Kartopu Savaşı";
          default:
+            for (ArcadeMode m : ArcadeMode.values()) {
+               if (m.family.equals(family)) {
+                  return m.title;
+               }
+            }
             return family;
       }
    }
@@ -177,7 +187,7 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
       this.world.setAutoSave(false);
       this.plugin.getServer().getPluginManager().registerEvents(this, this.plugin);
 
-      for (String name : Arrays.asList("oyunlar", "bedwars", "skywars", "tntrun", "spleef", "blockparty", "kartopu", "seviye")) {
+      for (String name : Arrays.asList("oyunlar", "bedwars", "skywars", "tntrun", "spleef", "blockparty", "kartopu", "seviye", "parti")) {
          PluginCommand c = this.plugin.getCommand(name);
          if (c != null) {
             c.setExecutor(this);
@@ -320,6 +330,18 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
          return;
       }
 
+      ArcadeParty.Party party = this.party.of(p.getUniqueId());
+      if (party != null) {
+         if (!party.leader.equals(p.getUniqueId())) {
+            this.plugin.tell(p, "Partidesin; oyunu §eparti lideri §7seçer. §8(§b/parti ayril§8)");
+            return;
+         }
+         if (party.members.size() > 1 || party.bots > 0) {
+            this.party.start(p, mode);
+            return;
+         }
+      }
+
       ArcadeGame target = null;
 
       for (ArcadeGame g : this.games) {
@@ -359,7 +381,66 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
       target.add(p);
    }
 
+   int freeSlot() {
+      for (int i = 0; i < SLOTS; i++) {
+         if (!this.slotBusy[i]) {
+            return i;
+         }
+      }
+      return -1;
+   }
+
+   /** Özel (parti/bot) oyun kurar: üyeler + botlar. */
+   ArcadeGame startPrivate(List<Player> members, ArcadeMode mode, int botCount, int skill) {
+      if (!this.modes.contains(mode)) {
+         return null;
+      }
+      int want = Math.min(mode.maxPlayers, members.size() + (mode.bots ? botCount : 0));
+      if (mode.bots) {
+         want = Math.max(want, Math.min(mode.maxPlayers, Math.max(mode.minPlayers, members.size() + botCount)));
+      }
+      if (want < mode.minPlayers || members.size() > mode.maxPlayers) {
+         for (Player m : members) {
+            this.plugin.tell(m, mode.display() + (mode.bots ? " §7için oyuncu sayısı uygun değil." : " §7botlarla oynanamaz; en az §f" + mode.minPlayers + " §7oyuncu gerekir."));
+         }
+         return null;
+      }
+      int slot = this.freeSlot();
+      if (slot < 0) {
+         for (Player m : members) {
+            this.plugin.tell(m, "Bütün arenalar dolu. Biraz sonra tekrar dene.");
+         }
+         return null;
+      }
+      ArcadeGame g;
+      try {
+         this.slotBusy[slot] = true;
+         g = this.create(mode, slot);
+         g.privateGame = true;
+         this.games.add(g);
+      } catch (RuntimeException e) {
+         this.slotBusy[slot] = false;
+         this.plugin.getLogger().log(Level.SEVERE, "Arcade oyunu kurulamadı", e);
+         return null;
+      }
+      for (Player m : members) {
+         ArcadeGame cur = this.byPlayer.get(m.getUniqueId());
+         if (cur != null) {
+            this.leave(m, false);
+         }
+         this.byPlayer.put(m.getUniqueId(), g);
+         g.add(m);
+      }
+      while (mode.bots && g.count() < want && g.addBot(skill) != null) {
+      }
+      return g;
+   }
+
    private ArcadeGame create(ArcadeMode mode, int slot) {
+      ArcadeGame extra = Games.create(this, mode, slot);
+      if (extra != null) {
+         return extra;
+      }
       switch (mode.family) {
          case "bedwars":
             return new BedWarsGame(this, mode, slot);
@@ -395,7 +476,14 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
    }
 
    void finished(ArcadeGame g) {
+      for (ArcadeBot b : new ArrayList<>(g.bots.values())) {
+         b.despawn();
+      }
       if (this.games.remove(g)) {
+         try {
+            g.cleanup();
+         } catch (RuntimeException ignored) {
+         }
          for (UUID id : new ArrayList<>(g.players)) {
             Player p = Bukkit.getPlayer(id);
             if (this.byPlayer.get(id) == g) {
@@ -535,11 +623,11 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
 
    void menu(Player p, String family) {
       Arcade.Menu holder = new Arcade.Menu(family == null ? "main" : "main:" + family, null);
-      Inventory inv = Bukkit.createInventory(holder, 45, family == null ? "§8" + this.title : "§8" + this.title + " §7» §0" + familyName(family));
+      Inventory inv = Bukkit.createInventory(holder, 54, family == null ? "§8" + this.title : "§8" + this.title + " §7» §0" + familyName(family));
       holder.inventory = inv;
       ItemStack pane = Menus.item(Material.BLACK_STAINED_GLASS_PANE, " ");
 
-      for (int i = 0; i < 45; i++) {
+      for (int i = 0; i < 54; i++) {
          inv.setItem(i, pane);
       }
 
@@ -555,7 +643,10 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
          lore.add("§7Takım: §f" + (m.teamSize == 1 ? "Tek başına" : m.teamSize + " kişilik takımlar"));
          lore.add("§7Bekleyen: §a" + this.waiting(m) + "§7/" + m.maxPlayers + " §8• §7Oynayan: §f" + this.playing(m));
          lore.add("");
-         lore.add("§e▶ Tıkla: katıl");
+         lore.add("§e▶ Sol tık: katıl");
+         if (m.bots) {
+            lore.add("§b▶ Sağ tık: botlarla hemen oyna");
+         }
          ItemStack item = Menus.item(m.icon, m.display() + (highlight ? " §a§l★" : ""), lore.toArray(new String[0]));
          if (highlight) {
             org.bukkit.inventory.meta.ItemMeta meta = item.getItemMeta();
@@ -569,7 +660,7 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
       int lv = this.stats.level(p.getUniqueId());
       int xp = this.stats.get(p.getUniqueId(), "xp");
       inv.setItem(
-         31,
+         47,
          Menus.item(
             Material.EXPERIENCE_BOTTLE,
             "§a§lSEVİYEN: " + ArcadeStats.color(lv) + lv + "✫",
@@ -581,12 +672,20 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
             "§7Yatak §f+30 §7• Her oyun §f+15"
          )
       );
-      inv.setItem(33, Menus.item(Material.GOLD_BLOCK, "§e§lLİDERLER", "§7En yüksek seviyeler", "", "§e▶ Tıkla: listeyi gör"));
-      inv.setItem(40, Menus.item(Material.BARRIER, "§cKapat"));
+      inv.setItem(51, Menus.item(Material.GOLD_BLOCK, "§e§lLİDERLER", "§7En yüksek seviyeler", "", "§e▶ Tıkla: listeyi gör"));
+      inv.setItem(49, Menus.item(Material.CAKE, "§d§lPARTİ & BOTLAR", "§7Arkadaşlarını davet et, partiye bot ekle", "§7ve birlikte oyna.", "", "§e▶ Tıkla: parti menüsü"));
+      inv.setItem(53, Menus.item(Material.BARRIER, "§cKapat"));
       p.openInventory(inv);
    }
 
    int[] menuSlots() {
+      if (this.modes.size() > 7) {
+         int[] out = new int[Math.min(36, this.modes.size())];
+         for (int i = 0; i < out.length; i++) {
+            out[i] = i;
+         }
+         return out;
+      }
       int n = Math.min(7, this.modes.size());
       if (n == 4) {
          return new int[]{10, 12, 14, 16};
@@ -603,6 +702,9 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
    }
 
    String about(ArcadeMode m) {
+      if (m.about != null) {
+         return m.about;
+      }
       switch (m.family) {
          case "bedwars":
             return "Yatağını koru, rakip yatakları kır!";
@@ -633,17 +735,26 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
                for (int i = 0; i < slots.length; i++) {
                   if (slots[i] == slot) {
                      p.closeInventory();
-                     this.join(p, this.modes.get(i));
+                     ArcadeMode m = this.modes.get(i);
+                     if (e.getClick().isRightClick() && m.bots) {
+                        this.party.playWithBots(p, m);
+                     } else {
+                        this.join(p, m);
+                     }
                      return;
                   }
                }
 
-               if (slot == 33) {
+               if (slot == 51) {
                   p.closeInventory();
                   this.top(p);
-               } else if (slot == 40) {
+               } else if (slot == 49) {
+                  this.party.menu(p);
+               } else if (slot == 53) {
                   p.closeInventory();
                }
+            } else if (holder.kind.startsWith("party")) {
+               this.party.click(p, holder.kind, slot, e.getClick());
             } else if (holder.game != null && this.byPlayer.get(p.getUniqueId()) == holder.game) {
                holder.game.menuClick(p, holder.kind, slot, e.getClick());
             }
@@ -661,12 +772,30 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
    // ---------------------------------------------------------------- komutlar
 
    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+      if ("oyunlar".equals(command.getName()) && args.length >= 3 && "test".equalsIgnoreCase(args[0]) && sender.hasPermission("pisanarcade.admin")) {
+         // yönetici/konsol: /oyunlar test <oyuncu> <mod> [bot] [zorluk]
+         Player t = Bukkit.getPlayerExact(args[1]);
+         ArcadeMode m = ArcadeMode.parse(args[2]);
+         if (t == null || m == null) {
+            sender.sendMessage("oyuncu ya da mod yok");
+            return true;
+         }
+         int n = args.length >= 4 ? Integer.parseInt(args[3]) : m.botFill - 1;
+         int sk = args.length >= 5 ? Integer.parseInt(args[4]) : 1;
+         ArcadeGame g = this.startPrivate(List.of(t), m, n, sk);
+         sender.sendMessage(g == null ? "baslatilamadi" : "baslatildi: " + m + " bot=" + g.bots.size());
+         return true;
+      }
       if (!(sender instanceof Player)) {
          sender.sendMessage("Bu komut oyun içinden kullanılır.");
          return true;
       } else {
          Player p = (Player)sender;
          String name = command.getName();
+         if ("parti".equals(name)) {
+            this.party.command(p, args);
+            return true;
+         }
          if ("seviye".equals(name)) {
             if (args.length >= 1 && ("top".equalsIgnoreCase(args[0]) || "liderler".equalsIgnoreCase(args[0]))) {
                this.top(p);
@@ -774,7 +903,7 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
 
             values.add("ayril");
          } else {
-            values = "seviye".equals(name) ? Arrays.asList("top") : new ArrayList<>();
+            values = "seviye".equals(name) ? Arrays.asList("top") : "parti".equals(name) ? this.party.complete() : new ArrayList<>();
          }
 
          List<String> out = new ArrayList<>();
@@ -819,8 +948,46 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
             } else {
                g.damage(e, p);
             }
+         } else if (ArcadeBot.is(e.getEntity())) {
+            ArcadeBot b = this.botByEntity.get(e.getEntity().getUniqueId());
+            if (b == null || b.game.state != ArcadeGame.State.LIVE || !b.game.alive.contains(b.id)) {
+               e.setCancelled(true);
+               return;
+            }
+            UUID att = null;
+            if (e instanceof org.bukkit.event.entity.EntityDamageByEntityEvent) {
+               Entity d = ((org.bukkit.event.entity.EntityDamageByEntityEvent)e).getDamager();
+               ArcadeBot ab = this.botOf(d);
+               Player ap = b.game.attacker(d);
+               att = ab != null ? ab.id : ap != null ? ap.getUniqueId() : null;
+               if (att != null && (att.equals(b.id) || !b.game.alive.contains(att))) {
+                  e.setCancelled(true);
+                  return;
+               }
+               if (att != null && b.game.mode.teamSize > 1 && java.util.Objects.equals(b.game.team.get(att), b.game.team.get(b.id))) {
+                  e.setCancelled(true);
+                  return;
+               }
+               if (att != null) {
+                  b.game.lastHit.put(b.id, att);
+                  b.game.lastHitAt.put(b.id, System.currentTimeMillis());
+               }
+            }
+            b.stun = Math.max(b.stun, 8);
+            b.game.botDamage(e, b, att);
+            if (!e.isCancelled() && (e.getCause() == EntityDamageEvent.DamageCause.VOID || e.getFinalDamage() >= b.entity.getHealth())) {
+               e.setCancelled(true);
+               b.game.botKill(b, e.getCause());
+            }
          } else if (e.getEntity() instanceof org.bukkit.entity.Villager || e.getEntity() instanceof org.bukkit.entity.Display) {
             e.setCancelled(true);
+         } else {
+            ArcadeGame g = this.gameAt(e.getEntity().getLocation());
+            if (g != null) {
+               g.onEntityDamage(e);
+            } else {
+               e.setCancelled(true);
+            }
          }
       }
    }
@@ -1130,8 +1297,20 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
       }
    }
 
+   ArcadeBot botOf(Entity e) {
+      if (e instanceof org.bukkit.entity.Projectile && ((org.bukkit.entity.Projectile)e).getShooter() instanceof Entity) {
+         e = (Entity)((org.bukkit.entity.Projectile)e).getShooter();
+      }
+      return e == null ? null : this.botByEntity.get(e.getUniqueId());
+   }
+
    @EventHandler
    public void projectileHit(org.bukkit.event.entity.ProjectileHitEvent e) {
+      ArcadeBot shooterBot = this.botOf(e.getEntity());
+      if (shooterBot != null && shooterBot.game.state == ArcadeGame.State.LIVE) {
+         shooterBot.game.onProjectileHit(e);
+         return;
+      }
       if (this.owns(e.getEntity().getWorld()) && e.getEntity().getShooter() instanceof Player) {
          ArcadeGame g = this.of((Player)e.getEntity().getShooter());
          if (g != null && g.state == ArcadeGame.State.LIVE) {
@@ -1145,6 +1324,67 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
       ArcadeGame g = this.of(e.getPlayer());
       if (g != null && e.getPlayer().getGameMode() != GameMode.SPECTATOR && e.getPlayer().getGameMode() != GameMode.CREATIVE) {
          g.onToggleFlight(e);
+      }
+   }
+
+   /** Oyunlara yönlendirilen ek olaylar (araç, eğilme, sohbet...). */
+   private void forward(Player p, org.bukkit.event.Event e) {
+      if (p != null && this.owns(p.getWorld())) {
+         ArcadeGame g = this.byPlayer.get(p.getUniqueId());
+         if (g != null && g.state == ArcadeGame.State.LIVE && !(g.ejecting && e instanceof org.bukkit.event.entity.EntityDismountEvent)) {
+            g.onOther(e, p);
+         }
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void dismount(org.bukkit.event.entity.EntityDismountEvent e) {
+      if (e.getEntity() instanceof Player) {
+         this.forward((Player)e.getEntity(), e);
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void sneak(org.bukkit.event.player.PlayerToggleSneakEvent e) {
+      this.forward(e.getPlayer(), e);
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void swap(org.bukkit.event.player.PlayerSwapHandItemsEvent e) {
+      if (this.owns(e.getPlayer().getWorld())) {
+         e.setCancelled(true);
+         this.forward(e.getPlayer(), e);
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void shootBow(org.bukkit.event.entity.EntityShootBowEvent e) {
+      if (e.getEntity() instanceof Player) {
+         this.forward((Player)e.getEntity(), e);
+      }
+   }
+
+   @EventHandler(ignoreCancelled = true)
+   public void glide(org.bukkit.event.entity.EntityToggleGlideEvent e) {
+      if (e.getEntity() instanceof Player) {
+         this.forward((Player)e.getEntity(), e);
+      }
+   }
+
+   @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+   public void gameChat(AsyncPlayerChatEvent e) {
+      Player p = e.getPlayer();
+      ArcadeGame g = this.byPlayer.get(p.getUniqueId());
+      if (g != null && g.state == ArcadeGame.State.LIVE && g.wantsChat()) {
+         String msg = e.getMessage();
+         if (g.hideChat(p, msg)) {
+            e.setCancelled(true);
+         }
+         Bukkit.getScheduler().runTask(this.plugin, () -> {
+            if (g.state == ArcadeGame.State.LIVE) {
+               g.onChat(p, msg);
+            }
+         });
       }
    }
 

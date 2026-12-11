@@ -3,7 +3,7 @@ version: ${project.version}
 main: com.pisan.arcade.ArcadePlugin
 api-version: '26.3'
 author: Pisan
-description: Pisan Arcade - TNT Run, Spleef, Blok Partisi, Kartopu Savasi, seviye sistemi
+description: Pisan Arcade - 30+ mini oyun, botlar, parti, seviye sistemi
 softdepend: [ViaVersion, PisanHub]
 commands:
   oyunlar:
@@ -18,8 +18,11 @@ commands:
     aliases: [blokpartisi, blok]
     description: Blok Partisi sirasina gir
   kartopu:
-    aliases: [kartopusavasi, snowball, yumurta]
+    aliases: [kartopusavasi, snowball]
     description: Kartopu Savasi sirasina gir
+  parti:
+    aliases: [party, p, bot, botlar]
+    description: Arcade partisi ve botlar (/parti davet|kabul|ayril|bot|zorluk|oyna)
   seviye:
     aliases: [level, lvl, stats]
     description: Seviye ve istatistikler (/seviye [oyuncu|top])

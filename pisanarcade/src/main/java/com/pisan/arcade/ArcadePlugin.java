@@ -63,7 +63,7 @@ public final class ArcadePlugin extends JavaPlugin implements Listener {
    // ---------------------------------------------------------------- Arcade'in kullandigi yardimcilar
 
    java.util.List<ArcadeMode> arcadeModes() {
-      return java.util.Arrays.asList(ArcadeMode.TNTRUN, ArcadeMode.SPLEEF, ArcadeMode.BLOCKPARTY, ArcadeMode.KARTOPU);
+      return Games.arcadeModes();
    }
 
    String arcadeTitle() {
@@ -135,6 +135,7 @@ public final class ArcadePlugin extends JavaPlugin implements Listener {
    public void quit(PlayerQuitEvent e) {
       e.setQuitMessage(null);
       this.arcade.leave(e.getPlayer(), true);
+      this.arcade.party.quit(e.getPlayer());
       this.hubBoards.remove(e.getPlayer().getUniqueId());
    }
 
@@ -187,9 +188,12 @@ public final class ArcadePlugin extends JavaPlugin implements Listener {
       lines.add("§7Galibiyet: §a" + st.get(id, "wins"));
       lines.add("§7Öldürme: §f" + st.get(id, "kills"));
             lines.add("   ");
+      int playing = 0;
       for (ArcadeMode m : this.arcade.modes) {
-         lines.add("§7" + m.title + ": §f" + (this.arcade.waiting(m) + this.arcade.playing(m)));
+         playing += this.arcade.waiting(m) + this.arcade.playing(m);
       }
+      lines.add("§7Oyunda: §f" + playing);
+      lines.add("§7Oyun sayısı: §f" + this.arcade.modes.size());
       lines.add("    ");
       lines.add("§dpisan arcade");
       int score = lines.size();

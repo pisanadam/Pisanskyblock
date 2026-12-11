@@ -257,7 +257,8 @@ final class ArcadeHub implements Listener {
    }
 
    void hotbar(Player p) {
-      p.getInventory().setItem(0, Menus.item(Material.EMERALD, "§a§lMİNİ OYUNLAR §7(sağ tık)", "§7TNT Run, Spleef, Blok Partisi, Kartopu"));
+      p.getInventory().setItem(0, Menus.item(Material.EMERALD, "§a§lMİNİ OYUNLAR §7(sağ tık)", "§7" + this.plugin.arcade.modes.size() + " oyun • sağ tıkla botlarla oyna"));
+      p.getInventory().setItem(2, Menus.item(Material.CAKE, "§d§lPARTİ & BOTLAR §7(sağ tık)", "§7Arkadaş davet et, partiye bot ekle"));
       p.getInventory().setItem(4, Menus.item(Material.EXPERIENCE_BOTTLE, "§e§lSEVİYEN §7(sağ tık)", "§7İstatistiklerin"));
       if (!this.lobbyHost().isEmpty()) {
          p.getInventory().setItem(8, Menus.item(Material.COMPASS, "§d§lPISAN GAMES LOBİSİ §7(sağ tık)", "§7Ana lobiye dön"));
@@ -294,6 +295,7 @@ final class ArcadeHub implements Listener {
       }
       switch (e.getItem().getType()) {
          case EMERALD -> this.plugin.arcade.menu(p);
+         case CAKE -> this.plugin.arcade.party.menu(p);
          case EXPERIENCE_BOTTLE -> p.performCommand("seviye");
          case COMPASS -> {
             p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1.0F, 1.2F);
