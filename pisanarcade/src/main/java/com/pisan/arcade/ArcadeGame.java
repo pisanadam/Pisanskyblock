@@ -87,6 +87,13 @@ abstract class ArcadeGame {
    final Objective side;
    private final List<String> lines = new ArrayList<>();
    int winner = -2;
+   /** Bu oyundaki botlar (kimlik -> bot). Botlar players listesinde değildir. */
+   final Map<UUID, ArcadeBot> bots = new java.util.LinkedHashMap<>();
+   /** Parti oyunu: dışarıdan kimse katılamaz. */
+   boolean privateGame;
+   int waitingTicks;
+   /** Son öldürmede öldürenin kimliği (oyuncu ya da bot). */
+   UUID lastKiller;
 
    ArcadeGame(Arcade arcade, ArcadeMode mode, int slot) {
       this.arcade = arcade;
@@ -191,6 +198,11 @@ abstract class ArcadeGame {
       return false;
    }
 
+   /** true: ölüm mesajını oyun kendisi yazar. */
+   boolean quietDeaths() {
+      return false;
+   }
+
    int xpWin() {
       return 100;
    }
@@ -200,6 +212,27 @@ abstract class ArcadeGame {
    }
 
    void ended() {
+   }
+
+   /** Bot yapay zekası (her tik, yalnız canlı botlar). */
+   void botTick(ArcadeBot b) {
+   }
+
+   /** Bot hasar aldı (varsayılan: hasar yok, yalnız itilme). */
+   void botDamage(EntityDamageEvent e, ArcadeBot b, UUID attacker) {
+      e.setDamage(0.0);
+   }
+
+   /** Bot boşluğa düştü / elendi. */
+   void botKill(ArcadeBot b, DamageCause cause) {
+      this.alive.remove(b.id);
+      this.message(this.coloredId(b.id) + " §7elendi.");
+      b.despawn();
+      this.checkWin();
+   }
+
+   /** Botun attığı merminin çarpması. */
+   void onBotProjectileHit(org.bukkit.event.entity.ProjectileHitEvent e, ArcadeBot b) {
    }
 
    // ---------------------------------------------------------------- ortak yardımcılar
@@ -318,12 +351,79 @@ abstract class ArcadeGame {
       return seconds / 60L + ":" + (seconds % 60L < 10L ? "0" : "") + seconds % 60L;
    }
 
+   int count() {
+      return this.players.size() + this.bots.size();
+   }
+
    boolean full() {
-      return this.players.size() >= this.mode.maxPlayers;
+      return this.count() >= this.mode.maxPlayers;
    }
 
    boolean joinable() {
-      return (this.state == State.WAITING || this.state == State.STARTING) && !this.full();
+      return !this.privateGame && (this.state == State.WAITING || this.state == State.STARTING) && (!this.full() || !this.bots.isEmpty());
+   }
+
+   // ---------------------------------------------------------------- botlar
+
+   boolean isBot(UUID id) {
+      return this.bots.containsKey(id);
+   }
+
+   String nameOf(UUID id) {
+      ArcadeBot b = this.bots.get(id);
+      if (b != null) {
+         return b.name;
+      }
+      Player p = Bukkit.getPlayer(id);
+      return p != null ? p.getName() : this.arcade.stats.name(id);
+   }
+
+   String coloredId(UUID id) {
+      Integer t = this.team.get(id);
+      return (t == null ? "§f" : TEAM_CODES[t % TEAM_CODES.length]) + this.nameOf(id);
+   }
+
+   /** Oyuncu ya da botun canlı varlığı. */
+   org.bukkit.entity.LivingEntity entity(UUID id) {
+      ArcadeBot b = this.bots.get(id);
+      if (b != null) {
+         return b.valid() ? b.entity : null;
+      }
+      Player p = Bukkit.getPlayer(id);
+      return p != null && p.isOnline() ? p : null;
+   }
+
+   /** Bot ekler (bekleme sırasında). */
+   ArcadeBot addBot(int skill) {
+      if (this.state != State.WAITING && this.state != State.STARTING || this.full()) {
+         return null;
+      }
+      ArcadeBot b = new ArcadeBot(this, ArcadeBot.freeName(this), skill);
+      this.bots.put(b.id, b);
+      this.arcade.botByEntity.put(b.spawn(this.waitSpot().add((Math.random() - 0.5) * 8.0, 0.0, (Math.random() - 0.5) * 8.0)).getUniqueId(), b);
+      this.message("§a+ §7[BOT] §f" + b.name + " §7katıldı §8(§e" + this.count() + "§8/§e" + this.mode.maxPlayers + "§8)");
+      this.countdownCheck();
+      this.refreshBoard();
+      return b;
+   }
+
+   void removeBot(UUID id) {
+      ArcadeBot b = this.bots.remove(id);
+      if (b != null) {
+         this.alive.remove(id);
+         b.despawn();
+      }
+   }
+
+   private void countdownCheck() {
+      if (this.state == State.WAITING && this.count() >= this.mode.minPlayers && !this.players.isEmpty()) {
+         this.state = State.STARTING;
+         this.countdown = this.privateGame ? 6 : 30;
+      }
+
+      if (this.state == State.STARTING && this.full()) {
+         this.countdown = Math.min(this.countdown, 10);
+      }
    }
 
    Location waitSpot() {
@@ -380,6 +480,14 @@ abstract class ArcadeGame {
    // ---------------------------------------------------------------- oyuncu giriş/çıkış
 
    void add(Player p) {
+      if (this.full() && !this.bots.isEmpty()) {
+         UUID last = null;
+         for (UUID id : this.bots.keySet()) {
+            last = id;
+         }
+         this.message("§7[BOT] " + this.nameOf(last) + " §7gerçek oyuncuya yer açtı.");
+         this.removeBot(last);
+      }
       this.players.add(p.getUniqueId());
       this.arcade.stats.name(p.getUniqueId(), p.getName());
       this.plugin.clean(p);
@@ -389,15 +497,7 @@ abstract class ArcadeGame {
       p.setScoreboard(this.board);
       this.message("§a+ §f" + p.getName() + " §7katıldı §8(§e" + this.players.size() + "§8/§e" + this.mode.maxPlayers + "§8)");
       p.sendTitle(this.mode.display(), "§7Oyuncular bekleniyor...", 5, 40, 10);
-      if (this.state == State.WAITING && this.players.size() >= this.mode.minPlayers) {
-         this.state = State.STARTING;
-         this.countdown = 30;
-      }
-
-      if (this.state == State.STARTING && this.full()) {
-         this.countdown = Math.min(this.countdown, 10);
-      }
-
+      this.countdownCheck();
       this.refreshBoard();
    }
 
@@ -429,8 +529,8 @@ abstract class ArcadeGame {
             this.checkWin();
          }
       } else {
-         this.message("§c- §f" + p.getName() + " §7ayrıldı §8(§e" + this.players.size() + "§8/§e" + this.mode.maxPlayers + "§8)");
-         if (this.state == State.STARTING && this.players.size() < this.mode.minPlayers) {
+         this.message("§c- §f" + p.getName() + " §7ayrıldı §8(§e" + this.count() + "§8/§e" + this.mode.maxPlayers + "§8)");
+         if (this.state == State.STARTING && this.count() < this.mode.minPlayers) {
             this.state = State.WAITING;
             this.message("§eYeterli oyuncu kalmadı, geri sayım durdu.");
          }
@@ -446,6 +546,29 @@ abstract class ArcadeGame {
 
    void tick() {
       this.ticks++;
+      if (this.state == State.WAITING && this.mode.bots && !this.players.isEmpty() && !this.privateGame) {
+         this.waitingTicks++;
+         if (this.waitingTicks == 20 * 20) {
+            int want = Math.max(this.mode.minPlayers, Math.min(this.mode.botFill, this.mode.maxPlayers));
+            this.message("§eOyuncu az; boş yerler §fbotlarla §edolduruluyor. §7(Gerçek oyuncu gelirse bot yer açar)");
+            while (this.count() < want && this.addBot(1) != null) {
+            }
+         }
+      } else if (this.state != State.WAITING) {
+         this.waitingTicks = 0;
+      }
+
+      if (this.state == State.LIVE && !this.bots.isEmpty()) {
+         for (ArcadeBot b : new ArrayList<>(this.bots.values())) {
+            if (this.state != State.LIVE) {
+               break;
+            }
+            if (this.alive.contains(b.id) && b.valid()) {
+               this.botTick(b);
+            }
+         }
+      }
+
       if (this.state == State.STARTING && this.ticks % 20L == 0L) {
          if (this.countdown <= 0) {
             this.start();
@@ -489,6 +612,10 @@ abstract class ArcadeGame {
          order.add(p.getUniqueId());
       }
 
+      for (ArcadeBot b : this.bots.values()) {
+         order.add(b.id);
+      }
+
       if (order.size() < this.mode.minPlayers) {
          this.state = State.WAITING;
          return;
@@ -512,8 +639,11 @@ abstract class ArcadeGame {
 
       for (UUID id : order) {
          Player p = Bukkit.getPlayer(id);
+         ArcadeBot b = this.bots.get(id);
          if (p != null) {
             this.board.getTeam("t" + this.team.get(id)).addEntry(p.getName());
+         } else if (b != null && b.valid()) {
+            this.board.getTeam("t" + this.team.get(id)).addEntry(b.entity.getUniqueId().toString());
          }
       }
 
@@ -558,6 +688,16 @@ abstract class ArcadeGame {
       }
 
       Player attacker = e instanceof EntityDamageByEntityEvent ? this.attacker(((EntityDamageByEntityEvent)e).getDamager()) : null;
+      ArcadeBot botAttacker = e instanceof EntityDamageByEntityEvent ? this.arcade.botOf(((EntityDamageByEntityEvent)e).getDamager()) : null;
+      if (botAttacker != null && botAttacker.game == this) {
+         if (this.mode.teamSize > 1 && java.util.Objects.equals(this.team.get(botAttacker.id), this.team.get(id))) {
+            e.setCancelled(true);
+            return;
+         }
+         this.lastHit.put(id, botAttacker.id);
+         this.lastHitAt.put(id, System.currentTimeMillis());
+      }
+
       if (attacker != null && !attacker.equals(victim)) {
          if (!this.alive.contains(attacker.getUniqueId()) || this.arcade.game(attacker.getUniqueId()) != this) {
             e.setCancelled(true);
@@ -585,21 +725,28 @@ abstract class ArcadeGame {
    }
 
    Player recentAttacker(UUID victim) {
+      UUID by = this.recentAttackerId(victim);
+      return by == null ? null : Bukkit.getPlayer(by);
+   }
+
+   UUID recentAttackerId(UUID victim) {
       UUID by = this.lastHit.get(victim);
       Long at = this.lastHitAt.get(victim);
-      return by != null && at != null && System.currentTimeMillis() - at < 15000L ? Bukkit.getPlayer(by) : null;
+      return by != null && at != null && System.currentTimeMillis() - at < 15000L ? by : null;
    }
 
    void kill(Player victim, DamageCause cause) {
       if (this.state == State.LIVE && this.alive.contains(victim.getUniqueId())) {
-         Player killer = this.recentAttacker(victim.getUniqueId());
+         UUID killerId = this.recentAttackerId(victim.getUniqueId());
+         Player killer = killerId == null ? null : Bukkit.getPlayer(killerId);
+         this.lastKiller = killerId;
          this.lastHit.remove(victim.getUniqueId());
          this.lastHitAt.remove(victim.getUniqueId());
          String how;
-         if (killer == null) {
+         if (killerId == null) {
             how = cause == DamageCause.VOID ? " §7boşluğa düştü." : " §7öldü.";
          } else {
-            how = cause == DamageCause.VOID ? "§7, " + this.colored(killer) + " §7tarafından boşluğa itildi." : "§7, " + this.colored(killer) + " §7tarafından öldürüldü.";
+            how = cause == DamageCause.VOID ? "§7, " + this.coloredId(killerId) + " §7tarafından boşluğa itildi." : "§7, " + this.coloredId(killerId) + " §7tarafından öldürüldü.";
          }
 
          victim.setFallDistance(0.0F);
@@ -608,6 +755,10 @@ abstract class ArcadeGame {
 
          for (PotionEffect effect : victim.getActivePotionEffects()) {
             victim.removePotionEffect(effect.getType());
+         }
+
+         if (killerId != null && killer == null) {
+            this.kills.merge(killerId, 1, Integer::sum);
          }
 
          if (killer != null) {
@@ -619,7 +770,10 @@ abstract class ArcadeGame {
 
          this.arcade.stats.add(victim.getUniqueId(), "deaths", 1);
          boolean eliminated = this.died(victim, killer);
-         this.message(this.colored(victim) + how + (eliminated && this.mode.family.equals("bedwars") ? " §b§lFİNAL!" : ""));
+         if (this.quietDeaths()) {
+            how = null;
+         }
+         if (how != null) this.message(this.colored(victim) + how + (eliminated && this.mode.family.equals("bedwars") ? " §b§lFİNAL!" : ""));
          if (eliminated) {
             this.eliminate(victim);
          }
@@ -646,7 +800,8 @@ abstract class ArcadeGame {
 
          for (UUID id : this.alive) {
             Player p = Bukkit.getPlayer(id);
-            if (p != null && p.isOnline()) {
+            ArcadeBot b = this.bots.get(id);
+            if (p != null && p.isOnline() || b != null && b.valid()) {
                teams.add(this.team.get(id));
             }
          }
@@ -664,6 +819,12 @@ abstract class ArcadeGame {
          List<String> names = new ArrayList<>();
 
          for (UUID id : this.participants) {
+            if (this.isBot(id)) {
+               if (winningTeam >= 0 && this.team.getOrDefault(id, -1) == winningTeam) {
+                  names.add("§7[BOT] " + this.nameOf(id));
+               }
+               continue;
+            }
             this.arcade.stats.add(id, "games", 1);
             this.arcade.stats.add(id, "xp", 15);
             if (winningTeam >= 0 && this.team.getOrDefault(id, -1) == winningTeam) {
