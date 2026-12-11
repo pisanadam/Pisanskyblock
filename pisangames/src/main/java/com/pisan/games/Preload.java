@@ -23,7 +23,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Diger sunucularin (Strike) paketlerini oyuncu lobideyken onceden indirtir. Minecraft indirdigi paketi
+ * Diger sunucularin (Strike, Arcade) paketlerini oyuncu lobideyken onceden indirtir. Minecraft indirdigi paketi
  * paket kimligi + SHA1 ile onbellege koyar; hedef sunucu ayni kimlik ve SHA1 ile paketi gonderince
  * istemci dosyayi tekrar indirmez. Lobide uygulanmasinlar diye her parca indirilir indirilmez kaldirilir.
  *
@@ -75,7 +75,7 @@ public final class Preload implements Listener {
         }
         pending.put(p.getUniqueId(), ids);
         p.sendResourcePacks(ResourcePackRequest.resourcePackRequest().packs(infos).required(false).replace(false)
-                .prompt(Component.text("Strike silah paketleri şimdiden indirilsin mi? (Strike'a girince beklemezsin)", NamedTextColor.YELLOW)));
+                .prompt(Component.text("Strike ve Arcade paketleri şimdiden indirilsin mi? (oyunlara girince beklemezsin)", NamedTextColor.YELLOW)));
     }
 
     @EventHandler
@@ -91,7 +91,7 @@ public final class Preload implements Listener {
             plugin.getLogger().info(e.getPlayer().getName() + " on indirme " + st + " " + e.getID());
         if (ids.isEmpty()) {
             pending.remove(e.getPlayer().getUniqueId());
-            plugin.getLogger().info(e.getPlayer().getName() + " Strike paketlerini onceden indirdi");
+            plugin.getLogger().info(e.getPlayer().getName() + " diger sunucularin paketlerini onceden indirdi");
         }
     }
 

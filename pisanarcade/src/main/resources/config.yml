@@ -4,3 +4,7 @@ lobby:
   port: 25565
 # Hub platformu bu surumle kuruldu (degistirirsen yeniden kurulur)
 hub-built: 0
+# Bekleme lobisinin 3D paketi (arcade-pack/PisanArcade.zip). Bossa 3D susleme gosterilmez.
+hub-pack:
+  url: ""
+  sha1: ""

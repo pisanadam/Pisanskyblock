@@ -30,17 +30,20 @@ import org.bukkit.scoreboard.Scoreboard;
 public final class ArcadePlugin extends JavaPlugin implements Listener {
    Arcade arcade;
    ArcadeHub hub;
+   ArcadeDecor decor;
    private final Map<UUID, Scoreboard> hubBoards = new HashMap<>();
 
    @Override
    public void onEnable() {
       this.saveDefaultConfig();
+      this.decor = new ArcadeDecor(this);
       this.hub = new ArcadeHub(this);
       this.hub.setup();
       this.arcade = new Arcade(this);
       this.arcade.enable();
       this.getServer().getPluginManager().registerEvents(this, this);
       this.getServer().getPluginManager().registerEvents(this.hub, this);
+      this.getServer().getPluginManager().registerEvents(this.decor, this);
       Bukkit.getScheduler().runTaskTimer(this, this::boards, 40L, 40L);
       for (Player p : Bukkit.getOnlinePlayers()) {
          this.toLobby(p);

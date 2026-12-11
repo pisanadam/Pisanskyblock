@@ -99,6 +99,7 @@ final class ArcadeHub implements Listener {
    }
 
    void clear() {
+      this.plugin.decor.clear();
       for (Entity e : this.spawned) {
          if (e.isValid()) {
             e.remove();
@@ -160,7 +161,7 @@ final class ArcadeHub implements Listener {
    static final String[] KEYS = {"tntrun", "spleef", "blockparty", "kartopu"};
 
    /** x, z, tur (KEYS sirasi) */
-   private static int[][] stationXZ() {
+   static int[][] stationXZ() {
       return new int[][]{{-9, -6, 0}, {-3, -10, 1}, {3, -10, 2}, {9, -6, 3}};
    }
 
@@ -204,9 +205,11 @@ final class ArcadeHub implements Listener {
       title.setBillboard(Display.Billboard.FIXED);
       title.setPersistent(false);
       title.addScoreboardTag(TAG);
+      title.addScoreboardTag(ArcadeDecor.TITLE_TAG);
       title.setText("§d§lPISAN ARCADE\n§7Bir NPC'ye tıkla!");
       title.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(3.0F, 3.0F, 3.0F), new org.joml.Quaternionf()));
       this.spawned.add(title);
+      this.plugin.decor.setup(this.world, Y, stationXZ(), KEYS, this.spawn());
       this.refresh();
    }
 
