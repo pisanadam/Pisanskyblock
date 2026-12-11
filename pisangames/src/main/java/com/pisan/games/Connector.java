@@ -171,12 +171,12 @@ public final class Connector {
         // imzali bilet: hedef sunucu tekrar sifre sormadan oyuncuyu tanir
         p.storeCookie(new org.bukkit.NamespacedKey(Ticket.NAMESPACE, Ticket.KEY),
                 Ticket.create(plugin.secret(), p.getName(), plugin.getConfig().getInt("ticket-seconds", 120) * 1000L));
-        // lobi kaynak paketini (3D lobi) birak: istemci transferde sunucu paketlerini tutuyor, yoksa
-        // Skyblock/PvP'de lobi dokulari kalir, Strike'ta da silah paketinin ustune biner
         // mini oyun portali: Arcade sunucusu girince bu cerezi okuyup oyuncuyu dogrudan oyuna/menuye alir
         if (!gs.arcade().isEmpty())
             p.storeCookie(new org.bukkit.NamespacedKey("pisan", "arcade"), gs.arcade().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        p.removeResourcePacks();
+        // Paketleri burada KALDIRMA: istemci kaldirma icin doku yenilemesi baslatir, hemen ardindan gelen transfer
+        // bu yenilemeyi yarida birakir ve istemcinin paket yoneticisi oyun kapanana kadar kilitlenir (hedefte hicbir
+        // paket yuklenmez, lobi paketi tek oyunculuda bile kalir). Lobi paketini hedef sunucu kaldirir (PisanHub/Strike).
         p.transfer(info.connectHost(), info.port());
     }
 

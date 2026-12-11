@@ -101,7 +101,17 @@ final class TicketGate implements Listener {
     // test oyuncusu (lobinin giris testi) sessizce girip cikar
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onJoin(PlayerJoinEvent e) {
-        if (!e.getPlayer().getName().equals(probe())) return;
+        if (!e.getPlayer().getName().equals(probe())) {
+            // Lobiden transferle gelen istemci lobinin 3D paketini tasiyor; lobi transferden hemen once kaldiramiyor
+            // (istemcinin paket yoneticisi kilitleniyor), o yuzden burada kaldirilir. Bu sunucunun kendi paketi
+            // (Strike, Arcade) daha sonra gonderilir. 1.20.3 oncesi API'de metot yok: reflection.
+            org.bukkit.entity.Player p = e.getPlayer();
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (!p.isOnline()) return;
+                try { p.getClass().getMethod("removeResourcePacks").invoke(p); } catch (Throwable ignored) {}
+            }, 5L);
+            return;
+        }
         e.setJoinMessage(null);
         Bukkit.getScheduler().runTaskLater(plugin, () -> { if (e.getPlayer().isOnline()) e.getPlayer().kickPlayer("test"); }, 40L);
     }
