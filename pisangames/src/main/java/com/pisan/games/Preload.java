@@ -36,9 +36,16 @@ public final class Preload implements Listener {
     private final PisanGames plugin;
     private final List<Part> parts = new ArrayList<>();
     private final Map<UUID, Set<UUID>> pending = new ConcurrentHashMap<>();
+    /** Paketleri bir kez indirmis oyuncular (uuid -> parca listesinin imzasi). Istemci her uygulamada
+     *  tum Strike dokularini yeniden yukledigi icin on indirme oyuncu basina sadece bir kez yapilir. */
+    private final java.io.File doneFile;
+    private final org.bukkit.configuration.file.YamlConfiguration done;
+    private String signature = "";
 
     public Preload(PisanGames plugin) {
         this.plugin = plugin;
+        doneFile = new java.io.File(plugin.getDataFolder(), "preload-done.yml");
+        done = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(doneFile);
         ConfigurationSection sec = plugin.getConfig().getConfigurationSection("preload");
         if (sec == null) return;
         for (String k : sec.getKeys(false)) {
@@ -50,6 +57,9 @@ public final class Preload implements Listener {
                 parts.add(new Part(UUID.nameUUIDFromBytes((prefix + f[0]).getBytes(StandardCharsets.UTF_8)), f[0], f[1], cdn + f[0]));
             }
         }
+        StringBuilder sb = new StringBuilder();
+        for (Part pt : parts) sb.append(pt.sha1());
+        signature = Integer.toHexString(sb.toString().hashCode());
         if (!parts.isEmpty()) plugin.getLogger().info("Onceden indirilecek paket parcasi: " + parts.size());
     }
 
@@ -57,6 +67,7 @@ public final class Preload implements Listener {
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
         if (parts.isEmpty() || LobbyDecor.webClient(p) || Auth.protocol(p.getUniqueId()) < LobbyDecor.MODEL_PROTOCOL) return;
+        if (signature.equals(done.getString(p.getUniqueId().toString()))) return;
         // lobi paketi otursun, sonra (ayni anda bir istek) arka planda indir
         Bukkit.getScheduler().runTaskLater(plugin, () -> send(p), 100L);
     }
@@ -91,6 +102,8 @@ public final class Preload implements Listener {
             plugin.getLogger().info(e.getPlayer().getName() + " on indirme " + st + " " + e.getID());
         if (ids.isEmpty()) {
             pending.remove(e.getPlayer().getUniqueId());
+            done.set(e.getPlayer().getUniqueId().toString(), signature);
+            try { done.save(doneFile); } catch (java.io.IOException ex) { plugin.getLogger().warning("preload-done.yml yazilamadi: " + ex); }
             plugin.getLogger().info(e.getPlayer().getName() + " diger sunucularin paketlerini onceden indirdi");
         }
     }

@@ -1624,6 +1624,7 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
          p.addResourcePack(partId(f[0]), base + f[0], f.length > 1 ? hex(f[1]) : null, prompt, false);
       }
       this.packSource.put(p.getUniqueId(), "cdn");
+      this.getLogger().info(p.getName() + " silah paketi gonderiliyor: " + key + " (" + parts.size() + " parca, protokol " + proto + ", istemci " + p.getClientBrandName() + ")");
       return true;
    }
 
@@ -1761,6 +1762,9 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
 
    @EventHandler
    public void resourcePackStatus(org.bukkit.event.player.PlayerResourcePackStatusEvent e) {
+      if (e.getStatus() != org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.ACCEPTED) {
+         this.getLogger().info(e.getPlayer().getName() + " paket " + e.getStatus() + " " + e.getID().toString().substring(0, 8) + " (" + this.packSource.get(e.getPlayer().getUniqueId()) + ")");
+      }
       switch (e.getStatus()) {
          case DECLINED:
             e.getPlayer().sendMessage("§eSilah paketini reddettin; silahlar arbalet görünecek. §7Sunucu listesinde Strike → Düzenle → Sunucu kaynak paketleri: Açık yapıp tekrar gir.");
