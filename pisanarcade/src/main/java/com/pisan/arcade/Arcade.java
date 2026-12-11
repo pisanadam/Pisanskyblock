@@ -195,6 +195,16 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
          }
       }
 
+      // önceki çalışmadan kalan (temizlenmemiş) arenalar
+      for (int slot : this.dirtySlots()) {
+         if (slot >= 0 && slot < SLOTS) {
+            int r = 160;
+            int cx = slot * 1000;
+            this.slotBusy[slot] = true;
+            this.clearing.add(new int[]{slot, cx - r, cx + r, -r, r, ArcadeGame.BASE_Y - 40, ArcadeGame.WAIT_Y + 8, cx - r});
+         }
+      }
+
       Bukkit.getScheduler().runTaskTimer(this.plugin, this::tick, 1L, 1L);
       Bukkit.getScheduler().runTaskTimer(this.plugin, this.stats::save, 1200L, 1200L);
       List<String> names = new ArrayList<>();
@@ -367,6 +377,7 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
 
          try {
             this.slotBusy[slot] = true;
+            this.markDirty(slot, true);
             target = this.create(mode, slot);
             this.games.add(target);
          } catch (RuntimeException e) {
@@ -379,6 +390,40 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
 
       this.byPlayer.put(p.getUniqueId(), target);
       target.add(p);
+   }
+
+   /** Kullanılan arenaları dosyada tut: sunucu oyun ortasında kapanırsa açılışta temizlenir. */
+   void markDirty(int slot, boolean on) {
+      java.util.Set<Integer> d = this.dirtySlots();
+      if (on ? d.add(slot) : d.remove(slot)) {
+         try {
+            StringBuilder sb = new StringBuilder();
+            for (int i : d) {
+               sb.append(i).append('\n');
+            }
+            Files.writeString(this.dirtyFile(), sb.toString());
+         } catch (IOException ignored) {
+         }
+      }
+   }
+
+   private Path dirtyFile() {
+      return new File(this.plugin.getDataFolder(), "dirty-slots.txt").toPath();
+   }
+
+   java.util.Set<Integer> dirtySlots() {
+      java.util.Set<Integer> d = new java.util.TreeSet<>();
+      try {
+         if (Files.exists(this.dirtyFile())) {
+            for (String l : Files.readAllLines(this.dirtyFile())) {
+               if (!l.isBlank()) {
+                  d.add(Integer.parseInt(l.trim()));
+               }
+            }
+         }
+      } catch (IOException | NumberFormatException ignored) {
+      }
+      return d;
    }
 
    int freeSlot() {
@@ -415,6 +460,7 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
       ArcadeGame g;
       try {
          this.slotBusy[slot] = true;
+         this.markDirty(slot, true);
          g = this.create(mode, slot);
          g.privateGame = true;
          this.games.add(g);
@@ -481,6 +527,9 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
       }
       if (this.games.remove(g)) {
          try {
+            if (g instanceof RaceGame rg) {
+               rg.releaseChunks();
+            }
             g.cleanup();
          } catch (RuntimeException ignored) {
          }
@@ -535,6 +584,7 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
             if (c[7] > c[2]) {
                this.clearing.remove(0);
                this.slotBusy[c[0]] = false;
+               this.markDirty(c[0], false);
                return;
             }
          }

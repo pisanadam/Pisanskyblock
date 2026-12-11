@@ -199,6 +199,10 @@ final class ArcadeDecor implements Listener {
       }
    }
 
+   boolean has3d(UUID id) {
+      return this.with3d.contains(id);
+   }
+
    @EventHandler
    public void join(PlayerJoinEvent e) {
       Player p = e.getPlayer();
@@ -215,7 +219,7 @@ final class ArcadeDecor implements Listener {
             .required(false)
             .replace(true)
             .prompt(Component.text("PISAN ARCADE", NamedTextColor.GOLD, TextDecoration.BOLD)
-               .append(Component.text(" 3D lobi paketi (3D yazılar, dönen simgeler)", NamedTextColor.WHITE))));
+               .append(Component.text(" 3D paket (3D lobi, araba modelleri)", NamedTextColor.WHITE))));
       }, 30L);
    }
 

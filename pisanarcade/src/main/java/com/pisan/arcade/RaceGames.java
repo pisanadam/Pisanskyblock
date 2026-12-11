@@ -72,7 +72,130 @@ abstract class RaceGame extends BotGame {
       return this.liveTicks < 60;
    }
 
+   final List<long[]> tickets = new ArrayList<>();
+   /** Pist eğrisi (merkeze göre dx, dz); botlar bunu izler. Parkur gibi eğrisiz yarışlarda null. */
+   List<double[]> path;
+   final Map<UUID, Integer> pathIdx = new HashMap<>();
+   final Map<UUID, Location> stuckPos = new HashMap<>();
+   final Map<UUID, Integer> stuckCnt = new HashMap<>();
+
+   /** Botun pist üzerindeki en yakın noktasından `look` örnek ilerisi (dünya koordinatı). */
+   Location follow(UUID id, Location l, int look, double lane) {
+      if (this.path == null || this.path.isEmpty() || l == null) {
+         return this.aim(id, 10);
+      }
+      int n = this.path.size();
+      int pi = this.pathIdx.getOrDefault(id, -1);
+      double best = 1e18;
+      int bi = Math.max(0, pi);
+      double cx = this.center.getX();
+      double cz = this.center.getZ();
+      if (pi >= 0) {
+         for (int k = -6; k <= 45; k++) {
+            int i = Math.floorMod(pi + k, n);
+            double[] p = this.path.get(i);
+            double d = (p[0] + cx - l.getX()) * (p[0] + cx - l.getX()) + (p[1] + cz - l.getZ()) * (p[1] + cz - l.getZ());
+            if (d < best) {
+               best = d;
+               bi = i;
+            }
+         }
+      }
+      if (best > 400) {
+         for (int i = 0; i < n; i++) {
+            double[] p = this.path.get(i);
+            double d = (p[0] + cx - l.getX()) * (p[0] + cx - l.getX()) + (p[1] + cz - l.getZ()) * (p[1] + cz - l.getZ());
+            if (d < best) {
+               best = d;
+               bi = i;
+            }
+         }
+      }
+      this.pathIdx.put(id, bi);
+      double[] a = this.path.get((bi + look) % n);
+      double[] b = this.path.get((bi + look + 2) % n);
+      double tx = b[0] - a[0];
+      double tz = b[1] - a[1];
+      double tl = Math.max(1e-6, Math.hypot(tx, tz));
+      return new Location(this.world, a[0] + 0.5 - tz / tl * lane + cx, l.getY(), a[1] + 0.5 + tx / tl * lane + cz);
+   }
+
+   /** Önümüzdeki virajın keskinliği (derece). */
+   double bendAhead(UUID id) {
+      if (this.path == null || this.path.isEmpty()) {
+         return 0;
+      }
+      int n = this.path.size();
+      int bi = this.pathIdx.getOrDefault(id, 0);
+      double[] p0 = this.path.get(bi);
+      double[] mid = this.path.get((bi + 6) % n);
+      double[] far = this.path.get((bi + 22) % n);
+      double a1 = Math.atan2(mid[1] - p0[1], mid[0] - p0[0]);
+      double a2 = Math.atan2(far[1] - mid[1], far[0] - mid[0]);
+      double d = a2 - a1;
+      while (d > Math.PI) {
+         d -= Math.PI * 2;
+      }
+      while (d < -Math.PI) {
+         d += Math.PI * 2;
+      }
+      return Math.abs(Math.toDegrees(d));
+   }
+
+   /** Takılan botu son kontrol noktasına geri koy (3 sn'de 1 bloktan az ilerlediyse). */
+   void unstickBots() {
+      if (this.frozen() || this.liveTicks % 20 != 0) {
+         return;
+      }
+      for (UUID id : this.actors()) {
+         if (!this.isBot(id) || this.finished.contains(id)) {
+            continue;
+         }
+         Location l = this.loc(id);
+         Location o = this.stuckPos.put(id, l);
+         if (l == null || o == null || o.getWorld() != l.getWorld()) {
+            continue;
+         }
+         if (o.distanceSquared(l) < 1.0) {
+            int c = this.stuckCnt.merge(id, 1, Integer::sum);
+            if (c >= 3) {
+               this.stuckCnt.remove(id);
+               this.pathIdx.remove(id);
+               this.reset(id);
+            }
+         } else {
+            this.stuckCnt.remove(id);
+         }
+      }
+   }
+
+   /** Pist boyunca chunk'ları yüklü/tikli tut: oyuncudan uzaktaki botlar da hareket etsin. */
+   void holdChunks() {
+      if (!this.tickets.isEmpty()) {
+         return;
+      }
+      int r = this.radius() + 16;
+      int cx0 = (this.center.getBlockX() - r) >> 4;
+      int cx1 = (this.center.getBlockX() + r) >> 4;
+      int cz0 = (this.center.getBlockZ() - r) >> 4;
+      int cz1 = (this.center.getBlockZ() + r) >> 4;
+      for (int x = cx0; x <= cx1; x++) {
+         for (int z = cz0; z <= cz1; z++) {
+            this.world.addPluginChunkTicket(x, z, this.plugin);
+            this.tickets.add(new long[]{x, z});
+         }
+      }
+   }
+
+   void releaseChunks() {
+      for (long[] t : this.tickets) {
+         this.world.removePluginChunkTicket((int)t[0], (int)t[1], this.plugin);
+      }
+      this.tickets.clear();
+   }
+
    void start() {
+      this.holdChunks();
       for (int i = 3; i >= 1; i--) {
          int n = i;
          this.later((3 - i) * 20 + 1, () -> {
@@ -114,6 +237,7 @@ abstract class RaceGame extends BotGame {
          }
       }
       this.raceTick();
+      this.unstickBots();
       if (this.firstFinish >= 0 && this.liveTicks - this.firstFinish > 20 * 30) {
          this.endRace();
       }
@@ -191,7 +315,8 @@ abstract class RaceGame extends BotGame {
       }
       int n = this.next.getOrDefault(id, 0);
       Location l = this.loc(id);
-      double d = l == null ? 999 : l.distance(this.cpAt(n));
+      Location cp = this.cpAt(n);
+      double d = l == null || l.getWorld() != cp.getWorld() ? 999 : l.distance(cp);
       return n * 1000.0 - d;
    }
 
@@ -460,12 +585,40 @@ final class ParkourGame extends RaceGame {
       double dir = 0;
       int jumps = 70;
       for (int i = 0; i < jumps; i++) {
-         dir += (this.rnd.nextDouble() - 0.5) * 0.9;
-         dir = Math.max(-1.2, Math.min(1.2, dir));
          int dy = this.rnd.nextInt(5) == 0 ? -1 : this.rnd.nextInt(3) == 0 ? 1 : 0;
          double dist = dy == 1 ? 2.6 + this.rnd.nextDouble() * 0.6 : 2.8 + this.rnd.nextDouble() * 1.1;
-         x += Math.sin(dir) * dist;
-         z += Math.cos(dir) * dist;
+         double nx = x;
+         double nz = z;
+         for (int tries = 0; tries < 12; tries++) {
+            double d = dir + (this.rnd.nextDouble() - 0.5) * 0.9 + (tries == 0 ? 0 : (tries % 2 == 0 ? 1 : -1) * 0.35 * tries);
+            if (Math.hypot(x, z) > 80) {
+               // merkeze doğru kıvrıl: parkur arena sınırında kalsın
+               double toC = Math.atan2(-x, -z);
+               double diff = toC - d;
+               while (diff > Math.PI) {
+                  diff -= Math.PI * 2;
+               }
+               while (diff < -Math.PI) {
+                  diff += Math.PI * 2;
+               }
+               d += Math.max(-0.45, Math.min(0.45, diff));
+            }
+            nx = x + Math.sin(d) * dist;
+            nz = z + Math.cos(d) * dist;
+            boolean clash = Math.abs(nx) < 7.5 && nz > -5.5 && nz < 5.5;
+            for (int k = 0; k < this.pads.size() - 1 && !clash; k++) {
+               Location o = this.pads.get(k);
+               double ox = o.getX() - this.center.getX();
+               double oz = o.getZ() - this.center.getZ();
+               clash = Math.hypot(ox - nx, oz - nz) < 3.5 && Math.abs(o.getY() - 1 - (y + dy)) < 4;
+            }
+            if (!clash || tries == 11) {
+               dir = d;
+               break;
+            }
+         }
+         x = nx;
+         z = nz;
          y += dy;
          int bx = (int)Math.floor(x);
          int bz = (int)Math.floor(z);
@@ -553,10 +706,19 @@ final class ParkourGame extends RaceGame {
       }
       Location target = this.pads.get(Math.min(this.pads.size() - 1, b.index + 1));
       if (!b.onGround()) {
+         // havada: ilk tikte kalan uçuş süresine göre yatay hızı düzelt (zemin sürtünmesi ilk tikte hızı keser)
+         if (b.goal != null && b.timer > 1) {
+            int rem = b.timer - 1;
+            double air = (1 - Math.pow(0.91, rem)) / 0.09;
+            Vector v = b.entity.getVelocity();
+            b.entity.setVelocity(new Vector((b.goal.getX() - l.getX()) / air, v.getY(), (b.goal.getZ() - l.getZ()) / air));
+            b.goal = null;
+         }
          return;
       }
+      b.goal = null;
       double h = Math.hypot(target.getX() - l.getX(), target.getZ() - l.getZ());
-      if (b.index < 0 || h < 1.2) {
+      if (h < 1.2) {
          b.walk(target, b.speed());
          return;
       }
@@ -575,8 +737,8 @@ final class ParkourGame extends RaceGame {
       }
       // zıpla: balistik hız
       double dy = target.getY() - l.getY();
-      int airT = dy > 0.5 ? 10 : dy < -0.5 ? 14 : 12;
-      double air = (1 - Math.pow(0.91, airT)) / 0.09;
+      int airT = dy > 0.5 ? 7 : dy < -0.5 ? 13 : 11;
+      double air = 1 + 0.546 * (1 - Math.pow(0.91, airT - 1)) / 0.09;
       double err = (2 - b.skill) * 0.08 + 0.02;
       if (this.rnd.nextDouble() < 0.05 + (2 - b.skill) * 0.06) {
          err *= 6;
@@ -585,6 +747,10 @@ final class ParkourGame extends RaceGame {
       double vz = (target.getZ() - l.getZ()) / air * (1 + (this.rnd.nextDouble() - 0.5) * err);
       b.face(target);
       b.entity.setVelocity(new Vector(vx, 0.42 + Math.max(0, dy) * 0.02, vz));
+      // hedef (beceriye göre küçük sapmayla) ve kalan uçuş süresi: havadaki ilk tikte düzeltilir
+      double miss = err * 0.6;
+      b.goal = target.clone().add((this.rnd.nextDouble() - 0.5) * miss * 2, 0, (this.rnd.nextDouble() - 0.5) * miss * 2);
+      b.timer = airT;
       b.cooldown = 6 + (2 - b.skill) * 4 + this.rnd.nextInt(6);
       b.index++;
    }
@@ -602,7 +768,6 @@ final class BoatRaceGame extends RaceGame {
       {{0, 0}, {40, -40}, {80, -60}, {100, -20}, {70, 20}, {30, 10}, {0, 0}, {-30, -10}, {-70, -20}, {-100, 20}, {-80, 60}, {-40, 40}}
    };
    static final String[] NAMES = {"Kutup Ovalı", "Yılan Vadisi", "Kristal Sekiz"};
-   List<double[]> path;
    final Map<UUID, Boat> boats = new HashMap<>();
    int map;
 
@@ -717,13 +882,14 @@ final class BoatRaceGame extends RaceGame {
          return;
       }
       Location l = b.getLocation();
-      Location t = this.aim(bot.id, 12);
+      double spd = b.getVelocity().clone().setY(0).length();
+      Location t = this.follow(bot.id, l, (int)(5 + spd * 6), ((bot.id.hashCode() >>> 5) % 5 - 2) * 0.5);
       Vector d = t.toVector().subtract(l.toVector()).setY(0);
       if (d.lengthSquared() < 0.01) {
          return;
       }
       d.normalize();
-      double max = 0.95 + bot.skill * 0.22 + (bot.id.hashCode() & 7) * 0.02;
+      double max = (0.95 + bot.skill * 0.22 + (bot.id.hashCode() & 7) * 0.02) * Math.max(0.55, 1 - this.bendAhead(bot.id) / 120.0);
       Vector v = b.getVelocity();
       Vector hv = v.clone().setY(0);
       double sp = Math.min(max, hv.length() + 0.04);
@@ -751,7 +917,6 @@ final class BoatRaceGame extends RaceGame {
 // =====================================================================================================================
 /** Hayvan yarışları için ortak: domuz ya da at; botların hayvanları pathfinder ile koşar. */
 abstract class AnimalRaceGame extends RaceGame {
-   List<double[]> path;
    final Map<UUID, Mob> mounts = new HashMap<>();
 
    AnimalRaceGame(Arcade a, ArcadeMode m, int s) {
@@ -826,7 +991,7 @@ abstract class AnimalRaceGame extends RaceGame {
          return;
       }
       if (bot.think == 0) {
-         m.getPathfinder().moveTo(this.aim(bot.id, 8), this.botSpeed(bot));
+         m.getPathfinder().moveTo(this.follow(bot.id, m.getLocation(), 8, ((bot.id.hashCode() >>> 5) % 5 - 2) * 0.5), this.botSpeed(bot));
          bot.think = 8;
       }
    }

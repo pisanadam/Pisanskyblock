@@ -48,6 +48,8 @@ final class Games {
             return new EggWarsGame(a, m, slot);
          case PARKUR:
             return new ParkourGame(a, m, slot);
+         case ARABA:
+            return new CarRaceGame(a, m, slot);
          case TEKNE:
             return new BoatRaceGame(a, m, slot);
          case DOMUZ:
@@ -77,7 +79,7 @@ final class Games {
    static final java.util.Set<ArcadeMode> READY = java.util.EnumSet.of(
       ArcadeMode.SUMO, ArcadeMode.ORS, ArcadeMode.LAV, ArcadeMode.ZEMIN, ArcadeMode.OKCU, ArcadeMode.EBE, ArcadeMode.SANDALYE, ArcadeMode.KRAL,
       ArcadeMode.ALTIN, ArcadeMode.HEDEF, ArcadeMode.TEKVURUS, ArcadeMode.SILAH, ArcadeMode.BAYRAK, ArcadeMode.FUTBOL, ArcadeMode.BOYA, ArcadeMode.KOYUN,
-      ArcadeMode.KAZMA, ArcadeMode.YUMURTA, ArcadeMode.PARKUR, ArcadeMode.TEKNE, ArcadeMode.DOMUZ, ArcadeMode.AT, ArcadeMode.HALKA, ArcadeMode.DUSUS,
+      ArcadeMode.KAZMA, ArcadeMode.YUMURTA, ArcadeMode.PARKUR, ArcadeMode.TEKNE, ArcadeMode.ARABA, ArcadeMode.DOMUZ, ArcadeMode.AT, ArcadeMode.HALKA, ArcadeMode.DUSUS,
       ArcadeMode.SAKLAMBAC, ArcadeMode.ZOMBI, ArcadeMode.MIZRAK, ArcadeMode.YAPTAHMIN, ArcadeMode.KARMA
    );
 

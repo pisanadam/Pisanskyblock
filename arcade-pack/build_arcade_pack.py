@@ -113,6 +113,160 @@ def ring_model(key, col):
     L.add_item(f"ring_{key}", E, {"f": f"{NS}:item/ring_{key}"})
 
 
+# ------------------------------------------------------------------ araba yarisi: govde (boyanabilir) + teker
+CCOL = {
+    "body": (255, 255, 255), "body_d": (200, 200, 200), "glass": (40, 60, 85), "black": (22, 22, 26),
+    "chrome": (210, 215, 222), "light": (255, 250, 215), "tail": (235, 30, 30), "inside": (55, 55, 60),
+    "tire": (30, 30, 32), "rim": (185, 190, 198), "amber": (255, 160, 30), "white": (245, 245, 245),
+    "mud": (110, 80, 50), "carbon": (45, 45, 50), "plate": (250, 215, 60), "hub": (220, 40, 40),
+}
+CNAMES = list(CCOL)
+TINTED = {"body", "body_d"}
+
+
+def car_texture():
+    img = Image.new("RGBA", (16, 16))
+    for i, n in enumerate(CNAMES):
+        x0, y0 = (i % 4) * 4, (i // 4) * 4
+        for x in range(4):
+            for y in range(4):
+                img.putpixel((x0 + x, y0 + y), CCOL[n] + (255,))
+    return img
+
+
+def cuv(c):
+    i = CNAMES.index(c)
+    x0, y0 = (i % 4) * 4, (i // 4) * 4
+    return [x0 + 1, y0 + 1, x0 + 3, y0 + 3]
+
+
+def cb(fr, to, c, top=None, rot=None, emit=0):
+    def face(col):
+        f = {"uv": cuv(col), "texture": "#c"}
+        if col in TINTED:
+            f["tintindex"] = 0
+        return f
+    f = {k: face(c) for k in ALL}
+    if top:
+        f["up"] = face(top)
+    return box(fr, to, f, rot=rot, emit=emit, shade=not emit)
+
+
+def lights(z0, z1, y0, y1, xs, c, emit=12):
+    return [cb([x, y0, z0], [x + 2.5, y1, z1], c, emit=emit) for x in xs]
+
+
+def car_spor():
+    # alcak spor araba; olcek 2 ile gosterilir (1 birim = 1/8 blok). on yuz +z
+    E = [
+        cb([1, 2, -4], [15, 5.5, 20], "body", top="body"),                 # sasi/govde
+        cb([1.4, 5.5, 11], [14.6, 6.6, 20], "body", top="body"),             # kaput
+        cb([1.4, 5.5, -4], [14.6, 6.2, 1], "body"),                          # bagaj
+        cb([2.6, 5.5, 1], [13.4, 9.6, 10.5], "glass"),                       # kabin camlari
+        cb([3, 9.4, 1.8], [13, 10.2, 9.6], "body", top="body"),              # tavan
+        cb([2.2, 5.5, 10.2], [13.8, 9.0, 11.4], "glass",
+           rot={"angle": -45, "axis": "x", "origin": [8, 5.5, 10.8]}),       # on cam (egik)
+        cb([1, 1.2, 18.5], [15, 3, 20.6], "carbon"),                         # on tampon
+        cb([1, 1.2, -4.6], [15, 3, -2.5], "carbon"),                         # arka difuzor
+        cb([0.6, 8.6, -4.2], [15.4, 9.2, -1.8], "carbon"),                   # spoyler kanadi
+        cb([3, 5.5, -3.4], [4, 8.6, -2.6], "carbon"), cb([12, 5.5, -3.4], [13, 8.6, -2.6], "carbon"),
+        cb([7.2, 5.6, -4.05], [8.8, 6.6, 20.05], "white"),                   # orta yaris seridi
+        cb([0.9, 3, 4], [1.1, 5, 8], "black"), cb([14.9, 3, 4], [15.1, 5, 8], "black"),  # yan hava girisi
+        cb([6, 2.2, 20.4], [10, 3.4, 20.7], "plate"),
+    ]
+    E += lights(19.6, 20.3, 4, 5.2, [1.6, 11.9], "light")
+    E += lights(-4.3, -3.6, 4, 5.2, [1.6, 11.9], "tail")
+    E += [cb([1.2, 1, 1.5], [14.8, 2, 14.5], "black")]                  # alt
+    return E
+
+
+def car_4x4():
+    # yuksek, koseli arazi araci
+    E = [
+        cb([1, 4, -4], [15, 8.5, 20], "body", top="body"),
+        cb([1.2, 8.5, 12], [14.8, 9.2, 20], "body", top="body"),             # kaput
+        cb([1.6, 8.5, -3.6], [14.4, 13.4, 11.4], "glass"),                   # kabin
+        cb([1.4, 13.2, -3.8], [14.6, 14.2, 11.2], "body", top="body"),       # tavan
+        cb([1.4, 8.5, -3.8], [2.2, 13.2, 11.2], "body"), cb([13.8, 8.5, -3.8], [14.6, 13.2, 11.2], "body"),
+        cb([1.4, 8.5, 3], [14.6, 13.2, 4], "body"),                           # orta direk
+        cb([2.5, 14.2, -2.5], [13.5, 15, 9.5], "black"),                      # tavan bagaji
+        cb([2.5, 15, -2.5], [3.3, 16, 9.5], "black"), cb([12.7, 15, -2.5], [13.5, 16, 9.5], "black"),
+        cb([0.5, 3, 20], [15.5, 5, 21.5], "black"),                           # tampon
+        cb([2, 5, 20.5], [14, 8.8, 21.4], "chrome"),                          # bullbar
+        cb([3, 5.6, 20.3], [13, 8, 20.6], "black"),
+        cb([0.5, 3, -5.4], [15.5, 5, -4], "black"),
+        cb([5, 5.4, -5.6], [11, 10.4, -4], "tire"), cb([6.3, 6.7, -5.9], [9.7, 9.1, -5.5], "rim"),  # yedek teker
+        cb([0.2, 7.6, 1], [1, 8.4, 15], "black"), cb([15, 7.6, 1], [15.8, 8.4, 15], "black"),     # basamak
+        cb([1, 2.5, -1], [15, 4, 15], "black"),
+    ]
+    E += lights(19.7, 20.4, 6.6, 8.2, [1.6, 11.9], "light")
+    E += lights(-4.4, -3.7, 6.2, 8.2, [1.3, 12.2], "tail")
+    E += [cb([2, 9.6, 20.0], [4, 10.4, 20.5], "amber", emit=10), cb([12, 9.6, 20.0], [14, 10.4, 20.5], "amber", emit=10)]
+    return E
+
+
+def car_ralli():
+    # hatchback ralli araci: serit desen, tavan kepcesi, camurluklar, sis farlari
+    E = [
+        cb([1, 2.5, -3], [15, 6.5, 19], "body", top="body"),
+        cb([1.3, 6.5, 11], [14.7, 7.4, 19], "body", top="body"),
+        cb([2, 6.5, -2.6], [14, 11, 10.6], "glass"),
+        cb([2.2, 10.8, -2.4], [13.8, 11.8, 9.8], "body", top="body"),
+        cb([2.2, 6.5, 10.4], [13.8, 10.4, 11.6], "glass",
+           rot={"angle": -22.5, "axis": "x", "origin": [8, 6.5, 11]}),
+        cb([6.5, 11.8, 4], [9.5, 12.8, 8], "carbon"),                        # tavan hava kepcesi
+        cb([1, 6.6, -3.05], [15, 7.4, 19.05], "white"),                      # kemer seridi
+        cb([0.95, 3.5, 2], [1.05, 6, 8], "white"), cb([14.95, 3.5, 2], [15.05, 6, 8], "white"),  # yaris no paneli
+        cb([0.9, 4, 3.5], [1.1, 5.4, 4.3], "black"), cb([0.9, 4, 5.5], [1.1, 5.4, 6.3], "black"),
+        cb([14.9, 4, 3.5], [15.1, 5.4, 4.3], "black"), cb([14.9, 4, 5.5], [15.1, 5.4, 6.3], "black"),
+        cb([0.5, 1.5, 18.5], [15.5, 3.2, 20], "black"),
+        cb([0.5, 1.5, -4], [15.5, 3.2, -2.5], "black"),
+        cb([1, 0.6, -2.4], [3, 2.6, -2], "mud"), cb([13, 0.6, -2.4], [15, 2.6, -2], "mud"),       # camurluk
+        cb([1.4, 11.8, -2.9], [14.6, 12.3, -1], "body"),                      # tavan spoyleri
+        cb([1, 1.4, 0], [15, 2.5, 15], "black"),
+        cb([5.5, 2.4, 19.9], [10.5, 3.6, 20.2], "plate"),
+    ]
+    E += lights(18.7, 19.4, 4.4, 5.8, [1.6, 11.9], "light")
+    E += lights(19.9, 20.4, 2.2, 3.0, [3.0, 10.5], "light", emit=15)       # sis farlari
+    E += lights(-3.4, -2.8, 4.4, 5.8, [1.6, 11.9], "tail")
+    return E
+
+
+def wheel(kind):
+    # 8,8,8 merkezli teker, aks x ekseni; kirmizi gobek isareti donusu gosterir
+    E = []
+    for rot in (None, {"angle": 45, "axis": "x", "origin": [8, 8, 8]}):
+        E.append(cb([5.5, 2.2, 5.5], [10.5, 13.8, 10.5], "tire", rot=rot))
+        E.append(cb([5.5, 5.5, 2.2], [10.5, 10.5, 13.8], "tire", rot=rot))
+    for rot in ({"angle": 22.5, "axis": "x", "origin": [8, 8, 8]}, {"angle": -22.5, "axis": "x", "origin": [8, 8, 8]}):
+        E.append(cb([5.6, 2.4, 5.6], [10.4, 13.6, 10.4], "tire", rot=rot))
+    rim = "rim" if kind != "ralli" else "white"
+    E += [cb([5.2, 4.6, 7], [10.8, 11.4, 9], rim), cb([5.2, 7, 4.6], [10.8, 9, 11.4], rim),
+          cb([5.2, 4.6, 7], [10.8, 11.4, 9], rim, rot={"angle": 45, "axis": "x", "origin": [8, 8, 8]}),
+          cb([5.2, 4.6, 7], [10.8, 11.4, 9], rim, rot={"angle": -45, "axis": "x", "origin": [8, 8, 8]}),
+          cb([5.0, 6.8, 6.8], [11.0, 9.2, 9.2], "chrome"),
+          cb([4.9, 10.2, 7.3], [11.1, 11.8, 8.7], "hub")]
+    if kind == "4x4":
+        # kalin arazi disleri
+        for a in (0, 22.5, 45, -22.5, -45):
+            r = {"angle": a, "axis": "x", "origin": [8, 8, 8]} if a else None
+            E.append(cb([5.2, 1.6, 7.2], [10.8, 14.4, 8.8], "tire", rot=r))
+    return E
+
+
+def car_models():
+    L.add_tex(f"{NS}/textures/item/car", car_texture())
+    tex = {"c": f"{NS}:item/car"}
+    for name, fn in (("car_spor", car_spor), ("car_4x4", car_4x4), ("car_ralli", car_ralli)):
+        L.add_item(name, fn(), tex)
+        # govde rengi DYED_COLOR (deri at zirhi rengi) ile boyanir
+        files[f"assets/{NS}/items/{name}.json"] = json.dumps({"model": {
+            "type": "minecraft:model", "model": f"{NS}:item/{name}",
+            "tints": [{"type": "minecraft:dye", "default": -1}]}}).encode()
+    for k in ("spor", "4x4", "ralli"):
+        L.add_item(f"wheel_{k}", wheel(k), tex)
+
+
 def build():
     for key, (main, light, dark, lines) in GAMES.items():
         col = (main, light, dark)
@@ -126,6 +280,7 @@ def build():
     L.crystal_model("logo", LOGO)
     L.LOGO = LOGO
     L.lamp_model()
+    car_models()
     L.add_tex(f"{NS}/textures/item/icons", L.icon_texture())
     for key, fn in (("tntrun", icon_tntrun), ("spleef", icon_spleef), ("blockparty", icon_blockparty), ("kartopu", icon_kartopu)):
         L.add_item(f"icon_{key}", fn(), {"i": f"{NS}:item/icons"})
