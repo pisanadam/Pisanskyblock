@@ -59,7 +59,12 @@ srv.on("upgrade", (req, sock) => {
   sock.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + acc + "\r\n\r\n");
   sock.setNoDelay(true);
   const host = u.searchParams.get("host"), port = +u.searchParams.get("port");
-  const tcp = net.connect(port, host); tcp.setNoDelay(true); let open = false, pend = [];
+  const tcp = new net.Socket(); tcp.setNoDelay(true); let open = false, pend = [];
+  // Minecraft SRV kaydı (_minecraft._tcp.host) — yalnızca varsayılan portta ve alan adında
+  const dial = (h, p) => tcp.connect(p, h);
+  if (port === 25565 && !net.isIP(host)) { let done = false; const t = setTimeout(() => { if (!done) { done = true; dial(host, port); } }, 1500);
+    require("dns").resolveSrv("_minecraft._tcp." + host, (e, r) => { if (done) return; done = true; clearTimeout(t); if (!e && r && r.length) dial(r[0].name, r[0].port); else dial(host, port); }); }
+  else dial(host, port);
   tcp.on("connect", () => { open = true; pend.forEach(b => tcp.write(b)); pend = []; });
   const send = (op, data) => { const n = data.length; let h; if (n < 126) h = Buffer.from([0x80 | op, n]); else if (n < 65536) { h = Buffer.alloc(4); h[0] = 0x80 | op; h[1] = 126; h.writeUInt16BE(n, 2); } else { h = Buffer.alloc(10); h[0] = 0x80 | op; h[1] = 127; h.writeBigUInt64BE(BigInt(n), 2); } sock.write(Buffer.concat([h, data])); };
   tcp.on("data", d => send(2, d));
