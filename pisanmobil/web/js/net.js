@@ -17,9 +17,9 @@ function buildTable(lens, n) {
   for (let i = 0; i < n; i++) if (lens[i]) sym[offs[lens[i]]++] = i;
   return { count, sym };
 }
-function inflate(src, expected) {
+function inflate(src, expected, raw) {
   let out = new Uint8Array(expected || src.length * 4), op = 0;
-  let p = 2, bit = 0, bits = 0; // zlib başlığını atla
+  let p = raw ? 0 : 2, bit = 0, bits = 0; // zlib başlığını atla (ham deflate için 0)
   const need = n => { while (bits < n) { bit |= (src[p++] | 0) << bits; bits += 8; } };
   const get = n => { need(n); const v = bit & ((1 << n) - 1); bit >>>= n; bits -= n; return v; };
   const grow = n => { if (op + n > out.length) { const nb = new Uint8Array(Math.max(out.length * 2, op + n)); nb.set(out); out = nb; } };

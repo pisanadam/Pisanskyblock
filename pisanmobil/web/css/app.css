@@ -1,0 +1,11 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #fff; font-family: system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+#gl, #hud { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#hud { pointer-events: none; image-rendering: pixelated; }
+#ui { position: fixed; inset: 0; pointer-events: none; }
+#ui > * { pointer-events: auto; }
+#load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #1b1b1b url() center/64px; z-index: 50; }
+body.ingame #load { display: none; }
+#load .logo { font: 800 34px/1 system-ui; letter-spacing: 3px; color: #ffcf3a; text-shadow: 3px 3px 0 #5a3d00; }
+#load .bar { width: min(420px, 80vw); height: 10px; border: 2px solid #fff; padding: 2px; }
+#loadBar { height: 100%; width: 0; background: #7fd34a; transition: width .2s; }
+#loadText { font-size: 15px; color: #ddd; }
