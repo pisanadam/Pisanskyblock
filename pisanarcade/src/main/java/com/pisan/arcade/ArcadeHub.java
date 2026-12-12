@@ -44,7 +44,7 @@ final class ArcadeHub implements Listener {
    static final int Y = 100;
    static final int R = 44;
    static final String TAG = "pisan_hub";
-   static final int BUILD_VERSION = 3;
+   static final int BUILD_VERSION = 4;
 
    private final ArcadePlugin plugin;
    World world;

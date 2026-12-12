@@ -28,6 +28,7 @@ enum ArcadeMode {
    SANDALYE("sandalye", "Sandalye Kapmaca", "§d", Material.OAK_STAIRS, 12, 1, 3, 12, 6, "Müzik durunca sandalyeye otur!"),
    KRAL("kral", "Kral Tepesi", "§6", Material.GOLDEN_HELMET, 12, 1, 2, 12, 6, "Tepede en uzun kalan kazanır!"),
    BAYRAK("bayrak", "Bayrak Kapmaca", "§9", Material.WHITE_BANNER, 2, 4, 2, 8, 6, "Rakibin bayrağını üssüne getir!"),
+   ROKET("roket", "Roket Lig", "§9", Material.FIREWORK_ROCKET, 2, 3, 2, 6, 6, "Roketli arabalarla dev topu kaleye sok!"),
    FUTBOL("futbol", "Pisan Futbol", "§a", Material.SLIME_BLOCK, 2, 4, 2, 8, 6, "Dev topu rakip kaleye sok!"),
    ALTIN("altin", "Altın Avı", "§e", Material.GOLD_NUGGET, 12, 1, 2, 12, 6, "En çok altını toplayan kazanır!"),
    BOYA("boya", "Boya Savaşı", "§d", Material.PINK_DYE, 2, 4, 2, 8, 6, "Zemini kendi renginle boya!"),

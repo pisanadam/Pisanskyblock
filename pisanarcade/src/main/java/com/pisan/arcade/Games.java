@@ -36,6 +36,8 @@ final class Games {
             return new GunGame(a, m, slot);
          case BAYRAK:
             return new FlagGame(a, m, slot);
+         case ROKET:
+            return new RocketGame(a, m, slot);
          case FUTBOL:
             return new FootballGame(a, m, slot);
          case BOYA:
@@ -78,7 +80,7 @@ final class Games {
    /** Arcade sunucusunda açık modlar: eski 4 + yazılmış yeni modlar. */
    static final java.util.Set<ArcadeMode> READY = java.util.EnumSet.of(
       ArcadeMode.SUMO, ArcadeMode.ORS, ArcadeMode.LAV, ArcadeMode.ZEMIN, ArcadeMode.OKCU, ArcadeMode.EBE, ArcadeMode.SANDALYE, ArcadeMode.KRAL,
-      ArcadeMode.ALTIN, ArcadeMode.HEDEF, ArcadeMode.TEKVURUS, ArcadeMode.SILAH, ArcadeMode.BAYRAK, ArcadeMode.FUTBOL, ArcadeMode.BOYA, ArcadeMode.KOYUN,
+      ArcadeMode.ALTIN, ArcadeMode.HEDEF, ArcadeMode.TEKVURUS, ArcadeMode.SILAH, ArcadeMode.BAYRAK, ArcadeMode.FUTBOL, ArcadeMode.ROKET, ArcadeMode.BOYA, ArcadeMode.KOYUN,
       ArcadeMode.KAZMA, ArcadeMode.YUMURTA, ArcadeMode.PARKUR, ArcadeMode.TEKNE, ArcadeMode.ARABA, ArcadeMode.DOMUZ, ArcadeMode.AT, ArcadeMode.HALKA, ArcadeMode.DUSUS,
       ArcadeMode.SAKLAMBAC, ArcadeMode.ZOMBI, ArcadeMode.MIZRAK, ArcadeMode.YAPTAHMIN, ArcadeMode.KARMA
    );
