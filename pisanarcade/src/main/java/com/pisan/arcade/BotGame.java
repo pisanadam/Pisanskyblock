@@ -346,8 +346,8 @@ abstract class BotGame extends ArcadeGame {
       if (killer != null) {
          this.kills.merge(killer, 1, Integer::sum);
          if (!this.isBot(killer)) {
-            this.arcade.stats.add(killer, "kills", 1);
-            this.arcade.stats.add(killer, "xp", 10);
+            this.stat(killer, "kills", 1);
+            this.stat(killer, "xp", 10);
             Player kp = Bukkit.getPlayer(killer);
             if (kp != null) {
                kp.playSound(kp.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.6F);

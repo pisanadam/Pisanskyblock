@@ -608,8 +608,8 @@ final class BedWarsGame extends ArcadeGame {
       if (finalKill) {
          if (killer != null) {
             this.finals.merge(killer.getUniqueId(), 1, Integer::sum);
-            this.arcade.stats.add(killer.getUniqueId(), "finals", 1);
-            this.arcade.stats.add(killer.getUniqueId(), "xp", 20);
+            this.stat(killer.getUniqueId(), "finals", 1);
+            this.stat(killer.getUniqueId(), "xp", 20);
          }
 
          Bukkit.getScheduler().runTask(this.plugin, () -> {
@@ -657,8 +657,8 @@ final class BedWarsGame extends ArcadeGame {
       base.head.setType(Material.AIR, false);
       if (by != null) {
          this.bedsBroken.merge(by.getUniqueId(), 1, Integer::sum);
-         this.arcade.stats.add(by.getUniqueId(), "beds", 1);
-         this.arcade.stats.add(by.getUniqueId(), "xp", 30);
+         this.stat(by.getUniqueId(), "beds", 1);
+         this.stat(by.getUniqueId(), "xp", 30);
          this.message("§f§lYATAK YOK EDİLDİ §8» " + this.teamName(base.t) + " §7yatağı " + this.colored(by) + " §7tarafından kırıldı!");
       }
 

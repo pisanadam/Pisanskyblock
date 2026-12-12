@@ -42,9 +42,9 @@ import org.bukkit.inventory.ItemStack;
 final class ArcadeHub implements Listener {
    static final String WORLD = "pisan_hub";
    static final int Y = 100;
-   static final int R = 20;
+   static final int R = 44;
    static final String TAG = "pisan_hub";
-   static final int BUILD_VERSION = 2;
+   static final int BUILD_VERSION = 3;
 
    private final ArcadePlugin plugin;
    World world;
@@ -78,8 +78,8 @@ final class ArcadeHub implements Listener {
       this.world.setTime(6000L);
       this.world.setStorm(false);
       this.world.setSpawnLocation(this.spawn());
-      for (int x = -3; x <= 3; x++) {
-         for (int z = -3; z <= 3; z++) {
+      for (int x = -4; x <= 3; x++) {
+         for (int z = -4; z <= 3; z++) {
             this.world.getChunkAt(x, z).load();
             this.world.addPluginChunkTicket(x, z, this.plugin);
          }
@@ -109,12 +109,17 @@ final class ArcadeHub implements Listener {
    }
 
    private void build() {
+      // eski (kucuk) platform dahil her seyi temizle
+      for (int x = -R - 3; x <= R + 3; x++) {
+         for (int z = -R - 3; z <= R + 3; z++) {
+            for (int y = Y - 14; y <= Y + 14; y++) {
+               this.world.getBlockAt(x, y, z).setType(Material.AIR, false);
+            }
+         }
+      }
       for (int x = -R - 2; x <= R + 2; x++) {
          for (int z = -R - 2; z <= R + 2; z++) {
             double d = Math.sqrt(x * x + z * z);
-            for (int y = Y - 3; y <= Y + 12; y++) {
-               this.world.getBlockAt(x, y, z).setType(Material.AIR, false);
-            }
             if (d > R + 0.5) {
                continue;
             }
@@ -127,6 +132,9 @@ final class ArcadeHub implements Listener {
                top = Material.SEA_LANTERN;
             } else if (d < 3.0) {
                top = Material.AMETHYST_BLOCK;
+            } else if (Math.abs(d - RING) < 3.2) {
+               // NPC halkasinin yurume yolu
+               top = Math.abs(d - RING) > 2.4 ? Material.PURPUR_PILLAR : Material.POLISHED_DEEPSLATE;
             } else if ((int) Math.floor(d) % 4 == 0) {
                top = Material.PURPUR_BLOCK;
             } else {
@@ -137,41 +145,84 @@ final class ArcadeHub implements Listener {
             if (d > R - 0.7) {
                this.world.getBlockAt(x, Y + 1, z).setType(Material.MAGENTA_STAINED_GLASS, false);
             }
-            if (d < R - 4 && d > R - 9 && x * x + z * z > 0) {
+            if (d < R - 2) {
                // alt kisim: ada gibi asagi incelen kaya
-               int depth = (int) ((R - d) / 2);
+               int depth = (int) ((R - d) / 4);
                for (int y = Y - 2; y >= Y - 2 - depth; y--) {
-                  this.world.getBlockAt(x, y, z).setType((x + z) % 3 == 0 ? Material.DEEPSLATE : Material.STONE, false);
+                  this.world.getBlockAt(x, y, z).setType((x * 7 + z * 3 + y) % 5 == 0 ? Material.DEEPSLATE : Material.STONE, false);
                }
             }
          }
       }
-      // NPC kaideleri
+      // NPC kaideleri (her mod kendi renginde)
       for (int[] s : stationXZ()) {
+         ArcadeMode m = MODES.get(s[2]);
+         Material ped = pedestal(m.color);
          for (int x = -1; x <= 1; x++) {
             for (int z = -1; z <= 1; z++) {
-               this.world.getBlockAt(s[0] + x, Y, s[1] + z).setType(Material.POLISHED_BLACKSTONE_BRICKS, false);
+               this.world.getBlockAt(s[0] + x, Y, s[1] + z).setType(x == 0 && z == 0 ? Material.POLISHED_BLACKSTONE_BRICKS : ped, false);
             }
          }
-         Material[] tops = {Material.TNT, Material.SNOW_BLOCK, Material.MAGENTA_GLAZED_TERRACOTTA, Material.BLUE_ICE};
-         this.world.getBlockAt(s[0], Y, s[1]).setType(tops[s[2]], false);
       }
    }
 
-   static final String[] KEYS = {"tntrun", "spleef", "blockparty", "kartopu"};
+   static Material pedestal(String color) {
+      switch (color) {
+         case "§c": case "§4": return Material.RED_CONCRETE;
+         case "§6": return Material.ORANGE_CONCRETE;
+         case "§e": return Material.YELLOW_CONCRETE;
+         case "§a": return Material.LIME_CONCRETE;
+         case "§2": return Material.GREEN_CONCRETE;
+         case "§b": return Material.LIGHT_BLUE_CONCRETE;
+         case "§3": return Material.CYAN_CONCRETE;
+         case "§9": return Material.BLUE_CONCRETE;
+         case "§d": return Material.MAGENTA_CONCRETE;
+         case "§5": return Material.PURPLE_CONCRETE;
+         case "§7": return Material.GRAY_CONCRETE;
+         default: return Material.WHITE_CONCRETE;
+      }
+   }
 
-   /** x, z, tur (KEYS sirasi) */
+   /** Eski 4 oyunun 3D paket modelleri (halka, 3D ad, simge) bu anahtarlarla. */
+   static final String[] KEYS = {"tntrun", "spleef", "blockparty", "kartopu"};
+   static final List<ArcadeMode> MODES = Games.arcadeModes();
+   static final double RING = 32.0;
+
+   /** x, z, MODES sirasi. Tum modlar merkezin etrafinda tek halkada, spawn'in karsisindan baslayarak. */
    static int[][] stationXZ() {
-      return new int[][]{{-9, -6, 0}, {-3, -10, 1}, {3, -10, 2}, {9, -6, 3}};
+      int n = MODES.size();
+      int[][] out = new int[n][];
+      for (int i = 0; i < n; i++) {
+         double a = Math.PI * 2.0 * (i + 0.5) / n;
+         out[i] = new int[]{(int) Math.round(Math.sin(a) * RING), (int) Math.round(-Math.cos(a) * RING), i};
+      }
+      return out;
+   }
+
+   /** 3D paket suslemeleri yalniz eski 4 oyunun NPC'leri icin (KEYS sirasi). */
+   static int[][] decorXZ() {
+      List<int[]> out = new ArrayList<>();
+      for (int[] s : stationXZ()) {
+         String fam = MODES.get(s[2]).family;
+         for (int k = 0; k < KEYS.length; k++) {
+            if (KEYS[k].equals(fam)) {
+               out.add(new int[]{s[0], s[1], k});
+            }
+         }
+      }
+      return out.toArray(new int[0][]);
    }
 
    private void decorate() {
-      String[] keys = KEYS;
-      Villager.Profession[] profs = {Villager.Profession.MASON, Villager.Profession.CARTOGRAPHER, Villager.Profession.CLERIC, Villager.Profession.FISHERMAN};
-      int[][] xz = stationXZ();
-      for (int i = 0; i < keys.length; i++) {
-         Location base = new Location(this.world, xz[i][0] + 0.5, Y + 1, xz[i][1] + 0.5);
-         Location look = this.spawn().clone().subtract(base);
+      Villager.Profession[] profs = {Villager.Profession.MASON, Villager.Profession.CARTOGRAPHER, Villager.Profession.CLERIC, Villager.Profession.FISHERMAN,
+         Villager.Profession.ARMORER, Villager.Profession.BUTCHER, Villager.Profession.FARMER, Villager.Profession.FLETCHER, Villager.Profession.LIBRARIAN,
+         Villager.Profession.TOOLSMITH, Villager.Profession.WEAPONSMITH, Villager.Profession.SHEPHERD, Villager.Profession.LEATHERWORKER};
+      Location center = new Location(this.world, 0.5, Y + 1, 0.5);
+      for (int[] st : stationXZ()) {
+         ArcadeMode m = MODES.get(st[2]);
+         String key = m.name().toLowerCase(java.util.Locale.ROOT);
+         Location base = new Location(this.world, st[0] + 0.5, Y + 1, st[1] + 0.5);
+         Location look = center.clone().subtract(base);
          base.setYaw((float) Math.toDegrees(Math.atan2(-look.getX(), look.getZ())));
          Villager v = (Villager) this.world.spawnEntity(base, EntityType.VILLAGER, CreatureSpawnEvent.SpawnReason.CUSTOM);
          v.setAI(false);
@@ -180,18 +231,31 @@ final class ArcadeHub implements Listener {
          v.setCollidable(false);
          v.setPersistent(false);
          v.setRemoveWhenFarAway(false);
-         v.setProfession(profs[i]);
+         v.setProfession(profs[st[2] % profs.length]);
          v.addScoreboardTag(TAG);
-         v.addScoreboardTag("station:" + keys[i]);
+         v.addScoreboardTag("station:" + key);
          TextDisplay label = (TextDisplay) this.world.spawnEntity(base.clone().add(0.0, 2.3, 0.0), EntityType.TEXT_DISPLAY);
          label.setBillboard(Display.Billboard.CENTER);
          label.setPersistent(false);
          label.addScoreboardTag(TAG);
          label.setShadowed(true);
-         label.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(1.6F, 1.6F, 1.6F), new org.joml.Quaternionf()));
+         label.setViewRange(0.6F);
+         label.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(1.25F, 1.25F, 1.25F), new org.joml.Quaternionf()));
          this.spawned.add(v);
          this.spawned.add(label);
-         this.stations.add(new Station(keys[i], v, label));
+         this.stations.add(new Station(key, v, label));
+         boolean has3d = java.util.Arrays.asList(KEYS).contains(m.family);
+         if (!has3d) {
+            // herkesin gordugu donen simge (eski 4 oyunun 3D paket simgesi var)
+            org.bukkit.entity.ItemDisplay icon = this.world.spawn(base.clone().add(0.0, 3.9, 0.0), org.bukkit.entity.ItemDisplay.class, d -> {
+               d.setItemStack(new ItemStack(m.icon));
+               d.setBillboard(Display.Billboard.VERTICAL);
+               d.setPersistent(false);
+               d.addScoreboardTag(TAG);
+               d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(0.9F, 0.9F, 0.9F), new org.joml.Quaternionf()));
+            });
+            this.spawned.add(icon);
+         }
       }
       Location lb = new Location(this.world, 0.5, Y + 3.2, 17.0, 180.0F, 0.0F);
       this.leaders = (TextDisplay) this.world.spawnEntity(lb, EntityType.TEXT_DISPLAY);
@@ -206,10 +270,10 @@ final class ArcadeHub implements Listener {
       title.setPersistent(false);
       title.addScoreboardTag(TAG);
       title.addScoreboardTag(ArcadeDecor.TITLE_TAG);
-      title.setText("§d§lPISAN ARCADE\n§7Bir NPC'ye tıkla!");
+      title.setText("§d§lPISAN ARCADE\n§7" + MODES.size() + " oyun • bir NPC'ye tıkla!");
       title.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(3.0F, 3.0F, 3.0F), new org.joml.Quaternionf()));
       this.spawned.add(title);
-      this.plugin.decor.setup(this.world, Y, stationXZ(), KEYS, this.spawn());
+      this.plugin.decor.setup(this.world, Y, decorXZ(), KEYS, new Location(this.world, 0.5, Y + 1, 0.5));
       this.refresh();
    }
 
@@ -222,10 +286,13 @@ final class ArcadeHub implements Listener {
          if (!s.npc().isValid()) {
             continue;
          }
-         ArcadeMode m = ArcadeMode.parse(s.key());
+         ArcadeMode m = modeOf(s.key());
          int n = m == null ? 0 : a.waiting(m) + a.playing(m);
          String sub;
-         switch (s.key()) {
+         switch (m != null && m.about != null ? "_about" : s.key()) {
+            case "_about":
+               sub = m.about;
+               break;
             case "spleef":
                sub = "Karı kaz, rakibi düşür!";
                break;
@@ -238,7 +305,7 @@ final class ArcadeHub implements Listener {
             default:
                sub = "Bastığın blok düşer!";
          }
-         String text = m == null ? s.key() : m.color + "§l" + m.title.toUpperCase(java.util.Locale.forLanguageTag("tr")) + "\n§7" + sub + "\n§f" + n + " §7oyuncu\n§e▶ Tıkla";
+         String text = m == null ? s.key() : m.color + "§l" + m.title.toUpperCase(java.util.Locale.forLanguageTag("tr")) + "\n§7" + sub + "\n§f" + n + " §7oyuncu\n§e▶ Tıkla: katıl" + (m.bots ? " §8• §bSol tık: botlarla" : "");
          s.label().setText(text);
       }
       if (this.leaders != null && this.leaders.isValid()) {
@@ -259,6 +326,7 @@ final class ArcadeHub implements Listener {
    void hotbar(Player p) {
       p.getInventory().setItem(0, Menus.item(Material.EMERALD, "§a§lMİNİ OYUNLAR §7(sağ tık)", "§7" + this.plugin.arcade.modes.size() + " oyun • sağ tıkla botlarla oyna"));
       p.getInventory().setItem(2, Menus.item(Material.CAKE, "§d§lPARTİ & BOTLAR §7(sağ tık)", "§7Arkadaş davet et, partiye bot ekle"));
+      p.getInventory().setItem(6, Menus.item(Material.TARGET, "§b§lANTRENMAN §7(sağ tık)", "§7Tüm modları tek başına ya da", "§7partinle dene • puan yazılmaz"));
       p.getInventory().setItem(4, Menus.item(Material.EXPERIENCE_BOTTLE, "§e§lSEVİYEN §7(sağ tık)", "§7İstatistiklerin"));
       if (!this.lobbyHost().isEmpty()) {
          p.getInventory().setItem(8, Menus.item(Material.COMPASS, "§d§lPISAN GAMES LOBİSİ §7(sağ tık)", "§7Ana lobiye dön"));
@@ -296,6 +364,7 @@ final class ArcadeHub implements Listener {
       switch (e.getItem().getType()) {
          case EMERALD -> this.plugin.arcade.menu(p);
          case CAKE -> this.plugin.arcade.party.menu(p);
+         case TARGET -> this.plugin.arcade.trainingMenu(p);
          case EXPERIENCE_BOTTLE -> p.performCommand("seviye");
          case COMPASS -> {
             p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1.0F, 1.2F);
@@ -316,16 +385,26 @@ final class ArcadeHub implements Listener {
       if (e.getHand() != EquipmentSlot.HAND) {
          return;
       }
-      this.station(e.getPlayer(), e.getRightClicked());
+      this.station(e.getPlayer(), e.getRightClicked(), false);
    }
 
-   private void station(Player p, Entity clicked) {
+   static ArcadeMode modeOf(String key) {
+      try {
+         return ArcadeMode.valueOf(key.toUpperCase(java.util.Locale.ROOT));
+      } catch (IllegalArgumentException ex) {
+         return ArcadeMode.parse(key);
+      }
+   }
+
+   private void station(Player p, Entity clicked, boolean bots) {
       for (String t : clicked.getScoreboardTags()) {
          if (t.startsWith("station:")) {
             String key = t.substring(8);
             p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 1.0F, 1.0F);
-            ArcadeMode m = ArcadeMode.parse(key);
-            if (m != null) {
+            ArcadeMode m = modeOf(key);
+            if (m != null && bots && m.bots) {
+               this.plugin.arcade.party.playWithBots(p, m);
+            } else if (m != null) {
                this.plugin.arcade.join(p, m);
             } else {
                this.plugin.arcade.menu(p);
@@ -350,7 +429,7 @@ final class ArcadeHub implements Listener {
    public void hitNpc(EntityDamageByEntityEvent e) {
       if (this.here(e.getEntity().getWorld()) && e.getDamager() instanceof Player p) {
          e.setCancelled(true);
-         this.station(p, e.getEntity());
+         this.station(p, e.getEntity(), true);
       }
    }
 

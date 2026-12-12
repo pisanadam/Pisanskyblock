@@ -232,7 +232,7 @@ final class BlockPartyGame extends ArcadeGame {
 
                for (Player p : this.online()) {
                   if (this.alive.contains(p.getUniqueId())) {
-                     this.arcade.stats.add(p.getUniqueId(), "xp", 2);
+                     this.stat(p.getUniqueId(), "xp", 2);
                   }
                }
 

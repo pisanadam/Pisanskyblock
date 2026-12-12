@@ -93,6 +93,18 @@ abstract class ArcadeGame {
    final Map<UUID, ArcadeBot> bots = new java.util.LinkedHashMap<>();
    /** Parti oyunu: dışarıdan kimse katılamaz. */
    boolean privateGame;
+   /** Antrenman: tek kisiyle de baslar, istatistik/XP yazilmaz. */
+   boolean training;
+
+   void stat(UUID id, String key, int value) {
+      if (!this.training) {
+         this.arcade.stats.add(id, key, value);
+      }
+   }
+
+   int need() {
+      return this.training ? 1 : this.mode.minPlayers;
+   }
    int waitingTicks;
    /** Son öldürmede öldürenin kimliği (oyuncu ya da bot). */
    UUID lastKiller;
@@ -445,7 +457,7 @@ abstract class ArcadeGame {
    }
 
    private void countdownCheck() {
-      if (this.state == State.WAITING && this.count() >= this.mode.minPlayers && !this.players.isEmpty()) {
+      if (this.state == State.WAITING && this.count() >= this.need() && !this.players.isEmpty()) {
          this.state = State.STARTING;
          this.countdown = this.privateGame ? 6 : 30;
       }
@@ -559,7 +571,7 @@ abstract class ArcadeGame {
          }
       } else {
          this.message("§c- §f" + p.getName() + " §7ayrıldı §8(§e" + this.count() + "§8/§e" + this.mode.maxPlayers + "§8)");
-         if (this.state == State.STARTING && this.count() < this.mode.minPlayers) {
+         if (this.state == State.STARTING && this.count() < this.need()) {
             this.state = State.WAITING;
             this.message("§eYeterli oyuncu kalmadı, geri sayım durdu.");
          }
@@ -646,7 +658,7 @@ abstract class ArcadeGame {
          order.add(b.id);
       }
 
-      if (order.size() < this.mode.minPlayers) {
+      if (order.size() < this.need()) {
          this.state = State.WAITING;
          return;
       }
@@ -793,12 +805,12 @@ abstract class ArcadeGame {
 
          if (killer != null) {
             this.kills.merge(killer.getUniqueId(), 1, Integer::sum);
-            this.arcade.stats.add(killer.getUniqueId(), "kills", 1);
-            this.arcade.stats.add(killer.getUniqueId(), "xp", 10);
+            this.stat(killer.getUniqueId(), "kills", 1);
+            this.stat(killer.getUniqueId(), "xp", 10);
             killer.playSound(killer.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0F, 1.6F);
          }
 
-         this.arcade.stats.add(victim.getUniqueId(), "deaths", 1);
+         this.stat(victim.getUniqueId(), "deaths", 1);
          boolean eliminated = this.died(victim, killer);
          if (this.quietDeaths()) {
             how = null;
@@ -836,7 +848,9 @@ abstract class ArcadeGame {
             }
          }
 
-         if (teams.size() <= 1) {
+         // antrenmanda tek takim baslarsa oyun, o takim tamamen elenene kadar surer
+         boolean soloTraining = this.training && new HashSet<>(this.team.values()).size() <= 1;
+         if (soloTraining ? teams.isEmpty() : teams.size() <= 1) {
             this.finish(teams.isEmpty() ? -1 : teams.iterator().next());
          }
       }
@@ -855,12 +869,12 @@ abstract class ArcadeGame {
                }
                continue;
             }
-            this.arcade.stats.add(id, "games", 1);
-            this.arcade.stats.add(id, "xp", 15);
+            this.stat(id, "games", 1);
+            this.stat(id, "xp", 15);
             if (winningTeam >= 0 && this.team.getOrDefault(id, -1) == winningTeam) {
-               this.arcade.stats.add(id, "wins", 1);
-               this.arcade.stats.add(id, "wins_" + this.mode.family, 1);
-               this.arcade.stats.add(id, "xp", this.xpWin());
+               this.stat(id, "wins", 1);
+               this.stat(id, "wins_" + this.mode.family, 1);
+               this.stat(id, "xp", this.xpWin());
                names.add(this.arcade.stats.name(id));
             }
          }

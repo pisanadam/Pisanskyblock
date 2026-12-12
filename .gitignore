@@ -7,5 +7,6 @@ pisanstrike/target/
 __pycache__/
 pisanarcade/target/
 nexuspvp-patch/build/
+nexuspvp-patch/build-legacy/
 nexusrouter/build/
 pisanweb/android/build/

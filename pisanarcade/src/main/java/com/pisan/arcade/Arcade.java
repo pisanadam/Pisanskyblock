@@ -437,14 +437,19 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
 
    /** Özel (parti/bot) oyun kurar: üyeler + botlar. */
    ArcadeGame startPrivate(List<Player> members, ArcadeMode mode, int botCount, int skill) {
+      return this.startPrivate(members, mode, botCount, skill, false);
+   }
+
+   ArcadeGame startPrivate(List<Player> members, ArcadeMode mode, int botCount, int skill, boolean training) {
       if (!this.modes.contains(mode)) {
          return null;
       }
       int want = Math.min(mode.maxPlayers, members.size() + (mode.bots ? botCount : 0));
-      if (mode.bots) {
+      if (mode.bots && !training) {
          want = Math.max(want, Math.min(mode.maxPlayers, Math.max(mode.minPlayers, members.size() + botCount)));
       }
-      if (want < mode.minPlayers || members.size() > mode.maxPlayers) {
+      int min = training ? 1 : mode.minPlayers;
+      if (want < min || members.size() > mode.maxPlayers) {
          for (Player m : members) {
             this.plugin.tell(m, mode.display() + (mode.bots ? " §7için oyuncu sayısı uygun değil." : " §7botlarla oynanamaz; en az §f" + mode.minPlayers + " §7oyuncu gerekir."));
          }
@@ -463,6 +468,7 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
          this.markDirty(slot, true);
          g = this.create(mode, slot);
          g.privateGame = true;
+         g.training = training;
          this.games.add(g);
       } catch (RuntimeException e) {
          this.slotBusy[slot] = false;
@@ -664,6 +670,11 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
       }
    }
 
+   /** Menude ek dugme (NexusPvP: Takimli PvP). Ayarli degilse gosterilmez. */
+   static java.util.function.Function<Player, List<String>> EXTRA_LORE;
+   static java.util.function.Consumer<Player> EXTRA_OPEN;
+   static final int EXTRA_SLOT = 31;
+
    boolean ownsMenu(Inventory inv) {
       return inv != null && inv.getHolder() instanceof Arcade.Menu;
    }
@@ -726,7 +737,81 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
       inv.setItem(51, Menus.item(Material.GOLD_BLOCK, "§e§lLİDERLER", "§7En yüksek seviyeler", "", "§e▶ Tıkla: listeyi gör"));
       inv.setItem(49, Menus.item(Material.CAKE, "§d§lPARTİ & BOTLAR", "§7Arkadaşlarını davet et, partiye bot ekle", "§7ve birlikte oyna.", "", "§e▶ Tıkla: parti menüsü"));
       inv.setItem(53, Menus.item(Material.BARRIER, "§cKapat"));
+      if (EXTRA_OPEN != null && EXTRA_LORE != null && this.modes.size() <= 7) {
+         inv.setItem(EXTRA_SLOT, Menus.item(Material.IRON_SWORD, "§c§lTAKIMLI PVP", EXTRA_LORE.apply(p).toArray(new String[0])));
+      }
       p.openInventory(inv);
+   }
+
+   // ---------------------------------------------------------------- antrenman
+
+   void trainingMenu(Player p) {
+      Arcade.Menu holder = new Arcade.Menu("training", null);
+      Inventory inv = Bukkit.createInventory(holder, 54, "§8Antrenman");
+      holder.inventory = inv;
+      ItemStack pane = Menus.item(Material.BLACK_STAINED_GLASS_PANE, " ");
+      for (int i = 36; i < 54; i++) {
+         inv.setItem(i, pane);
+      }
+      for (int i = 0; i < this.modes.size() && i < 36; i++) {
+         ArcadeMode m = this.modes.get(i);
+         List<String> lore = new ArrayList<>();
+         lore.add("§7" + this.about(m));
+         lore.add("");
+         lore.add("§e▶ Sol tık: tek başına / partinle");
+         if (m.bots) {
+            lore.add("§b▶ Sağ tık: botlara karşı");
+         }
+         lore.add("§8İstatistik ve seviye etkilenmez.");
+         inv.setItem(i, Menus.item(m.icon, m.display(), lore.toArray(new String[0])));
+      }
+      inv.setItem(49, Menus.item(Material.TARGET, "§b§lANTRENMAN", "§7Her modu istediğin kadar dene.", "§7Parti liderisen tüm parti gelir.", "§7Sıra beklemez, puan yazılmaz."));
+      inv.setItem(53, Menus.item(Material.BARRIER, "§cKapat"));
+      p.openInventory(inv);
+   }
+
+   void startTraining(Player p, ArcadeMode m, boolean withBots) {
+      List<Player> members = new ArrayList<>();
+      ArcadeParty.Party party = this.party.of(p.getUniqueId());
+      if (party != null) {
+         if (!party.leader.equals(p.getUniqueId())) {
+            this.plugin.tell(p, "Partiyle antrenmanı parti lideri başlatır. Tek başına için önce §f/parti ayril");
+            return;
+         }
+         for (UUID id : party.members) {
+            Player mp = Bukkit.getPlayer(id);
+            ArcadeGame cur = mp == null ? null : this.game(id);
+            if (mp != null && (cur == null || cur.state != ArcadeGame.State.LIVE || !cur.alive.contains(id))) {
+               members.add(mp);
+            }
+         }
+      } else {
+         ArcadeGame cur = this.game(p.getUniqueId());
+         if (cur != null && cur.state == ArcadeGame.State.LIVE && cur.alive.contains(p.getUniqueId())) {
+            this.plugin.tell(p, "Oyun sürerken antrenmana geçemezsin. Önce §b/leave");
+            return;
+         }
+         members.add(p);
+      }
+      if (members.size() > m.maxPlayers) {
+         this.plugin.tell(p, "Partin bu mod için kalabalık (en fazla " + m.maxPlayers + ").");
+         return;
+      }
+      int bots = 0;
+      if (m.bots) {
+         if (withBots) {
+            bots = Math.max(1, Math.min(m.maxPlayers, Math.max(m.botFill, m.minPlayers)) - members.size());
+         } else if (m.minPlayers > 2) {
+            // rol oyunlari (ebe, saklambac...) en az kadar botla calisir
+            bots = Math.max(0, m.minPlayers - members.size());
+         }
+      }
+      ArcadeGame g = this.startPrivate(members, m, bots, party == null ? 2 : party.skill, true);
+      if (g != null) {
+         for (Player mp : members) {
+            this.plugin.tell(mp, "§b§lANTRENMAN §8• " + m.display() + (g.bots.isEmpty() ? "" : " §8• §7" + g.bots.size() + " bot") + " §7• puan yazılmaz. Çıkmak için §b/leave");
+         }
+      }
    }
 
    int[] menuSlots() {
@@ -796,11 +881,20 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
                   }
                }
 
-               if (slot == 51) {
+               if (slot == EXTRA_SLOT && EXTRA_OPEN != null && this.modes.size() <= 7) {
+                  EXTRA_OPEN.accept(p);
+               } else if (slot == 51) {
                   p.closeInventory();
                   this.top(p);
                } else if (slot == 49) {
                   this.party.menu(p);
+               } else if (slot == 53) {
+                  p.closeInventory();
+               }
+            } else if (holder.kind.equals("training")) {
+               if (slot >= 0 && slot < Math.min(36, this.modes.size())) {
+                  p.closeInventory();
+                  this.startTraining(p, this.modes.get(slot), e.getClick().isRightClick());
                } else if (slot == 53) {
                   p.closeInventory();
                }

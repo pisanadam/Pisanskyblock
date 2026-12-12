@@ -21,6 +21,10 @@ final class AutoEvents {
    }
 
    void start() {
+      // Takimli PvP siralari (canli NexusPlugin'e dokunmadan burada baslatilir)
+      if (TeamQueues.INSTANCE == null) {
+         new TeamQueues(this.plugin).enable();
+      }
       Bukkit.getScheduler().runTaskTimer(this.plugin, this::tick, 400L, 200L);
    }
 
