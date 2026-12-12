@@ -2,7 +2,7 @@
 # NexusPvP-modern.jar (orijinal) + Pisan yamalari => NexusPvP-modern-pisan.jar
 #  - AutoEvents (otomatik etkinlikler)
 #  - Takim Oyunlari: BedWars + SkyWars. Kaynak pisanarcade/ ile ORTAK; paket adi derlemede degistirilir.
-#  - NexusPlugin sinifi taban jar'dakiyle ayni kalir (canli 1.6.6-pisan2 Arcade kancalarini zaten iceriyor).
+#  - NexusPlugin sinifi taban jar'dakiyle ayni kalir (canli 1.6.8-pisan2 Arcade kancalarini zaten iceriyor).
 # Kullanim: ./build.sh <orijinal NexusPvP-modern.jar> <paper-api classpath>
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
