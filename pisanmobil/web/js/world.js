@@ -104,8 +104,9 @@ class World {
     return ch;
   }
   readLight(r, ch) {
-    const bits = () => { const n = r.vi(), a = []; for (let i = 0; i < n; i++) a.push([r.u32(), r.u32()]); return a; };
-    const has = (bs, i) => { const w = bs[i >> 6]; if (!w) return false; const b = i & 63; return b < 32 ? (w[1] >>> b & 1) === 1 : (w[0] >>> (b - 32) & 1) === 1; };
+    // BitSet (26.x): uzunluk önekli bayt dizisi, küçük uçlu bit sırası
+    const bits = () => r.barr();
+    const has = (bs, i) => (i >> 3) < bs.length && (bs[i >> 3] >> (i & 7) & 1) === 1;
     const sky = bits(), blk = bits(); bits(); bits();
     const skyArr = r.list(() => r.barr().slice()), blkArr = r.list(() => r.barr().slice());
     let si = 0, bi = 0;

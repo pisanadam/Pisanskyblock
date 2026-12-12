@@ -48,6 +48,8 @@ class Writer {
   need(n) { if (this.o + n > this.b.length) { const nb = new Uint8Array(Math.max(this.b.length * 2, this.o + n)); nb.set(this.b); this.b = nb; } }
   u8(v) { this.need(1); this.b[this.o++] = v & 255; return this; }
   bool(v) { return this.u8(v ? 1 : 0); }
+  i8(v) { return this.u8(v); }
+  u16(v) { return this.i16(v); }
   i16(v) { this.need(2); this.b[this.o++] = v >> 8 & 255; this.b[this.o++] = v & 255; return this; }
   i32(v) { this.need(4); new DataView(this.b.buffer).setInt32(this.o, v); this.o += 4; return this; }
   i64(v) { this.need(8); new DataView(this.b.buffer).setBigInt64(this.o, BigInt(v)); this.o += 8; return this; }

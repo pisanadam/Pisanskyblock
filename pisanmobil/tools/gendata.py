@@ -41,7 +41,10 @@ data = {
     "particles": reg("particle_type"),
     "attributes": reg("attribute"),
     "mobEffects": reg("mob_effect"),
-    "sounds": None,
+    "consumeEffects": reg("consume_effect_type"),
+    "blockEntities": reg("block_entity_type"),
+    "sounds": reg("sound_event"),
+    "enchantments": None,
 }
 json.dump(data, open(out, "w"), separators=(",", ":"))
 print("blocks", len(blist), "states", len(idx), "pal", len(pal), "items", len(data["items"]))
