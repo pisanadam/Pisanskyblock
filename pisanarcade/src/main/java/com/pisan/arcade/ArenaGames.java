@@ -1113,6 +1113,7 @@ final class KingGame extends BotGame {
       }
       this.disc(BASE_Y + 4, 1, Material.GOLD_BLOCK);
       this.set(0, BASE_Y + 5, 0, Material.AIR);
+      Model3D.attach(this, null, this.at(0.5, BASE_Y + 8, 0.5), "crown", null, 2.0F, 0, 15.0F);
    }
 
    Location spawn(int i, int n, UUID id) {

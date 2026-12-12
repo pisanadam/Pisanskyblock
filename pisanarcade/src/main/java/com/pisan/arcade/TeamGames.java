@@ -103,6 +103,7 @@ final class GoldGame extends BotGame {
          e.addScoreboardTag(big ? "big" : "small");
       });
       this.gold.add(d);
+      Model3D.attach(this, d, d.getLocation(), big ? "goldbar" : "coin", null, big ? 1.1F : 0.75F, big ? 0.15F : 0.0F, big ? 15.0F : 40.0F);
    }
 
    void tickGame() {
@@ -696,6 +697,7 @@ final class FlagGame extends BotGame {
          s.getEquipment().setHelmet(new ItemStack(this.dyed(t, "BANNER")));
          s.setGlowing(true);
       });
+      Model3D.attach(this, this.flags[t], at, "flag", COLORS[t], 1.0F, 1.5F, 0);
    }
 
    /** t takımının bayrağı. */
@@ -813,6 +815,8 @@ final class FootballGame extends BotGame {
    static final int GOAL = 5;
    ArmorStand ball;
    ItemDisplay look;
+   Model3D ballModel;
+   Quaternionf ballRot = new Quaternionf();
    int pause;
 
    FootballGame(Arcade a, ArcadeMode m, int s) {
@@ -908,6 +912,26 @@ final class FootballGame extends BotGame {
          d.setTeleportDuration(2);
       });
       this.ball.addPassenger(this.look);
+      this.ballModel = Model3D.attach(this, this.look, c, "ball", null, 1.5F, 0.4F, 0);
+      this.ballModel.interp(2);
+      this.ball.addPassenger(this.ballModel.pack);
+      this.ballRot = new Quaternionf();
+   }
+
+   /** Top yuvarlansın: hız yönüne dik eksende döndür. */
+   void rollBall() {
+      if (this.ballModel == null || this.ball == null || !this.ball.isValid() || this.liveTicks % 2 != 0) {
+         return;
+      }
+      Vector v = this.ball.getVelocity().setY(0);
+      double sp = v.length() * 2;
+      if (sp < 0.02) {
+         return;
+      }
+      // görüntü 180° döndürülmüş çizildiği için eksen ters
+      Vector3f axis = new Vector3f((float)-v.getZ(), 0, (float)v.getX()).normalize().negate();
+      this.ballRot.premul(new Quaternionf().rotateAxis((float)Math.min(1.2, sp / 0.47), axis));
+      this.ballModel.rotate(new Quaternionf(this.ballRot));
    }
 
    void kick(Location from, double power, double lift) {
@@ -939,6 +963,7 @@ final class FootballGame extends BotGame {
    }
 
    void tickGame() {
+      this.rollBall();
       if (this.ball == null || !this.ball.isValid()) {
          this.resetBall();
          return;
@@ -1632,6 +1657,11 @@ final class EggWarsGame extends BotGame {
       this.disc(BASE_Y, 5, Material.MOSS_BLOCK);
       this.disc(BASE_Y + 1, 2, Material.MOSS_CARPET);
       this.set(0, BASE_Y + 1, 0, Material.DRAGON_EGG);
+      // 3D takım yumurtaları (paketi olanlara; ada merkezinin üstünde döner)
+      for (int t = 0; t < n; t++) {
+         Model3D.attach(this, null, this.island(t).add(0, 2.4, 0), "egg", COLORS[t % COLORS.length], 1.6F, 0, 12.0F);
+      }
+      Model3D.attach(this, null, this.at(0.5, BASE_Y + 3.2, 0.5), "egg", org.bukkit.Color.fromRGB(255, 200, 40), 1.2F, 0, 12.0F);
    }
 
    Location spawn(int i, int n, UUID id) {

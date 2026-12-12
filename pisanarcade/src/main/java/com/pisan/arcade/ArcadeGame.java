@@ -73,6 +73,8 @@ abstract class ArcadeGame {
    State state = State.WAITING;
    int countdown;
    long ticks;
+   /** 3D paket modelleri (Model3D) */
+   final java.util.List<Model3D> models = new java.util.ArrayList<>();
    long liveTicks;
    int teamCount;
    final List<UUID> players = new ArrayList<>();
@@ -573,6 +575,7 @@ abstract class ArcadeGame {
 
    void tick() {
       this.ticks++;
+      Model3D.tick(this);
       if (this.state == State.WAITING && this.mode.bots && !this.players.isEmpty() && !this.privateGame) {
          this.waitingTicks++;
          if (this.waitingTicks == 20 * 20) {

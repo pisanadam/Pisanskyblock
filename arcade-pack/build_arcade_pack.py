@@ -267,6 +267,158 @@ def car_models():
         L.add_item(f"wheel_{k}", wheel(k), tex)
 
 
+# ------------------------------------------------------------------ mini oyun nesneleri (top, bayrak, altin, yumurta, tac)
+PCOL = {
+    "white": (245, 245, 245), "black": (25, 25, 28), "tint": (255, 255, 255), "tint_d": (205, 205, 205),
+    "gold": (255, 200, 40), "gold_l": (255, 235, 140), "gold_d": (190, 120, 10), "silver": (200, 205, 215),
+    "silver_d": (130, 135, 145), "ruby": (220, 20, 50), "sapph": (40, 90, 230), "emer": (30, 200, 90),
+    "wood": (120, 80, 45), "spot": (250, 250, 235), "shadow": (60, 60, 64), "velvet": (150, 20, 40),
+}
+PNAMES = list(PCOL)
+PTINT = {"tint", "tint_d"}
+
+
+def props_texture():
+    img = Image.new("RGBA", (16, 16))
+    for i, n in enumerate(PNAMES):
+        x0, y0 = (i % 4) * 4, (i // 4) * 4
+        for x in range(4):
+            for y in range(4):
+                img.putpixel((x0 + x, y0 + y), PCOL[n] + (255,))
+    return img
+
+
+def puv(c):
+    i = PNAMES.index(c)
+    x0, y0 = (i % 4) * 4, (i // 4) * 4
+    return [x0 + 1, y0 + 1, x0 + 3, y0 + 3]
+
+
+def pb(fr, to, c, top=None, rot=None, emit=0):
+    def face(col):
+        f = {"uv": puv(col), "texture": "#p"}
+        if col in PTINT:
+            f["tintindex"] = 0
+        return f
+    f = {k: face(c) for k in ALL}
+    if top:
+        f["up"] = face(top)
+    return box(fr, to, f, rot=rot, emit=emit, shade=not emit)
+
+
+def ball_texture():
+    # beyaz zemin, ortada siyah besgen, koselerde yama parcalari
+    img = Image.new("RGBA", (16, 16), (245, 245, 245, 255))
+    pent = ["..XXXX..", ".XXXXXX.", "XXXXXXXX", "XXXXXXXX", ".XXXXXX.", "..XXXX.."]
+    for y, row in enumerate(pent):
+        for x, ch in enumerate(row):
+            if ch == "X":
+                img.putpixel((4 + x, 5 + y), (25, 25, 28, 255))
+    for cx, cy in ((0, 0), (15, 0), (0, 15), (15, 15)):
+        for dx in range(2):
+            for dy in range(2):
+                img.putpixel((abs(cx - dx), abs(cy - dy)), (25, 25, 28, 255))
+    for x in range(16):
+        for y in range(16):
+            if x in (0, 15) or y in (0, 15):
+                r, g, b, _ = img.getpixel((x, y))
+                if r > 200:
+                    img.putpixel((x, y), (215, 215, 220, 255))
+    return img
+
+
+def ball_model():
+    # 8,8,8 merkezli yuvarlak top: uc eksende arti seklinde kutular + ic kup (cakisan yuz yok)
+    full = {k: {"uv": [0, 0, 16, 16], "texture": "#b"} for k in ALL}
+    return [
+        box([2.5, 4.6, 4.6], [13.5, 11.4, 11.4], full),
+        box([4.6, 2.5, 4.6], [11.4, 13.5, 11.4], full),
+        box([4.6, 4.6, 2.5], [11.4, 11.4, 13.5], full),
+        box([3.4, 3.4, 3.4], [12.6, 12.6, 12.6], full),
+    ]
+
+
+def flag_model():
+    # kaide + direk + dalgali bez (takim renginde boyanir); 0..48 yukseklik = 3 blok
+    E = [
+        pb([3, -16, 3], [13, -14, 13], "gold_d", top="gold"),
+        pb([5, -14, 5], [11, -12.5, 11], "gold"),
+        pb([7.2, -12.5, 7.2], [8.8, 30, 8.8], "silver", top="silver_d"),
+        pb([6.5, 30, 6.5], [9.5, 32, 9.5], "gold", emit=8),
+    ]
+    # bez: 5 dilim, z'de hafif dalga
+    wave = [0, 0.8, 1.2, 0.8, 0]
+    for i, w in enumerate(wave):
+        x0 = 8.8 + i * 4.6
+        x1 = x0 + 4.6
+        if x1 > 32:
+            x1 = 32
+        E.append(pb([x0, 14, 7.4 + w], [x1, 29, 8.6 + w], "tint", top="tint_d"))
+        E.append(pb([x0, 14, 7.3 + w], [x1, 15.2, 8.7 + w], "tint_d"))
+    E.append(pb([18.4, 19.5, 7.0 + 1.2], [22.6, 23.5, 9.0 + 1.2], "white"))   # bezde amblem
+    return E
+
+
+def coin_model():
+    # dik duran altin para (z ekseni etrafinda yuvarlatilmis), ortada yildiz
+    E = []
+    for a in (0, 22.5, 45, -22.5, -45):
+        rot = {"angle": a, "axis": "z", "origin": [8, 8, 8]} if a else None
+        E.append(pb([5, 1, 7], [11, 15, 9], "gold", rot=rot))
+    E.append(pb([3.2, 3.2, 6.8], [12.8, 12.8, 9.2], "gold_d"))
+    E += [pb([7, 4.5, 6.4], [9, 11.5, 9.6], "gold_l", emit=6), pb([4.5, 7, 6.4], [11.5, 9, 9.6], "gold_l", emit=6),
+          pb([6, 6, 6.3], [10, 10, 9.7], "gold_l", emit=6)]
+    return E
+
+
+def goldbar_model():
+    # uc kulceden piramit
+    def bar(x, y, z):
+        return [pb([x, y, z], [x + 6, y + 3, z + 10], "gold", top="gold_l"),
+                pb([x + 0.6, y + 3, z + 0.6], [x + 5.4, y + 3.6, z + 9.4], "gold_l", emit=4)]
+    return bar(1.5, 0, 3) + bar(8.5, 0, 3) + bar(5, 3.6, 3)
+
+
+def egg_model():
+    # takim renginde dev yumurta: ust uste daralan katmanlar + benekler
+    E = []
+    layers = [(0, 2, 4), (2, 5, 6), (5, 10, 7), (10, 14, 6.5), (14, 17, 5.5), (17, 19.5, 4), (19.5, 21, 2.2)]
+    for y0, y1, r in layers:
+        E.append(pb([8 - r, y0, 8 - r], [8 + r, y1, 8 + r], "tint", top="tint_d"))
+        E.append(pb([8 - r * 0.72, y0, 8 - r * 0.72], [8 + r * 0.72, y1, 8 + r * 0.72], "tint",
+                    rot={"angle": 45, "axis": "y", "origin": [8, 8, 8]}))
+    for x, y, z in ((1.0, 7, 6), (14.6, 9, 9), (7, 12, 1.4), (9, 6, 14.7), (3.0, 13, 10), (12, 15, 3.6)):
+        E.append(pb([x, y, z], [x + 0.6 if x > 13 or x < 2 else x + 2, y + 2, z + 0.6 if z > 13 or z < 2 else z + 2], "spot"))
+    E.append(pb([4, -1.5, 4], [12, 0, 12], "gold_d", top="gold"))       # altin kaide
+    return E
+
+
+def crown_model():
+    # altin tac, mucevherli
+    E = [pb([2, 0, 2], [14, 4, 14], "gold", top="velvet"),
+         pb([1.6, 0.5, 1.6], [14.4, 1.5, 14.4], "gold_d")]
+    for x, z in ((2, 2), (12, 2), (2, 12), (12, 12), (7, 2), (7, 12.4), (2, 7), (12.4, 7)):
+        E.append(pb([x, 4, z], [x + 1.6, 8, z + 1.6], "gold"))
+        E.append(pb([x + 0.2, 8, z + 0.2], [x + 1.4, 9.2, z + 1.4], "gold_l", emit=8))
+    for x, z, c in ((7.2, 1.7, "ruby"), (7.2, 13.7, "sapph"), (1.7, 7.2, "emer"), (13.7, 7.2, "ruby")):
+        E.append(pb([x, 1.5, z], [x + 1.6 if x > 2 and x < 13 else x + 0.6, 3, z + 0.6 if z < 2 or z > 13 else z + 1.6], c, emit=10))
+    E.append(pb([7, 4, 7], [9, 10, 9], "velvet"))
+    E.append(pb([6.8, 10, 6.8], [9.2, 12, 9.2], "gold", emit=6))
+    return E
+
+
+def prop_models():
+    L.add_tex(f"{NS}/textures/item/props", props_texture())
+    L.add_tex(f"{NS}/textures/item/ball", ball_texture())
+    L.add_item("ball", ball_model(), {"b": f"{NS}:item/ball"})
+    ptex = {"p": f"{NS}:item/props"}
+    for name, fn in (("flag", flag_model), ("coin", coin_model), ("goldbar", goldbar_model), ("egg", egg_model), ("crown", crown_model)):
+        L.add_item(name, fn(), ptex)
+        files[f"assets/{NS}/items/{name}.json"] = json.dumps({"model": {
+            "type": "minecraft:model", "model": f"{NS}:item/{name}",
+            "tints": [{"type": "minecraft:dye", "default": -1}]}}).encode()
+
+
 def build():
     for key, (main, light, dark, lines) in GAMES.items():
         col = (main, light, dark)
@@ -281,6 +433,7 @@ def build():
     L.LOGO = LOGO
     L.lamp_model()
     car_models()
+    prop_models()
     L.add_tex(f"{NS}/textures/item/icons", L.icon_texture())
     for key, fn in (("tntrun", icon_tntrun), ("spleef", icon_spleef), ("blockparty", icon_blockparty), ("kartopu", icon_kartopu)):
         L.add_item(f"icon_{key}", fn(), {"i": f"{NS}:item/icons"})

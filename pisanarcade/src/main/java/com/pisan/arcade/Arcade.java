@@ -530,6 +530,7 @@ final class Arcade implements Listener, CommandExecutor, TabCompleter {
             if (g instanceof RaceGame rg) {
                rg.releaseChunks();
             }
+            Model3D.clear(g);
             g.cleanup();
          } catch (RuntimeException ignored) {
          }
