@@ -74,7 +74,7 @@ class Client {
           if (!this.o.accessToken) { this.kickReason = "Bu sunucu Microsoft hesabı ister. Lütfen Microsoft ile giriş yap."; c.close(); return; }
           const all = new Uint8Array(serverId.length + 16 + pub.length);
           all.set(Core.TE.encode(serverId)); all.set(secret, serverId.length); all.set(pub, serverId.length + 16);
-          try { await this.o.joinSession(Core.mcHexDigest(Core.sha1(all))); }
+          try { await this.o.joinSession(Core.mcHexDigest(Core.sha1([all]))); }
           catch (e) { this.kickReason = "Oturum doğrulanamadı: " + e.message; c.close(); return; }
         }
         const key = Core.derPublicKey(pub);

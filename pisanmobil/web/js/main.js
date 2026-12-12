@@ -108,7 +108,7 @@ const App = window.App = {
     if (ph) { x = ph.px + (p.x - ph.px) * alpha; y = ph.py + (p.y - ph.py) * alpha; z = ph.pz + (p.z - ph.pz) * alpha; }
     const eye = ph ? ph.eyeHeight() : 1.62;
     const cam = { x, y: y + eye, z, yaw: p.yaw, pitch: p.pitch };
-    if (Q.get('pitch')) { cam.pitch = +Q.get('pitch'); cam.yaw = +(Q.get('yaw') || cam.yaw); cam.y += +(Q.get('dy') || 0); }
+    if (Q.get('pitch')) { cam.pitch = +Q.get('pitch'); cam.yaw = +(Q.get('yaw') || cam.yaw); cam.y += +(Q.get('dy') || 0); cam.x += +(Q.get('dx') || 0); cam.z += +(Q.get('dz') || 0); }
     const st = this.world.get(Math.floor(cam.x), Math.floor(cam.y), Math.floor(cam.z));
     cam.underwater = st && this.r.fluidOf(st) && !this.r.fluidOf(st).lava;
     if (this.input && this.input.thirdPerson) { const y0 = p.yaw * Math.PI / 180, p0 = p.pitch * Math.PI / 180, d = 4; cam.x += Math.sin(y0) * Math.cos(p0) * d; cam.z -= Math.cos(y0) * Math.cos(p0) * d; cam.y += Math.sin(p0) * d; }

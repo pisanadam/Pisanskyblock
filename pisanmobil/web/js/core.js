@@ -113,6 +113,7 @@ function textRuns(comp, inh = {}, out = []) {
   const st = { ...inh };
   if (comp.color) st.c = COLORS[comp.color] || (comp.color[0] === "#" ? comp.color : st.c);
   for (const [k, f] of [["bold", "b"], ["italic", "i"], ["underlined", "u"], ["strikethrough", "s"], ["obfuscated", "o"]]) if (comp[k] !== undefined) st[f] = !!comp[k];
+  if (comp.font) st.f = comp.font;
   let own = comp.text ?? comp[""];
   if (own === undefined && comp.translate) {
     const args = (comp.with || []).map(a => textRuns(a, {}).map(r => r.t).join(""));

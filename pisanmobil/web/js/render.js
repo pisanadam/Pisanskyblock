@@ -465,7 +465,7 @@ class VB {
 }
 function setupAttribs(gl) {
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, STRIDE, 0);
-  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.UNSIGNED_SHORT, false, STRIDE, 12);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.UNSIGNED_SHORT, true, STRIDE, 12);
   gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 1, gl.UNSIGNED_SHORT, STRIDE, 16);
   gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 2, gl.UNSIGNED_BYTE, true, STRIDE, 18);
   gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, STRIDE, 20);
@@ -509,5 +509,5 @@ function invert(m) {
   for (let i = 0; i < 16; i++) inv[i] *= det; return inv;
 }
 
-window.Render = { Renderer, M4, VB, setupAttribs, key, unkey, rgb, STRIDE, invert };
+window.Render = { VS_SOURCE: VS, Renderer, M4, VB, setupAttribs, key, unkey, rgb, STRIDE, invert };
 })();
