@@ -133,6 +133,7 @@ class HUD {
     this.drawBoss(x, w);
     this.drawTitle(x, w, h);
     if (this.app.input && this.app.input.tabOpen) this.drawTab(x, w, h);
+    if (this.app.input && this.app.input.screenOpen) this.app.input.drawScreen(x, w, h);
   }
   drawItem(it, x0, y0, sz = 16) {
     if (!it) return; const x = this.ctx, ic = this.icons.get(it);

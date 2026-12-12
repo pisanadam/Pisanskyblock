@@ -21,7 +21,7 @@ const CB = { bundle: 0, add_entity: 1, animate: 2, block_changed_ack: 4, block_d
   set_entity_link: 102, set_entity_motion: 103, set_equipment: 104, set_experience: 105, set_health: 106, set_held_slot: 107, set_objective: 108, set_passengers: 109,
   set_player_inventory: 110, set_player_team: 111, set_score: 112, set_subtitle_text: 114, set_time: 115, set_title_text: 116, set_titles_animation: 117,
   sound_entity: 118, sound: 119, start_configuration: 120, stop_sound: 121, store_cookie: 122, swing_animation: 123, system_chat: 124, tab_list: 125, take_item_entity: 127,
-  teleport_entity: 128, transfer: 132, update_attributes: 134, update_mob_effect: 135, show_dialog: 143, clear_dialog: 142 };
+  teleport_entity: 128, transfer: 132, update_tags: 137, update_attributes: 134, update_mob_effect: 135, show_dialog: 143, clear_dialog: 142 };
 const SB = { accept_teleportation: 0, attack: 1, chat_ack: 6, chat_command: 7, chat: 9, chunk_batch_received: 11, client_command: 12, client_tick_end: 13,
   client_information: 14, command_suggestion: 15, configuration_acknowledged: 16, container_button_click: 17, container_click: 18, container_close: 19, cookie_response: 21,
   custom_payload: 22, interact: 26, keep_alive: 28, move_player_pos: 30, move_player_pos_rot: 31, move_player_rot: 32, move_player_status_only: 33, move_vehicle: 34,
@@ -120,7 +120,7 @@ class Client {
       case 9: this.onPackPush(r, 6); break;
       case 11: { const k = r.str(); this.cookies.set(k, r.barr().slice()); break; }
       case 12: { const h = r.str(), p = r.vi(); this.doTransfer(h, p); break; }
-      case 14: break; // etiketler
+      case 14: this.readTags(r); break; // etiketler
       case 15: { r.list(() => [r.str(), r.str(), r.str()]); c.send(7, w => w.vi(0)); break; } // bilinen paket yok → tam kayıt verisi
       case 19: this.emit("dialog", r); break;
       case 20: { const t = r.str(); this.emit("codeOfConduct", t, () => c.send(9)); if (!this.on.codeOfConduct) c.send(9); break; }
@@ -321,6 +321,7 @@ class Client {
         const e = this.entities.get(eid); if (e) { this.moveTo(e, x, y, z); e.yaw = yaw; e.pitch = pitch; }
         break;
       }
+      case CB.update_tags: this.readTags(r); break;
       case CB.set_entity_motion: { const eid = r.vi(), v = r.lpvec(); if (eid === p.id) { p.vx = v[0]; p.vy = v[1]; p.vz = v[2]; this.emit("knockback", v); } else { const e = this.entities.get(eid); if (e) { e.vx = v[0]; e.vy = v[1]; e.vz = v[2]; } } break; }
       case CB.set_entity_data: { const eid = r.vi(); const vals = this.readMeta(r); const e = eid === p.id ? (this.self || (this.self = { id: eid, meta: {}, equip: {} })) : this.entities.get(eid); if (e) { Object.assign(e.meta, vals); this.emit("entityMeta", e, vals); } break; }
       case CB.set_equipment: {
@@ -340,6 +341,7 @@ class Client {
       case CB.show_dialog: this.emit("dialog", r); break;
     }
   }
+  readTags(r) { if (!this.tags) this.tags = {}; r.list(() => { const reg = r.str().replace("minecraft:", ""); const m = this.tags[reg] = {}; r.list(() => { const n = r.str(); m[n.replace("minecraft:", "")] = r.list(() => r.vi()); }); }); this.emit("tags"); }
   moveTo(e, x, y, z) { e.px = e.x; e.py = e.y; e.pz = e.z; e.tx = x; e.ty = y; e.tz = z; e.lerp = 3; }
   numFmt(r) { return r.opt(() => { const t = r.vi(); if (t === 0) return { blank: true }; if (t === 1) return { style: r.nbt() }; return { fixed: r.nbt() }; }); }
   boundChat(r) {

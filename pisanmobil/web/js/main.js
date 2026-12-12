@@ -54,7 +54,7 @@ const App = window.App = {
   },
 
   async play(host, port, name, auth) {
-    const c = this.client;
+    const c = this.client; this.last = [host, port, name, auth];
     c.o.name = name; c.o.uuid = auth ? auth.uuid : Core.offlineUuid(name); c.o.accessToken = auth ? auth.token : null;
     c.on.closed = why => this.onClosed(why); c.on.kick = why => { this.kick = why; };
     c.on.transfer = () => this.r.clearAll();

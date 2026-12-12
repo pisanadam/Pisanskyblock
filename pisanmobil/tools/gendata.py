@@ -6,6 +6,7 @@ blocks = json.load(open(f"{rep}/blocks.json"))
 regs = json.load(open(f"{rep}/registries.json"))
 bdata = json.load(open(f"{dump}/blockdata.json"))
 ents = json.load(open(f"{dump}/entities.json"))
+mining = json.load(open(f"{dump}/mining.json"))  # DumpMining.java
 
 def reg(name):
     e = regs["minecraft:" + name]["entries"]
@@ -46,6 +47,8 @@ data = {
     "sounds": reg("sound_event"),
     "villagerTypes": reg("villager_type"),
     "professions": reg("villager_profession"),
+    "hardness": mining["blocks"],
+    "tools": mining["tools"],
 }
 json.dump(data, open(out, "w"), separators=(",", ":"))
 print("blocks", len(blist), "states", len(idx), "pal", len(pal), "items", len(data["items"]))
