@@ -2679,7 +2679,7 @@ class EntityRenderer {
         comp = e.meta[23]; if (!comp) continue;
         const fl = e.meta[27] || 0; opts = { lineWidth: e.meta[24] ?? 200, bg: fl & 4 ? 0x40000000 : (e.meta[25] ?? 0x40000000), opacity: e.meta[26] ?? 255, shadow: !!(fl & 1), align: fl & 8 ? 1 : fl & 16 ? 2 : 0 };
         if (opts.opacity < 0) opts.opacity += 256;
-        M = this.displayMatrix(e, x, y, z, cam); M = M4.rotY(M, Math.PI); see = !!(fl & 2);
+        M = this.displayMatrix(e, x, y, z, cam); see = !!(fl & 2);
         const L = this.dispLight(e, x, y, z); gl.vertexAttrib2f(3, L[0], L[1]); gl.uniform1f(this.u2.uFullBright, 0);
       } else {
         // isim etiketi
