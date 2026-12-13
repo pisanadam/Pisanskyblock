@@ -19,6 +19,7 @@ import android.webkit.WebViewClient;
 public class Main extends Activity {
     static Bridge bridge;
     WebView web;
+    static synchronized void ensureBridge(android.content.Context c) throws java.io.IOException { if (bridge == null) { bridge = new Bridge(c); bridge.start(); } }
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -26,8 +27,12 @@ public class Main extends Activity {
         Window w = getWindow();
         w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
         if (Build.VERSION.SDK_INT >= 28) w.getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-        try { if (bridge == null) { bridge = new Bridge(getApplicationContext()); bridge.start(); } }
+        try { ensureBridge(getApplicationContext()); }
         catch (Exception e) { new AlertDialog.Builder(this).setMessage("Köprü başlatılamadı: " + e).show(); return; }
+        // köprüyü arka planda da açık tut (bildirimli ön plan hizmeti)
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, 1);
+        try { Intent si = new Intent(this, BridgeService.class); if (Build.VERSION.SDK_INT >= 26) startForegroundService(si); else startService(si); } catch (Exception e) { }
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
         WebSettings s = web.getSettings();
@@ -60,7 +65,7 @@ public class Main extends Activity {
     @Override
     public void onBackPressed() {
         new AlertDialog.Builder(this).setMessage("Pisan Mobil kapatılsın mı?")
-            .setPositiveButton("Kapat", (d, i) -> finish()).setNegativeButton("Kal", null).show();
+            .setPositiveButton("Kapat", (d, i) -> { try { stopService(new Intent(this, BridgeService.class)); } catch (Exception e) { } finish(); }).setNegativeButton("Kal", null).show();
     }
     @Override protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
 }

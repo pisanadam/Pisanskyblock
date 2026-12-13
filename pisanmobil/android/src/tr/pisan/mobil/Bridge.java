@@ -84,7 +84,7 @@ public class Bridge extends Thread {
 
     static void head(OutputStream out, int code, String type, long len) throws IOException {
         String st = code == 200 ? "OK" : code == 204 ? "No Content" : code == 404 ? "Not Found" : "Status";
-        String hd = "HTTP/1.1 " + code + " " + st + "\r\nContent-Type: " + type + "\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nCache-Control: no-store\r\n"
+        String hd = "HTTP/1.1 " + code + " " + st + "\r\nContent-Type: " + type + "\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Private-Network: true\r\nCache-Control: no-store\r\n"
             + (len >= 0 ? "Content-Length: " + len + "\r\n" : "Connection: close\r\n") + "\r\n";
         out.write(hd.getBytes(StandardCharsets.UTF_8));
     }

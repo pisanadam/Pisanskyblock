@@ -4098,11 +4098,13 @@ window.Bridge = {
   async find() {
     const own = location.protocol.startsWith("http") && !window.PISAN_SINGLE;
     if (own || /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && +location.port >= 47731 && +location.port <= 47733) { this.url = location.origin; return; }
+    // köprünün kendisinden sunulan sayfa (APK/PisanKopru) — tek dosya sürümü olsa bile
+    if (location.protocol.startsWith("http")) { try { const r = await fetch(location.origin + "/mc/ping"); if (r.ok && (await r.text()) === "pisan") { this.url = location.origin; return; } } catch (e) { } }
     for (;;) {
       for (const p of [47731, 47732, 47733]) {
         try { const c = new AbortController(); const t = setTimeout(() => c.abort(), 1500); await fetch("http://127.0.0.1:" + p + "/mc/ping", { signal: c.signal }); clearTimeout(t); this.url = "http://127.0.0.1:" + p; return; } catch (e) { }
       }
-      App.status("Köprü bulunamadı. Telefonda Pisan Mobil uygulamasını ya da bilgisayarda PisanKopru.jar'ı aç; sayfa kendiliğinden bağlanacak.");
+      App.status("Köprü bulunamadı. Telefonda Pisan Mobil uygulamasını bir kez aç (bildirimde \"köprü açık\" yazmalı) ya da bilgisayarda PisanKopru.jar'ı çalıştır; sayfa kendiliğinden bağlanacak.");
       await new Promise(r => setTimeout(r, 3000));
     }
   },
