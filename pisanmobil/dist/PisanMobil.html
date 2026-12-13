@@ -319,7 +319,19 @@ function offlineUuid(name) {
   return s.slice(0, 8) + "-" + s.slice(8, 12) + "-" + s.slice(12, 16) + "-" + s.slice(16, 20) + "-" + s.slice(20);
 }
 
-const Core = { Reader, Writer, TE, TD, textRuns, plain, html, esc, setLang, sha1, mcHexDigest, CFB8, AES, derPublicKey, rsaEncrypt, offlineUuid, md5, COLORS };
+// ağ NBT'si (adsız kök) — düz nesne: metin → TAG_String, true/false → TAG_Byte, sayı → TAG_Float
+function nbtCompound(obj) {
+  const a = [], u16 = n => a.push(n >> 8 & 255, n & 255), str = t => { const b = TE.encode(t); u16(b.length); for (const x of b) a.push(x); };
+  a.push(10);
+  for (const k in obj) {
+    const v = obj[k];
+    if (typeof v === "boolean") { a.push(1); str(k); a.push(v ? 1 : 0); }
+    else if (typeof v === "number") { a.push(5); str(k); const f = new DataView(new ArrayBuffer(4)); f.setFloat32(0, v); for (let i = 0; i < 4; i++) a.push(f.getUint8(i)); }
+    else { a.push(8); str(k); str(String(v)); }
+  }
+  a.push(0); return Uint8Array.from(a);
+}
+const Core = { nbtCompound, Reader, Writer, TE, TD, textRuns, plain, html, esc, setLang, sha1, mcHexDigest, CFB8, AES, derPublicKey, rsaEncrypt, offlineUuid, md5, COLORS };
 if (typeof module !== "undefined") module.exports = Core; else window.Core = Core;
 
 </script>
@@ -950,7 +962,8 @@ class Client {
       case 12: { const h = r.str(), p = r.vi(); this.doTransfer(h, p); break; }
       case 14: this.readTags(r); break; // etiketler
       case 15: { r.list(() => [r.str(), r.str(), r.str()]); c.send(7, w => w.vi(0)); break; } // bilinen paket yok → tam kayıt verisi
-      case 19: this.emit("dialog", r); break;
+      case 18: this.emit("dialogClear"); break;
+      case 19: this.emit("dialog", r.nbt(), "config"); break;
       case 20: { const t = r.str(); this.emit("codeOfConduct", t, () => c.send(9)); if (!this.on.codeOfConduct) c.send(9); break; }
     }
   }
@@ -999,7 +1012,7 @@ class Client {
       case CB.keep_alive: { const v = r.i64(); this.send(SB.keep_alive, w => w.i64(v)); break; }
       case CB.ping: { const v = r.i32(); this.send(SB.pong, w => w.i32(v)); break; }
       case CB.disconnect: this.kickReason = Core.plain(r.nbt()); this.emit("kick", this.kickReason); c.close(); break;
-      case CB.start_configuration: c.state = "config"; this.send(SB.configuration_acknowledged); this.emit("status", "Sunucu değiştiriliyor…"); this.world.chunks.clear(); this.entities.clear(); this.emit("reconfig"); break;
+      case CB.start_configuration: c.state = "config"; this.loaded = false; this.send(SB.configuration_acknowledged); this.emit("status", "Sunucu değiştiriliyor…"); this.world.chunks.clear(); this.entities.clear(); this.emit("reconfig"); break;
       case CB.transfer: { const h = r.str(), pt = r.vi(); this.doTransfer(h, pt); break; }
       case CB.store_cookie: { const k = r.str(); this.cookies.set(k, r.barr().slice()); break; }
       case CB.cookie_request: this.cookieReply(SB.cookie_response, r.str()); break;
@@ -1168,7 +1181,8 @@ class Client {
       case CB.explode: { const x = r.f64(), y = r.f64(), z = r.f64(), rad = r.f32(); r.i32(); if (r.bool()) { p.vx += r.f64(); p.vy += r.f64(); p.vz += r.f64(); } this.emit("explode", x, y, z, rad, r); break; }
       case CB.level_event: { const ev = r.i32(), pos = r.pos(), data = r.i32(); this.emit("levelEvent", ev, pos, data); break; }
       case CB.level_particles: break;
-      case CB.show_dialog: this.emit("dialog", r); break;
+      case CB.show_dialog: { const id = r.vi(); let d = null; if (id === 0) d = r.nbt(); else { const e = (this.regs["minecraft:dialog"] || [])[id - 1]; d = e && e.data; } if (d) this.emit("dialog", d, "play"); break; }
+      case CB.clear_dialog: this.emit("dialogClear"); break;
     }
   }
   readTags(r) { if (!this.tags) this.tags = {}; r.list(() => { const reg = r.str().replace("minecraft:", ""); const m = this.tags[reg] = {}; r.list(() => { const n = r.str(); m[n.replace("minecraft:", "")] = r.list(() => r.vi()); }); }); this.emit("tags"); }
@@ -1278,6 +1292,13 @@ class Client {
   }
   input(flags) { if (flags !== this.lastInput) { this.lastInput = flags; this.send(SB.player_input, w => w.u8(flags)); } }
   sprint(on) { if (on !== this.sprinting) { this.sprinting = on; this.send(SB.player_command, w => w.vi(this.p.id).vi(on ? 1 : 2).vi(0)); } }
+  // diyalog düğmesi (minecraft:dynamic/custom): kimlik + giriş alanlarının değerleri (NBT bileşik)
+  clickAction(id, payload) {
+    const c = this.conn; if (!c || c.closed) return;
+    const pid = c.state === "config" ? 8 : SB.custom_click_action;
+    const tag = payload ? Core.nbtCompound(payload) : new Uint8Array([0]);
+    this.send(pid, w => { w.str(id); w.vi(tag.length); w.bytes(tag); });
+  }
   tickEnd() { this.send(SB.client_tick_end); }
   setHeld(s) { this.held = s; this.send(SB.set_carried_item, w => w.i16(s)); this.emit("held"); }
   respawn() { this.send(SB.client_command, w => w.vi(0)); }
@@ -2793,6 +2814,8 @@ class HUD {
     c.on.death = msg => this.app.input && this.app.input.showDeath(msg);
     c.on.respawn = () => this.app.input && this.app.input.hideDeath();
     c.on.screen = s => this.app.input && this.app.input.onScreen(s);
+    c.on.dialog = d => this.app.input && this.app.input.showDialog(d);
+    c.on.dialogClear = () => this.app.input && this.app.input.hideDialog();
     c.on.inventory = () => this.app.input && this.app.input.onInventory();
   }
   addChat(t) { this.chat.push({ t, at: performance.now() }); if (this.chat.length > 100) this.chat.shift(); if (this.app.input) this.app.input.onChat(t); }
@@ -3334,6 +3357,17 @@ body:not(.ingame) #ctl, body.desk #ctl .touch { display: none; }
 #death { background: rgba(120,0,0,.45); }
 #death h1 { font: 800 40px system-ui; margin: 0; text-shadow: 3px 3px 0 #300; }
 #disc { background: #1b1b1b; }
+#dlg { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: rgba(10,10,10,.9); pointer-events: auto; padding: 12px; }
+#dlg.open { display: flex; }
+#dlg .box { width: min(520px, 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; align-items: stretch; text-align: center; font: 15px/1.4 system-ui; color: #fff; text-shadow: 1px 1px 0 #000; }
+#dlg .ttl { font: 700 19px system-ui; margin-bottom: 4px; }
+#dlg label { display: flex; flex-direction: column; gap: 4px; text-align: left; align-self: center; width: min(360px, 100%); }
+#dlg input[type=text], #dlg input[type=password], #dlg textarea, #dlg select { font: 16px system-ui; padding: 10px; border: 2px solid #a0a0a0; background: #000; color: #fff; border-radius: 0; outline: none; }
+#dlg input:focus { border-color: #fff; }
+#dlg .chk { flex-direction: row; align-items: center; gap: 8px; }
+#dlg .btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 6px; }
+#dlg button { font: 700 15px system-ui; padding: 11px 18px; min-width: 130px; border-radius: 0; border: 2px solid #000; background: #6b6b6b; color: #fff; box-shadow: inset -2px -3px 0 #3c3c3c, inset 2px 2px 0 #a5a5a5; }
+#dlg .wait { color: #aaa; }
 #disc .why { max-width: 640px; font-size: 16px; line-height: 1.4; }
 #invBar { position: fixed; top: 10px; right: 10px; z-index: 25; display: none; gap: 8px; pointer-events: auto; }
 #invBar.open { display: flex; }
@@ -3396,6 +3430,8 @@ class Controls {
     death.innerHTML = '<h1>Öldün!</h1><div class="msg"></div><button>Yeniden Doğ</button>';
     death.querySelector("button").onclick = () => { this.c.respawn(); };
     ui.appendChild(death);
+    // sunucu diyalogları (giriş/kayıt vb.)
+    const dlg = this.dlgEl = $("div", ""); dlg.id = "dlg"; document.body.appendChild(dlg); // yükleme ekranının (#load) da üstünde
     // bağlantı koptu
     const disc = this.discEl = $("div", "scr"); disc.id = "disc";
     disc.innerHTML = '<h2>Bağlantı kesildi</h2><div class="why"></div><div style="display:flex;gap:10px"><button class="re">Tekrar Bağlan</button><button class="menu">Sunucu Listesi</button></div>';
@@ -3413,6 +3449,7 @@ class Controls {
   bindKeys() {
     const gl = document.getElementById("gl");
     window.addEventListener("keydown", e => {
+      if (this.dlgOpen) { if (e.code === "Escape" && this.dlgEsc) this.dlgEsc(); return; }
       if (this.chatOpen || !this.c.loaded) return;
       const k = e.code; if (k === "Tab" || k === "Space" || k === "F5") e.preventDefault();
       if (this.screenOpen) { if (k === "Escape" || k === "KeyE") this.closeScreen(); else if (/^Digit[1-9]$/.test(k) && this.hover !== undefined && this.hover >= 0) this.c.click(this.screenId(), this.hover, +k.slice(5) - 1, 2); else if (k === "KeyQ" && this.hover >= 0) this.c.click(this.screenId(), this.hover, e.ctrlKey ? 1 : 0, 4); return; }
@@ -3633,7 +3670,76 @@ class Controls {
   // ------------------------------------------------------------------ ölüm / bağlantı
   showDeath(msg) { this.deathEl.querySelector(".msg").innerHTML = msg ? runsHtml(msg) : ""; this.deathEl.classList.add("open"); this.stopDig(); if (document.pointerLockElement) document.exitPointerLock(); }
   hideDeath() { this.deathEl.classList.remove("open"); }
-  showDisconnected(t) { this.hideDeath(); this.closeChat(); this.screenOpen = false; this.invBar.classList.remove("open"); this.discEl.querySelector(".why").innerHTML = typeof t === "string" ? esc(t) : runsHtml(t); this.discEl.classList.add("open"); if (document.pointerLockElement) document.exitPointerLock(); }
+  // ------------------------------------------------------------------ diyaloglar (vanilla Dialog: notice / confirmation / multi_action …)
+  showDialog(d) {
+    if (!d || typeof d !== "object") return;
+    const el = this.dlgEl, c = this.c, ty = String(d.type || "").replace("minecraft:", ""), T = x => x == null ? "" : runsHtml(x);
+    const list = x => x == null ? [] : Array.isArray(x) ? x : [x];
+    this.dlgOpen = true; this.closeChat(); if (document.pointerLockElement) document.exitPointerLock();
+    el.innerHTML = ""; const box = $("div", "box"); el.appendChild(box);
+    const ttl = $("div", "ttl"); ttl.innerHTML = T(d.title); box.appendChild(ttl);
+    for (const b of list(d.body)) {
+      const bt = String(b.type || "plain_message").replace("minecraft:", "");
+      if (bt === "plain_message") { const m = $("div", ""); m.innerHTML = T(b.contents); box.appendChild(m); }
+      else if (bt === "item" && b.description) { const m = $("div", ""); m.innerHTML = T(b.description.contents || b.description); box.appendChild(m); }
+    }
+    const vals = {};
+    for (const inp of list(d.inputs)) {
+      const it = String(inp.type || "").replace("minecraft:", ""), key = inp.key, lab = $("label", "");
+      if (it === "text") {
+        const secret = /pw|pass|sifre|şifre/i.test(key + " " + Core.plain(inp.label || ""));
+        const f = inp.multiline ? document.createElement("textarea") : document.createElement("input");
+        if (!inp.multiline) f.type = secret ? "password" : "text";
+        f.maxLength = +inp.max_length || 32; f.value = inp.initial || ""; f.autocomplete = "off"; f.autocapitalize = "off"; f.spellcheck = false;
+        if (inp.label_visible !== 0 && inp.label_visible !== false) { const sp = $("span", ""); sp.innerHTML = T(inp.label); lab.appendChild(sp); }
+        lab.appendChild(f); vals[key] = () => f.value;
+        f.addEventListener("keydown", e => { if (e.key === "Enter" && !inp.multiline) { e.preventDefault(); const nx = [...box.querySelectorAll("input,textarea")]; const i = nx.indexOf(f); if (i >= 0 && i < nx.length - 1) nx[i + 1].focus(); else if (this.dlgDefault) this.dlgDefault(); } });
+      } else if (it === "boolean") {
+        lab.className = "chk"; const f = document.createElement("input"); f.type = "checkbox"; f.checked = !!inp.initial;
+        const sp = $("span", ""); sp.innerHTML = T(inp.label); lab.append(f, sp);
+        vals[key] = () => f.checked;
+      } else if (it === "single_option") {
+        const sp = $("span", ""); sp.innerHTML = T(inp.label); const f = document.createElement("select");
+        for (const o of list(inp.options)) { const op = document.createElement("option"); const id = typeof o === "string" ? o : o.id; op.value = id; op.textContent = typeof o === "string" ? o : Core.plain(o.display || id); if (o.initial) op.selected = true; f.appendChild(op); }
+        lab.append(sp, f); vals[key] = () => f.value;
+      } else if (it === "number_range") {
+        const sp = $("span", ""), f = document.createElement("input"); f.type = "range"; f.min = inp.start; f.max = inp.end; f.step = inp.step || "any"; f.value = inp.initial ?? inp.start;
+        const upd = () => { sp.textContent = Core.plain(inp.label || "") + ": " + f.value; }; f.oninput = upd; upd(); lab.append(sp, f);
+        vals[key] = () => +f.value;
+      } else continue;
+      box.appendChild(lab);
+    }
+    const read = () => { const o = {}; for (const k in vals) o[k] = vals[k](); return o; };
+    const after = String(d.after_action || "close").replace("minecraft:", "");
+    const run = btn => {
+      const a = btn && btn.action;
+      if (a) {
+        const at = String(a.type || "").replace("minecraft:", "");
+        if (at === "dynamic/custom") c.clickAction(a.id, Object.assign({}, a.additions || {}, read()));
+        else if (at === "custom") c.clickAction(a.id, a.payload && typeof a.payload === "object" ? a.payload : null);
+        else if (at === "dynamic/run_command") { const v = read(); c.chat("/" + String(a.template || "").replace(/\$\((\w+)\)/g, (m, k) => v[k] ?? "").replace(/^\//, "")); }
+        else if (at === "run_command") c.chat("/" + String(a.command || "").replace(/^\//, ""));
+        else if (at === "suggest_command") { this.hideDialog(); this.openChat(a.command || ""); return; }
+        else if (at === "open_url") { try { window.open(a.url, "_blank"); } catch (e) { } }
+        else if (at === "copy_to_clipboard") { try { navigator.clipboard.writeText(a.value); } catch (e) { } }
+        else if (at === "show_dialog") { this.showDialog(a.dialog); return; }
+      }
+      if (after === "wait_for_response") { box.querySelectorAll("button,input,select,textarea").forEach(x => x.disabled = true); const w = $("div", "wait"); w.textContent = "Sunucunun yanıtı bekleniyor…"; box.appendChild(w); }
+      else if (after === "close") this.hideDialog();
+    };
+    const btns = $("div", "btns"); box.appendChild(btns);
+    const mk = (b, def) => { if (!b) return; const e = $("button", ""); e.innerHTML = T(b.label) || "Tamam"; if (b.tooltip) e.title = Core.plain(b.tooltip); e.onclick = () => run(b); btns.appendChild(e); return e; };
+    let exit = null;
+    if (ty === "confirmation") { mk(d.yes); mk(d.no); exit = d.no; this.dlgDefault = () => run(d.yes); }
+    else if (ty === "notice") { const a = d.action || { label: { translate: "gui.ok" } }; mk(a); exit = a; this.dlgDefault = () => run(a); }
+    else if (ty === "multi_action") { for (const a of list(d.actions)) mk(a); if (d.exit_action) mk(d.exit_action); exit = d.exit_action; this.dlgDefault = null; }
+    else { if (d.exit_action) mk(d.exit_action); else mk({ label: { translate: "gui.back" } }); exit = d.exit_action; this.dlgDefault = null; }
+    this.dlgEsc = d.can_close_with_escape === 0 || d.can_close_with_escape === false ? null : () => { if (exit && exit.action) run(exit); else this.hideDialog(); };
+    el.classList.add("open");
+    const first = box.querySelector("input,textarea"); if (first) setTimeout(() => first.focus(), 50);
+  }
+  hideDialog() { this.dlgOpen = false; this.dlgEl.classList.remove("open"); this.dlgEl.innerHTML = ""; }
+  showDisconnected(t) { this.hideDialog(); this.hideDeath(); this.closeChat(); this.screenOpen = false; this.invBar.classList.remove("open"); this.discEl.querySelector(".why").innerHTML = typeof t === "string" ? esc(t) : runsHtml(t); this.discEl.classList.add("open"); if (document.pointerLockElement) document.exitPointerLock(); }
   // ------------------------------------------------------------------ envanter / ekranlar
   toggleInventory() { if (this.screenOpen) this.closeScreen(); else { this.invOpen = true; this.openScreenUi(); } }
   onScreen(s) { if (s) { this.invOpen = false; this.openScreenUi(); } else { this.screenOpen = false; this.invOpen = false; this.invBar.classList.remove("open"); this.cursorPos = null; } }
@@ -4050,7 +4156,7 @@ const App = window.App = {
       requestAnimationFrame(step);
       const now = performance.now(); let dt = now - last; last = now; if (dt > 250) dt = 250;
       const c = this.client;
-      if (c.loaded && c.conn && !c.conn.closed) {
+      if (c.loaded && c.conn && !c.conn.closed && c.conn.state === "play") {
         acc += dt;
         while (acc >= 50) { acc -= 50; this.tick(); }
       }

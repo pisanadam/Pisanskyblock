@@ -32,6 +32,17 @@ body:not(.ingame) #ctl, body.desk #ctl .touch { display: none; }
 #death { background: rgba(120,0,0,.45); }
 #death h1 { font: 800 40px system-ui; margin: 0; text-shadow: 3px 3px 0 #300; }
 #disc { background: #1b1b1b; }
+#dlg { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: rgba(10,10,10,.9); pointer-events: auto; padding: 12px; }
+#dlg.open { display: flex; }
+#dlg .box { width: min(520px, 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; align-items: stretch; text-align: center; font: 15px/1.4 system-ui; color: #fff; text-shadow: 1px 1px 0 #000; }
+#dlg .ttl { font: 700 19px system-ui; margin-bottom: 4px; }
+#dlg label { display: flex; flex-direction: column; gap: 4px; text-align: left; align-self: center; width: min(360px, 100%); }
+#dlg input[type=text], #dlg input[type=password], #dlg textarea, #dlg select { font: 16px system-ui; padding: 10px; border: 2px solid #a0a0a0; background: #000; color: #fff; border-radius: 0; outline: none; }
+#dlg input:focus { border-color: #fff; }
+#dlg .chk { flex-direction: row; align-items: center; gap: 8px; }
+#dlg .btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 6px; }
+#dlg button { font: 700 15px system-ui; padding: 11px 18px; min-width: 130px; border-radius: 0; border: 2px solid #000; background: #6b6b6b; color: #fff; box-shadow: inset -2px -3px 0 #3c3c3c, inset 2px 2px 0 #a5a5a5; }
+#dlg .wait { color: #aaa; }
 #disc .why { max-width: 640px; font-size: 16px; line-height: 1.4; }
 #invBar { position: fixed; top: 10px; right: 10px; z-index: 25; display: none; gap: 8px; pointer-events: auto; }
 #invBar.open { display: flex; }
@@ -94,6 +105,8 @@ class Controls {
     death.innerHTML = '<h1>Öldün!</h1><div class="msg"></div><button>Yeniden Doğ</button>';
     death.querySelector("button").onclick = () => { this.c.respawn(); };
     ui.appendChild(death);
+    // sunucu diyalogları (giriş/kayıt vb.)
+    const dlg = this.dlgEl = $("div", ""); dlg.id = "dlg"; document.body.appendChild(dlg); // yükleme ekranının (#load) da üstünde
     // bağlantı koptu
     const disc = this.discEl = $("div", "scr"); disc.id = "disc";
     disc.innerHTML = '<h2>Bağlantı kesildi</h2><div class="why"></div><div style="display:flex;gap:10px"><button class="re">Tekrar Bağlan</button><button class="menu">Sunucu Listesi</button></div>';
@@ -111,6 +124,7 @@ class Controls {
   bindKeys() {
     const gl = document.getElementById("gl");
     window.addEventListener("keydown", e => {
+      if (this.dlgOpen) { if (e.code === "Escape" && this.dlgEsc) this.dlgEsc(); return; }
       if (this.chatOpen || !this.c.loaded) return;
       const k = e.code; if (k === "Tab" || k === "Space" || k === "F5") e.preventDefault();
       if (this.screenOpen) { if (k === "Escape" || k === "KeyE") this.closeScreen(); else if (/^Digit[1-9]$/.test(k) && this.hover !== undefined && this.hover >= 0) this.c.click(this.screenId(), this.hover, +k.slice(5) - 1, 2); else if (k === "KeyQ" && this.hover >= 0) this.c.click(this.screenId(), this.hover, e.ctrlKey ? 1 : 0, 4); return; }
@@ -331,7 +345,76 @@ class Controls {
   // ------------------------------------------------------------------ ölüm / bağlantı
   showDeath(msg) { this.deathEl.querySelector(".msg").innerHTML = msg ? runsHtml(msg) : ""; this.deathEl.classList.add("open"); this.stopDig(); if (document.pointerLockElement) document.exitPointerLock(); }
   hideDeath() { this.deathEl.classList.remove("open"); }
-  showDisconnected(t) { this.hideDeath(); this.closeChat(); this.screenOpen = false; this.invBar.classList.remove("open"); this.discEl.querySelector(".why").innerHTML = typeof t === "string" ? esc(t) : runsHtml(t); this.discEl.classList.add("open"); if (document.pointerLockElement) document.exitPointerLock(); }
+  // ------------------------------------------------------------------ diyaloglar (vanilla Dialog: notice / confirmation / multi_action …)
+  showDialog(d) {
+    if (!d || typeof d !== "object") return;
+    const el = this.dlgEl, c = this.c, ty = String(d.type || "").replace("minecraft:", ""), T = x => x == null ? "" : runsHtml(x);
+    const list = x => x == null ? [] : Array.isArray(x) ? x : [x];
+    this.dlgOpen = true; this.closeChat(); if (document.pointerLockElement) document.exitPointerLock();
+    el.innerHTML = ""; const box = $("div", "box"); el.appendChild(box);
+    const ttl = $("div", "ttl"); ttl.innerHTML = T(d.title); box.appendChild(ttl);
+    for (const b of list(d.body)) {
+      const bt = String(b.type || "plain_message").replace("minecraft:", "");
+      if (bt === "plain_message") { const m = $("div", ""); m.innerHTML = T(b.contents); box.appendChild(m); }
+      else if (bt === "item" && b.description) { const m = $("div", ""); m.innerHTML = T(b.description.contents || b.description); box.appendChild(m); }
+    }
+    const vals = {};
+    for (const inp of list(d.inputs)) {
+      const it = String(inp.type || "").replace("minecraft:", ""), key = inp.key, lab = $("label", "");
+      if (it === "text") {
+        const secret = /pw|pass|sifre|şifre/i.test(key + " " + Core.plain(inp.label || ""));
+        const f = inp.multiline ? document.createElement("textarea") : document.createElement("input");
+        if (!inp.multiline) f.type = secret ? "password" : "text";
+        f.maxLength = +inp.max_length || 32; f.value = inp.initial || ""; f.autocomplete = "off"; f.autocapitalize = "off"; f.spellcheck = false;
+        if (inp.label_visible !== 0 && inp.label_visible !== false) { const sp = $("span", ""); sp.innerHTML = T(inp.label); lab.appendChild(sp); }
+        lab.appendChild(f); vals[key] = () => f.value;
+        f.addEventListener("keydown", e => { if (e.key === "Enter" && !inp.multiline) { e.preventDefault(); const nx = [...box.querySelectorAll("input,textarea")]; const i = nx.indexOf(f); if (i >= 0 && i < nx.length - 1) nx[i + 1].focus(); else if (this.dlgDefault) this.dlgDefault(); } });
+      } else if (it === "boolean") {
+        lab.className = "chk"; const f = document.createElement("input"); f.type = "checkbox"; f.checked = !!inp.initial;
+        const sp = $("span", ""); sp.innerHTML = T(inp.label); lab.append(f, sp);
+        vals[key] = () => f.checked;
+      } else if (it === "single_option") {
+        const sp = $("span", ""); sp.innerHTML = T(inp.label); const f = document.createElement("select");
+        for (const o of list(inp.options)) { const op = document.createElement("option"); const id = typeof o === "string" ? o : o.id; op.value = id; op.textContent = typeof o === "string" ? o : Core.plain(o.display || id); if (o.initial) op.selected = true; f.appendChild(op); }
+        lab.append(sp, f); vals[key] = () => f.value;
+      } else if (it === "number_range") {
+        const sp = $("span", ""), f = document.createElement("input"); f.type = "range"; f.min = inp.start; f.max = inp.end; f.step = inp.step || "any"; f.value = inp.initial ?? inp.start;
+        const upd = () => { sp.textContent = Core.plain(inp.label || "") + ": " + f.value; }; f.oninput = upd; upd(); lab.append(sp, f);
+        vals[key] = () => +f.value;
+      } else continue;
+      box.appendChild(lab);
+    }
+    const read = () => { const o = {}; for (const k in vals) o[k] = vals[k](); return o; };
+    const after = String(d.after_action || "close").replace("minecraft:", "");
+    const run = btn => {
+      const a = btn && btn.action;
+      if (a) {
+        const at = String(a.type || "").replace("minecraft:", "");
+        if (at === "dynamic/custom") c.clickAction(a.id, Object.assign({}, a.additions || {}, read()));
+        else if (at === "custom") c.clickAction(a.id, a.payload && typeof a.payload === "object" ? a.payload : null);
+        else if (at === "dynamic/run_command") { const v = read(); c.chat("/" + String(a.template || "").replace(/\$\((\w+)\)/g, (m, k) => v[k] ?? "").replace(/^\//, "")); }
+        else if (at === "run_command") c.chat("/" + String(a.command || "").replace(/^\//, ""));
+        else if (at === "suggest_command") { this.hideDialog(); this.openChat(a.command || ""); return; }
+        else if (at === "open_url") { try { window.open(a.url, "_blank"); } catch (e) { } }
+        else if (at === "copy_to_clipboard") { try { navigator.clipboard.writeText(a.value); } catch (e) { } }
+        else if (at === "show_dialog") { this.showDialog(a.dialog); return; }
+      }
+      if (after === "wait_for_response") { box.querySelectorAll("button,input,select,textarea").forEach(x => x.disabled = true); const w = $("div", "wait"); w.textContent = "Sunucunun yanıtı bekleniyor…"; box.appendChild(w); }
+      else if (after === "close") this.hideDialog();
+    };
+    const btns = $("div", "btns"); box.appendChild(btns);
+    const mk = (b, def) => { if (!b) return; const e = $("button", ""); e.innerHTML = T(b.label) || "Tamam"; if (b.tooltip) e.title = Core.plain(b.tooltip); e.onclick = () => run(b); btns.appendChild(e); return e; };
+    let exit = null;
+    if (ty === "confirmation") { mk(d.yes); mk(d.no); exit = d.no; this.dlgDefault = () => run(d.yes); }
+    else if (ty === "notice") { const a = d.action || { label: { translate: "gui.ok" } }; mk(a); exit = a; this.dlgDefault = () => run(a); }
+    else if (ty === "multi_action") { for (const a of list(d.actions)) mk(a); if (d.exit_action) mk(d.exit_action); exit = d.exit_action; this.dlgDefault = null; }
+    else { if (d.exit_action) mk(d.exit_action); else mk({ label: { translate: "gui.back" } }); exit = d.exit_action; this.dlgDefault = null; }
+    this.dlgEsc = d.can_close_with_escape === 0 || d.can_close_with_escape === false ? null : () => { if (exit && exit.action) run(exit); else this.hideDialog(); };
+    el.classList.add("open");
+    const first = box.querySelector("input,textarea"); if (first) setTimeout(() => first.focus(), 50);
+  }
+  hideDialog() { this.dlgOpen = false; this.dlgEl.classList.remove("open"); this.dlgEl.innerHTML = ""; }
+  showDisconnected(t) { this.hideDialog(); this.hideDeath(); this.closeChat(); this.screenOpen = false; this.invBar.classList.remove("open"); this.discEl.querySelector(".why").innerHTML = typeof t === "string" ? esc(t) : runsHtml(t); this.discEl.classList.add("open"); if (document.pointerLockElement) document.exitPointerLock(); }
   // ------------------------------------------------------------------ envanter / ekranlar
   toggleInventory() { if (this.screenOpen) this.closeScreen(); else { this.invOpen = true; this.openScreenUi(); } }
   onScreen(s) { if (s) { this.invOpen = false; this.openScreenUi(); } else { this.screenOpen = false; this.invOpen = false; this.invBar.classList.remove("open"); this.cursorPos = null; } }

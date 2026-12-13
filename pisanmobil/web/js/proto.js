@@ -122,7 +122,8 @@ class Client {
       case 12: { const h = r.str(), p = r.vi(); this.doTransfer(h, p); break; }
       case 14: this.readTags(r); break; // etiketler
       case 15: { r.list(() => [r.str(), r.str(), r.str()]); c.send(7, w => w.vi(0)); break; } // bilinen paket yok → tam kayıt verisi
-      case 19: this.emit("dialog", r); break;
+      case 18: this.emit("dialogClear"); break;
+      case 19: this.emit("dialog", r.nbt(), "config"); break;
       case 20: { const t = r.str(); this.emit("codeOfConduct", t, () => c.send(9)); if (!this.on.codeOfConduct) c.send(9); break; }
     }
   }
@@ -171,7 +172,7 @@ class Client {
       case CB.keep_alive: { const v = r.i64(); this.send(SB.keep_alive, w => w.i64(v)); break; }
       case CB.ping: { const v = r.i32(); this.send(SB.pong, w => w.i32(v)); break; }
       case CB.disconnect: this.kickReason = Core.plain(r.nbt()); this.emit("kick", this.kickReason); c.close(); break;
-      case CB.start_configuration: c.state = "config"; this.send(SB.configuration_acknowledged); this.emit("status", "Sunucu değiştiriliyor…"); this.world.chunks.clear(); this.entities.clear(); this.emit("reconfig"); break;
+      case CB.start_configuration: c.state = "config"; this.loaded = false; this.send(SB.configuration_acknowledged); this.emit("status", "Sunucu değiştiriliyor…"); this.world.chunks.clear(); this.entities.clear(); this.emit("reconfig"); break;
       case CB.transfer: { const h = r.str(), pt = r.vi(); this.doTransfer(h, pt); break; }
       case CB.store_cookie: { const k = r.str(); this.cookies.set(k, r.barr().slice()); break; }
       case CB.cookie_request: this.cookieReply(SB.cookie_response, r.str()); break;
@@ -340,7 +341,8 @@ class Client {
       case CB.explode: { const x = r.f64(), y = r.f64(), z = r.f64(), rad = r.f32(); r.i32(); if (r.bool()) { p.vx += r.f64(); p.vy += r.f64(); p.vz += r.f64(); } this.emit("explode", x, y, z, rad, r); break; }
       case CB.level_event: { const ev = r.i32(), pos = r.pos(), data = r.i32(); this.emit("levelEvent", ev, pos, data); break; }
       case CB.level_particles: break;
-      case CB.show_dialog: this.emit("dialog", r); break;
+      case CB.show_dialog: { const id = r.vi(); let d = null; if (id === 0) d = r.nbt(); else { const e = (this.regs["minecraft:dialog"] || [])[id - 1]; d = e && e.data; } if (d) this.emit("dialog", d, "play"); break; }
+      case CB.clear_dialog: this.emit("dialogClear"); break;
     }
   }
   readTags(r) { if (!this.tags) this.tags = {}; r.list(() => { const reg = r.str().replace("minecraft:", ""); const m = this.tags[reg] = {}; r.list(() => { const n = r.str(); m[n.replace("minecraft:", "")] = r.list(() => r.vi()); }); }); this.emit("tags"); }
@@ -450,6 +452,13 @@ class Client {
   }
   input(flags) { if (flags !== this.lastInput) { this.lastInput = flags; this.send(SB.player_input, w => w.u8(flags)); } }
   sprint(on) { if (on !== this.sprinting) { this.sprinting = on; this.send(SB.player_command, w => w.vi(this.p.id).vi(on ? 1 : 2).vi(0)); } }
+  // diyalog düğmesi (minecraft:dynamic/custom): kimlik + giriş alanlarının değerleri (NBT bileşik)
+  clickAction(id, payload) {
+    const c = this.conn; if (!c || c.closed) return;
+    const pid = c.state === "config" ? 8 : SB.custom_click_action;
+    const tag = payload ? Core.nbtCompound(payload) : new Uint8Array([0]);
+    this.send(pid, w => { w.str(id); w.vi(tag.length); w.bytes(tag); });
+  }
   tickEnd() { this.send(SB.client_tick_end); }
   setHeld(s) { this.held = s; this.send(SB.set_carried_item, w => w.i16(s)); this.emit("held"); }
   respawn() { this.send(SB.client_command, w => w.vi(0)); }

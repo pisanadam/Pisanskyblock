@@ -89,7 +89,7 @@ const App = window.App = {
       requestAnimationFrame(step);
       const now = performance.now(); let dt = now - last; last = now; if (dt > 250) dt = 250;
       const c = this.client;
-      if (c.loaded && c.conn && !c.conn.closed) {
+      if (c.loaded && c.conn && !c.conn.closed && c.conn.state === "play") {
         acc += dt;
         while (acc >= 50) { acc -= 50; this.tick(); }
       }

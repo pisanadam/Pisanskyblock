@@ -74,6 +74,8 @@ class HUD {
     c.on.death = msg => this.app.input && this.app.input.showDeath(msg);
     c.on.respawn = () => this.app.input && this.app.input.hideDeath();
     c.on.screen = s => this.app.input && this.app.input.onScreen(s);
+    c.on.dialog = d => this.app.input && this.app.input.showDialog(d);
+    c.on.dialogClear = () => this.app.input && this.app.input.hideDialog();
     c.on.inventory = () => this.app.input && this.app.input.onInventory();
   }
   addChat(t) { this.chat.push({ t, at: performance.now() }); if (this.chat.length > 100) this.chat.shift(); if (this.app.input) this.app.input.onChat(t); }

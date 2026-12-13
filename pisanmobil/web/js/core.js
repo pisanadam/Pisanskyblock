@@ -288,5 +288,17 @@ function offlineUuid(name) {
   return s.slice(0, 8) + "-" + s.slice(8, 12) + "-" + s.slice(12, 16) + "-" + s.slice(16, 20) + "-" + s.slice(20);
 }
 
-const Core = { Reader, Writer, TE, TD, textRuns, plain, html, esc, setLang, sha1, mcHexDigest, CFB8, AES, derPublicKey, rsaEncrypt, offlineUuid, md5, COLORS };
+// ağ NBT'si (adsız kök) — düz nesne: metin → TAG_String, true/false → TAG_Byte, sayı → TAG_Float
+function nbtCompound(obj) {
+  const a = [], u16 = n => a.push(n >> 8 & 255, n & 255), str = t => { const b = TE.encode(t); u16(b.length); for (const x of b) a.push(x); };
+  a.push(10);
+  for (const k in obj) {
+    const v = obj[k];
+    if (typeof v === "boolean") { a.push(1); str(k); a.push(v ? 1 : 0); }
+    else if (typeof v === "number") { a.push(5); str(k); const f = new DataView(new ArrayBuffer(4)); f.setFloat32(0, v); for (let i = 0; i < 4; i++) a.push(f.getUint8(i)); }
+    else { a.push(8); str(k); str(String(v)); }
+  }
+  a.push(0); return Uint8Array.from(a);
+}
+const Core = { nbtCompound, Reader, Writer, TE, TD, textRuns, plain, html, esc, setLang, sha1, mcHexDigest, CFB8, AES, derPublicKey, rsaEncrypt, offlineUuid, md5, COLORS };
 if (typeof module !== "undefined") module.exports = Core; else window.Core = Core;
