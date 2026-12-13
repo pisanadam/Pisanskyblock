@@ -337,7 +337,9 @@ class Client {
       case CB.entity_event: { const eid = r.i32(), ev = r.i8(); this.emit("entityEvent", eid, ev); break; }
       case CB.take_item_entity: { const it = r.vi(); r.vi(); r.vi(); const e = this.entities.get(it); if (e) { this.entities.delete(it); this.emit("entityRemove", e); } break; }
       case CB.sound: case CB.sound_entity: this.emit("sound", id, r); break;
-      case CB.level_particles: case CB.level_event: case CB.explode: break;
+      case CB.explode: { const x = r.f64(), y = r.f64(), z = r.f64(), rad = r.f32(); r.i32(); if (r.bool()) { p.vx += r.f64(); p.vy += r.f64(); p.vz += r.f64(); } this.emit("explode", x, y, z, rad, r); break; }
+      case CB.level_event: { const ev = r.i32(), pos = r.pos(), data = r.i32(); this.emit("levelEvent", ev, pos, data); break; }
+      case CB.level_particles: break;
       case CB.show_dialog: this.emit("dialog", r); break;
     }
   }

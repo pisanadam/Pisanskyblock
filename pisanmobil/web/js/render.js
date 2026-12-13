@@ -129,6 +129,8 @@ class Renderer {
     const d = base.data; let cut = false, tr = false;
     for (let k = 3; k < d.length; k += 4) { const a = d[k]; if (a === 0) cut = true; else if (a < 255) { tr = true; break; } }
     info.trans = tr || A.forceTrans.has(A.texList[i]) ? 2 : cut ? 1 : 0;
+    // eşya kenarları için özgün çözünürlükte saydamlık maskesi (yalnızca küçük dokular)
+    if (cut && fw <= 64) { const src = img.height === img.width || frames > 1 ? crop(img, 0, 0, fw, fw) : null; if (src) { const a = new Uint8Array(fw * fw); for (let k = 0; k < a.length; k++) a[k] = src.data[k * 4 + 3]; info.mask = { w: fw, a }; } }
     A.texInfo[i] = info;
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, S, S, 1, gl.RGBA, gl.UNSIGNED_BYTE, base.data);

@@ -118,6 +118,7 @@ class Player {
     this.px = p.x; this.py = p.y; this.pz = p.z;
     if (!c.loaded || p.dead) { c.movement(this.onGround, false); return; }
     if (!this.w.loaded(Math.floor(p.x), Math.floor(p.z))) { c.movement(this.onGround, false); return; }
+    const wasGround = this.onGround;
     let fwd = inp.fwd || 0, strafe = inp.strafe || 0;
     const sneakWanted = !!inp.sneak && !p.flying;
     // eğilme: tavan varsa kalk(a)ma
@@ -207,7 +208,18 @@ class Player {
       p.vy *= 0.98; p.vx *= fr * sf; p.vz *= fr * sf;
     }
     if (Math.abs(p.vx) < 0.003) p.vx = 0; if (Math.abs(p.vy) < 0.003) p.vy = 0; if (Math.abs(p.vz) < 0.003) p.vz = 0;
+    this.stepSounds(wasGround);
     c.movement(this.onGround, this.hcoll);
+  }
+  // vanilla: yürünen yol × 0.6 her 1 birimde bir adım sesi; düşüşte iniş sesi
+  stepSounds(wasGround) {
+    const S = window.App && App.sound, p = this.c.p; if (!S || p.flying || this.inWater || this.inLava) { this.lastFall = this.fallDist; return; }
+    const under = () => { let st = this.w.get(Math.floor(p.x), Math.floor(p.y - 0.2), Math.floor(p.z)); if (!st) st = this.w.get(Math.floor(p.x), Math.floor(p.y - 1.2), Math.floor(p.z)); return st; };
+    if (this.onGround && !wasGround && (this.lastFall || 0) > 1.5) { const st = under(); if (st) S.block("fall", st, p.x, p.y, p.z); }
+    this.lastFall = this.fallDist;
+    const d = Math.hypot(p.x - this.px, p.z - this.pz);
+    this.walkDist = (this.walkDist || 0) + d * 0.6; if (this.nextStep === undefined) this.nextStep = 1;
+    if (this.walkDist > this.nextStep && this.onGround) { const st = under(); if (st) { this.nextStep = this.walkDist + 1; S.block("step", st, p.x, p.y, p.z); } }
   }
   free(dx, dy, dz) { const p = this.c.p, bb = this.bbox(p.x + dx, p.y + dy, p.z + dz); return !this.collect(bb[0], bb[1], bb[2], bb[3], bb[4], bb[5]).some(b => b[3] > bb[0] && b[0] < bb[3] && b[4] > bb[1] && b[1] < bb[4] && b[5] > bb[2] && b[2] < bb[5]); }
   onClimbable() { const p = this.c.p; return CLIMB.has(this.blockName(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z))); }

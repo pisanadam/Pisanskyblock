@@ -17,6 +17,7 @@ import org.json.JSONObject;
  *  WS   /tcp?host=&port=     → ham TCP (Minecraft sunucusuna doğrudan; SRV çözülür)
  *  ANY  /proxy?url=          → HTTPS vekil (Microsoft/Xbox/Mojang uçları CORS göndermez)
  *  GET  /mc/client.jar       → Mojang istemci jar'ı (piston'dan indirir, sha1 doğrular, önbelleğe alır)
+ *  GET  /mc/asset?p=minecraft/sounds.json → Mojang varlık dizininden dosya (sesler), sha1 ile önbellekli
  *  GET  /mc/lang/tr_tr.json  → Türkçe dil dosyası (Mojang varlık dizininden)
  *  GET  /pack?url=&hash=     → sunucu kaynak paketi (sha1 adıyla önbellek)
  * Yalnızca 127.0.0.1'e bağlanır; dışarıdan erişilemez.
@@ -71,6 +72,7 @@ public class Bridge extends Thread {
                     case "/mc/ping": send(out, 200, "text/plain", "pisan".getBytes()); break;
                     case "/mc/client.jar": clientJar(out); break;
                     case "/mc/lang/tr_tr.json": lang(out, "tr_tr"); break;
+                    case "/mc/asset": mcAsset(out, q.get("p")); break;
                     case "/pack": pack(out, q.get("url"), q.get("hash")); break;
                     default: asset(out, path);
                 }
@@ -164,6 +166,30 @@ public class Bridge extends Thread {
             writeAll(f, d);
         }
         send(out, 200, "application/json", readAll(f));
+    }
+    JSONObject assetObjects;
+    synchronized JSONObject assetObjects() throws Exception {
+        if (assetObjects == null) {
+            JSONObject v = versionJson(); String idxUrl = v.getJSONObject("assetIndex").getString("url");
+            File fi = new File(cache, "assets-" + v.getJSONObject("assetIndex").getString("id") + ".json");
+            if (!fi.exists()) writeAll(fi, get(idxUrl));
+            assetObjects = new JSONObject(new String(readAll(fi), StandardCharsets.UTF_8)).getJSONObject("objects");
+        }
+        return assetObjects;
+    }
+    void mcAsset(OutputStream out, String name) throws Exception {
+        if (name == null || !name.matches("[a-z0-9_./-]+") || name.contains("..")) { send(out, 400, "text/plain", "ad".getBytes()); return; }
+        JSONObject o = assetObjects().optJSONObject(name);
+        if (o == null) { send(out, 404, "text/plain", "yok".getBytes()); return; }
+        String hash = o.getString("hash");
+        File dir = new File(cache, "objects"); dir.mkdirs();
+        File f = new File(dir, hash);
+        if (!f.exists()) {
+            byte[] d = get("https://resources.download.minecraft.net/" + hash.substring(0, 2) + "/" + hash);
+            if (!hex(MessageDigest.getInstance("SHA-1").digest(d)).equals(hash)) { send(out, 502, "text/plain", "bozuk".getBytes()); return; }
+            writeAll(f, d);
+        }
+        send(out, 200, name.endsWith(".ogg") ? "audio/ogg" : "application/json", readAll(f));
     }
     void pack(OutputStream out, String url, String hash) throws Exception {
         if (url == null) { send(out, 400, "text/plain", "url".getBytes()); return; }

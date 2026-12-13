@@ -29,6 +29,7 @@ const App = window.App = {
     await this.r.loadColormaps();
     if (window.Entities) this.ents = new Entities.EntityRenderer(this.r, this.assets, this.reg, this.client);
     if (window.Hud) this.hud = new Hud.HUD(this);
+    if (window.SoundMod) this.sound = new SoundMod.Sound(this);
     if (window.Physics) this.phys = new Physics.Player(this.world, this.reg, this.client);
     if (window.Input) this.input = new Input.Controls(this);
     this.status("Hazır", 1);
@@ -45,7 +46,7 @@ const App = window.App = {
     const n = this.reg.nStates; let t = performance.now();
     for (let s = 0; s < n; s++) { this.assets.blockModel(this.reg, s); if (performance.now() - t > 40) { this.status("Bloklar hazırlanıyor…", 0.5 + 0.2 * s / n); await new Promise(r => setTimeout(r, 0)); t = performance.now(); } }
     // sıvı dokuları
-    for (const t of ["water_still", "water_flow", "lava_still", "lava_flow", "destroy_stage_0"]) this.assets.tex("minecraft:block/" + t);
+    for (const t of ["water_still", "water_flow", "lava_still", "lava_flow", ...Array.from({ length: 10 }, (_, i) => "destroy_stage_" + i)]) this.assets.tex("minecraft:block/" + t);
   },
   async loadServerPack(url, hash) {
     this.status("Sunucu paketi indiriliyor…");
@@ -64,6 +65,12 @@ const App = window.App = {
     c.on.reconfig = () => { this.r.clearAll(); if (this.ents) this.ents.clear(); };
     c.on.status = t => this.status(t);
     c.on.spawned = () => { document.body.classList.add("ingame"); };
+    const S = this.sound;
+    if (S) {
+      c.on.sound = (id, r) => S.packet(id, r);
+      c.on.explode = (x, y, z) => S.play("entity.generic.explode", x, y, z, 4, (1 + (Math.random() - Math.random()) * 0.2) * 0.7, "block");
+      c.on.levelEvent = (ev, pos, data) => { if (ev === 2001) S.block("break", data, pos[0], pos[1], pos[2]); };
+    }
     if (this.hud) this.hud.attach(c);
     this.kick = null; this.status("Bağlanılıyor…");
     document.body.classList.add("connecting");
@@ -90,6 +97,9 @@ const App = window.App = {
       const cam = this.camera(alpha);
       this.r.processDirty(c.loaded ? 8 : 2, cam);
       this.r.frame(cam, (vp, cam, pass) => { if (this.ents) this.ents.draw(vp, cam, pass, alpha); if (this.hud) this.hud.draw3d(vp, cam, pass); });
+      if (this.ents && c.loaded) this.ents.drawHand(cam, alpha);
+      if (this.sound) this.sound.listen(cam);
+      if (this.ents) this.ents.drawPortrait();
       if (this.hud) this.hud.frame(dt, alpha);
     };
     requestAnimationFrame(step);

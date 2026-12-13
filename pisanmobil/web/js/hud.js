@@ -84,7 +84,7 @@ class HUD {
   frame(dt) {
     const cv = this.cv, dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.floor(cv.clientWidth * dpr), H = Math.floor(cv.clientHeight * dpr);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    const x = this.ctx; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
+    const x = this.ctx; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); this.app.portrait = null;
     this.icons.process();
     const c = this.c; if (!c || !c.loaded) return;
     const s = this.scale(); x.setTransform(s, 0, 0, s, 0, 0); x.imageSmoothingEnabled = false;

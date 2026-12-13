@@ -17,6 +17,7 @@ const srv = http.createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": MIME[".jar"], "Content-Length": fs.statSync(JAR).size }); return fs.createReadStream(JAR).pipe(res);
     }
     if (u.pathname === "/proxy") return proxy(req, res, u.searchParams.get("url"));
+    if (u.pathname === "/mc/asset") return mcAsset(res, u.searchParams.get("p"));
     if (u.pathname === "/pack") return pack(res, u.searchParams.get("url"), u.searchParams.get("hash"));
     let f = path.normalize(path.join(ROOT, decodeURIComponent(u.pathname === "/" ? "/index.html" : u.pathname)));
     if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end("yok"); }
@@ -38,6 +39,34 @@ function proxy(req, res, url) {
     };
     go(url, 0);
   });
+}
+// Mojang varlık dizini (sesler): sürüm json → asset index → resources.download.minecraft.net
+const fetchBuf = (url, n = 0) => new Promise((ok, no) => https.get(url, r => {
+  if ([301, 302, 307, 308].includes(r.statusCode) && n < 5) { r.resume(); return ok(fetchBuf(new URL(r.headers.location, url).toString(), n + 1)); }
+  if (r.statusCode !== 200) { r.resume(); return no(new Error("HTTP " + r.statusCode)); }
+  const p = []; r.on("data", c => p.push(c)); r.on("end", () => ok(Buffer.concat(p)));
+}).on("error", no));
+let assetIdx = null;
+async function assetObjects() {
+  if (assetIdx) return assetIdx;
+  const dir = path.join(__dirname, "../.cache"); fs.mkdirSync(dir, { recursive: true });
+  const fi = path.join(dir, "assets-26.3.json");
+  if (!fs.existsSync(fi)) {
+    const man = JSON.parse(await fetchBuf("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"));
+    const v = JSON.parse(await fetchBuf(man.versions.find(x => x.id === "26.3").url));
+    fs.writeFileSync(fi, await fetchBuf(v.assetIndex.url));
+  }
+  return assetIdx = JSON.parse(fs.readFileSync(fi)).objects;
+}
+async function mcAsset(res, name) {
+  try {
+    if (!/^[a-z0-9_./-]+$/.test(name || "") || name.includes("..")) { res.writeHead(400); return res.end("ad"); }
+    const o = (await assetObjects())[name]; if (!o) { res.writeHead(404); return res.end("yok"); }
+    const dir = path.join(__dirname, "../.cache/objects"); fs.mkdirSync(dir, { recursive: true });
+    const f = path.join(dir, o.hash);
+    if (!fs.existsSync(f)) { const b = await fetchBuf("https://resources.download.minecraft.net/" + o.hash.slice(0, 2) + "/" + o.hash); if (crypto.createHash("sha1").update(b).digest("hex") !== o.hash) throw new Error("bozuk"); fs.writeFileSync(f, b); }
+    res.writeHead(200, { "Content-Type": name.endsWith(".ogg") ? "audio/ogg" : "application/json", "Access-Control-Allow-Origin": "*" }); res.end(fs.readFileSync(f));
+  } catch (e) { res.writeHead(502); res.end(String(e)); }
 }
 // Sunucu kaynak paketi: indir + sha1 ile önbellekle
 function pack(res, url, hash) {

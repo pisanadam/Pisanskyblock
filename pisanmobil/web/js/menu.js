@@ -58,12 +58,14 @@ const Menu = {
       <div class="card"><div class="row" style="justify-content:space-between"><b>Hesap</b><span class="note" id="mMode"></span></div>
         <div id="mAcc" style="margin-top:8px"></div></div>
       <div class="card"><div class="row"><input type="text" id="mHost" placeholder="Başka adres (host:port)"><button id="mDirect">Bağlan</button></div>
-        <div class="row" style="margin-top:10px"><label><input type="checkbox" id="mDesk"> Klavye/fare</label><label>Hassasiyet <input type="range" id="mSens" min="10" max="80"></label><label>Görüş <input type="range" id="mView" min="4" max="16"></label></div></div>
+        <div class="row" style="margin-top:10px"><label><input type="checkbox" id="mDesk"> Klavye/fare</label><label>Hassasiyet <input type="range" id="mSens" min="10" max="80"></label><label>Görüş <input type="range" id="mView" min="4" max="16"></label><label>Ses <input type="range" id="mVol" min="0" max="100"></label></div></div>
       <div class="err" id="mErr"></div>`;
     document.getElementById("ui").appendChild(m);
     m.querySelector("#mDirect").onclick = () => { const v = m.querySelector("#mHost").value.trim(); if (!v) return; const [h, p] = v.split(":"); this.join({ name: h, host: h, port: +(p || 25565) }); };
     const sens = m.querySelector("#mSens"), view = m.querySelector("#mView"), desk = m.querySelector("#mDesk");
     sens.value = Math.round(store.get("sens", 0.28) * 100); view.value = store.get("view", 8); desk.checked = store.get("desk", !("ontouchstart" in window));
+    const vol = m.querySelector("#mVol"); vol.value = Math.round((App.sound ? App.sound.volume : 1) * 100);
+    vol.oninput = () => { if (App.sound) App.sound.setVolume(vol.value / 100); };
     sens.oninput = () => { store.set("sens", sens.value / 100); if (App.input) App.input.sens = sens.value / 100; };
     view.oninput = () => { store.set("view", +view.value); App.client.o.viewDistance = +view.value; };
     desk.onchange = () => { store.set("desk", desk.checked); document.body.classList.toggle("desk", desk.checked); if (App.input) App.input.desk = desk.checked; };

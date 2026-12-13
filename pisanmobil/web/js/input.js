@@ -275,13 +275,14 @@ class Controls {
     this.dig = { x: hit.x, y: hit.y, z: hit.z, face: hit.face, state: hit.state, prog: sp, speed: sp };
     this.app.digProgress = this.dig;
   }
-  predictBreak(h) { const W = this.app.world; W.set(h.x, h.y, h.z, 0); W.changed(h.x >> 4, h.z >> 4, true, (h.y - W.minY) >> 4); }
+  predictBreak(h) { const W = this.app.world; if (this.app.sound) this.app.sound.block("break", W.get(h.x, h.y, h.z), h.x, h.y, h.z); W.set(h.x, h.y, h.z, 0); W.changed(h.x >> 4, h.z >> 4, true, (h.y - W.minY) >> 4); }
   continueDig() {
     const hit = this.target();
     if (!this.dig) { if (hit && !hit.entity && this.digDelay === 0) this.startDig(hit); return; }
     const d = this.dig;
     if (!hit || hit.entity || hit.x !== d.x || hit.y !== d.y || hit.z !== d.z) { this.stopDig(); if (hit && !hit.entity) this.startDig(hit); return; }
     d.speed = this.breakSpeed(hit.state); d.prog += d.speed; this.c.punch(); this.swing();
+    if (this.app.sound && (d.ticks = (d.ticks || 0) + 1) % 4 === 0) this.app.sound.block("hit", hit.state, d.x, d.y, d.z);
     if (d.prog >= 1) { this.c.digging(2, d.x, d.y, d.z, d.face); this.predictBreak(d); this.dig = null; this.app.digProgress = null; this.digDelay = 5; }
   }
   stopDig() { if (this.dig) { this.c.digging(1, this.dig.x, this.dig.y, this.dig.z, this.dig.face); this.dig = null; this.app.digProgress = null; } }
@@ -293,10 +294,20 @@ class Controls {
     if (hit) {
       const cx = hit.px - hit.x, cy = hit.py - hit.y, cz = hit.pz - hit.z;
       this.c.useItemOn(0, hit.x, hit.y, hit.z, hit.face, cx, cy, cz); this.c.punch(); this.swing();
+      this.placeSound(hit, sneak);
       return;
     }
     this.c.useItem(0);
     const it = this.held(); if (it && it.comp && (it.comp.consumable || it.comp.food) || it && /bow|crossbow|trident|shield|spyglass|goat_horn/.test(it.name)) this.usingItem = true;
+  }
+  // Yerleştirme sesi istemcide çalınır (sunucu yerleştirene göndermez); etkileşimli bloğa tıklamada çalmaz
+  placeSound(hit, sneak) {
+    const S = this.app.sound, it = this.held(), R = this.app.reg; if (!S || !it) return;
+    const bi = R.byName[it.name]; if (bi === undefined) return;
+    const tn = R.name(hit.state);
+    if (!sneak && /chest|barrel|door|gate|button|lever|table|furnace|smoker|anvil|shulker|bed$|hopper|dispenser|dropper|brewing|beacon|enchant|loom|grindstone|stonecutter|cartography|smithing|repeater|comparator|note_block|jukebox|lectern|sign|crafter|bell|cake|campfire|composter|cauldron|respawn|daylight/.test(tn)) return;
+    const D = [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]][hit.face] || [0, 0, 0];
+    S.block("place", R.blocks[bi][1] + R.blocks[bi][4], hit.x + D[0], hit.y + D[1], hit.z + D[2]);
   }
   releaseUse() { if (this.usingItem) { this.c.releaseUse(); this.usingItem = false; } }
   // ------------------------------------------------------------------ sohbet
@@ -343,7 +354,7 @@ class Controls {
     if (!s) {
       const sl = inv(8, 84, 9); sl[0] = [154, 28]; sl[1] = [98, 18]; sl[2] = [116, 18]; sl[3] = [98, 36]; sl[4] = [116, 36];
       for (let i = 0; i < 4; i++) sl[5 + i] = [8, 8 + i * 18]; sl[45] = [77, 62];
-      return { draw: x => { const t = this.gui("inventory"); if (t) x.drawImage(t, 0, 0, 176, 166, 0, 0, 176, 166); }, w: 176, h: 166, slots: sl, items: i => this.c.inv[i], title: null };
+      return { draw: x => { const t = this.gui("inventory"); if (t) x.drawImage(t, 0, 0, 176, 166, 0, 0, 176, 166); }, w: 176, h: 166, slots: sl, items: i => this.c.inv[i], title: null, portrait: [26, 8, 49, 70] };
     }
     const items = i => s.slots ? s.slots[i] : null;
     const m = /^generic_9x(\d)$/.exec(s.type || "");
@@ -374,6 +385,11 @@ class Controls {
     x.fillStyle = "rgba(16,16,16,0.75)"; x.fillRect(0, 0, w, h);
     const x0 = Math.floor(w / 2 - L.w / 2), y0 = Math.max(0, Math.floor(h / 2 - L.h / 2)); this.L.x0 = x0; this.L.y0 = y0;
     x.save(); x.translate(x0, y0); L.draw(x);
+    if (L.portrait) { // oyuncu modeli GL tuvalinde çizilir: kutuyu bu katmanda saydam bırak
+      const [bx, by, bw, bh] = L.portrait, s = hud.gs, cw = x.canvas.width, chh = x.canvas.height, cp = this.cursorPos || [x0 + 51, y0 + 25];
+      x.clearRect(bx, by, bw, bh);
+      this.app.portrait = { fx: (x0 + bx) * s / cw, fy: (y0 + by) * s / chh, fw: bw * s / cw, fh: bh * s / chh, bw, bh, mx: x0 + bx + bw / 2 - cp[0], my: y0 + by + bh / 2 - 25 - cp[1] };
+    }
     if (L.title && this.c.screen) hud.font.draw(x, Core.textRuns(this.c.screen.title), L.title[0], L.title[1], 1, false, 1, 0x404040);
     if (L.invTitle) hud.font.draw(x, Core.textRuns({ translate: "container.inventory" }), L.invTitle[0], L.invTitle[1], 1, false, 1, 0x404040);
     L.slots.forEach((p, i) => { if (!p) return; const it = L.items(i); if (it) hud.drawItem(it, p[0], p[1]); if (i === this.hover) { x.fillStyle = "rgba(255,255,255,0.5)"; x.fillRect(p[0], p[1], 16, 16); } });
@@ -401,6 +417,7 @@ class Controls {
     const long = performance.now() - d.t > 450, btn = d.btn || (long ? 1 : 0);
     if (slot === -999) { if (this.c.cursor) this.c.click(this.screenId(), -999, btn, 0); else if (!this.desk) this.closeScreen(); return; }
     if (slot < 0) return;
+    if (this.app.sound) this.app.sound.play("ui.button.click", null, null, null, 0.25, 1, "ui");
     if (this.shiftClick) this.c.click(this.screenId(), slot, 0, 1);
     else this.c.click(this.screenId(), slot, btn, 0);
     if (!this.desk) this.hover = -1;

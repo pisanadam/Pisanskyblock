@@ -49,6 +49,8 @@ data = {
     "professions": reg("villager_profession"),
     "hardness": mining["blocks"],
     "tools": mining["tools"],
+    "soundTypes": mining["soundTypes"],
+    "blockSound": mining["blockSound"],
 }
 json.dump(data, open(out, "w"), separators=(",", ":"))
 print("blocks", len(blist), "states", len(idx), "pal", len(pal), "items", len(data["items"]))

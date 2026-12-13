@@ -22,7 +22,16 @@ public class DumpMining {
          if (n++ > 0) sb.append(',');
          sb.append('[').append(f(b.defaultDestroyTime())).append(',').append(b.defaultBlockState().requiresCorrectToolForDrops() ? 1 : 0).append(']');
       }
-      sb.append("],\"tools\":{");
+      // Blok ses türleri (kır/adım/koy/vur/düş) — benzersiz liste + blok başına indeks
+      List<String> st = new ArrayList<>(); Map<String,Integer> sti = new HashMap<>(); StringBuilder bi = new StringBuilder();
+      int q = 0;
+      for (Block b : BuiltInRegistries.BLOCK) {
+         net.minecraft.world.level.block.SoundType t = b.defaultBlockState().getSoundType();
+         String k = "[" + f(t.getVolume()) + "," + f(t.getPitch()) + ",\"" + t.getBreakSound().location().getPath() + "\",\"" + t.getStepSound().location().getPath() + "\",\"" + t.getPlaceSound().location().getPath() + "\",\"" + t.getHitSound().location().getPath() + "\",\"" + t.getFallSound().location().getPath() + "\"]";
+         Integer id = sti.get(k); if (id == null) { id = st.size(); st.add(k); sti.put(k, id); }
+         if (q++ > 0) bi.append(','); bi.append(id);
+      }
+      sb.append("],\"soundTypes\":[").append(String.join(",", st)).append("],\"blockSound\":[").append(bi).append("],\"tools\":{");
       int m = 0;
       // Etiketleri adıyla boş küme olarak çözen kayıt sağlayıcısı (gerçek içerik sunucudan update_tags ile gelir)
       net.minecraft.core.HolderLookup.Provider prov = new net.minecraft.core.HolderLookup.Provider() {

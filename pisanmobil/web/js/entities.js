@@ -132,9 +132,9 @@ class EntityRenderer {
       const quads = this.A.bakeModel(pk.model); const mdl = this.A.model(pk.model);
       if (mdl && !disp) { disp = mdl.display; gen = mdl.generated; }
       for (const q of quads) {
-        if (q.edges) continue;
         let tint = 0xffffff;
         if (q.tint >= 0 && pk.tints[q.tint]) tint = tintColor(pk.tints[q.tint], item);
+        if (q.edges) { this.itemEdges(vb, q.tex, tint); continue; }
         const sh = SHADE[q.dir] ?? 1;
         vb.need(); for (let v = 0; v < 4; v++) vb.v(q.pos[v * 3], q.pos[v * 3 + 1], q.pos[v * 3 + 2], q.uv[v * 2], q.uv[v * 2 + 1], q.tex, 1, 1, (tint >> 16 & 255) * sh, (tint >> 8 & 255) * sh, (tint & 255) * sh, 255); vb.quads++;
       }
@@ -142,6 +142,21 @@ class EntityRenderer {
     if (this.A.texDirty) this.r.syncTextures();
     m = vb.quads ? Object.assign(this.upload(vb), { display: disp || {}, gen }) : null;
     this.itemMeshes.set(k, m); return m;
+  }
+  // vanilla ItemModelGenerator: 1 piksel kalınlık — opak pikselin saydam komşusuna bakan kenar yüzleri
+  itemEdges(vb, tex, tint) {
+    const info = this.A.texInfo[tex], mk = info && info.mask; if (!mk) return;
+    const w = mk.w, a = mk.a, z1 = 7.5 / 16, z2 = 8.5 / 16, op = (x, y) => x >= 0 && y >= 0 && x < w && y < w && a[y * w + x] > 0;
+    const col = sh => [(tint >> 16 & 255) * sh, (tint >> 8 & 255) * sh, (tint & 255) * sh];
+    const quad = (pts, u, v, sh) => { const c = col(sh); vb.need(); for (const p of pts) vb.v(p[0], p[1], p[2], u, v, tex, 1, 1, c[0], c[1], c[2], 255); vb.quads++; };
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+      if (!op(x, y)) continue;
+      const x0 = x / w, x1 = (x + 1) / w, y0 = 1 - (y + 1) / w, y1 = 1 - y / w, u = (x + 0.5) / w, v = (y + 0.5) / w;
+      if (!op(x - 1, y)) quad([[x0, y1, z1], [x0, y0, z1], [x0, y0, z2], [x0, y1, z2]], u, v, 0.6);
+      if (!op(x + 1, y)) quad([[x1, y1, z2], [x1, y0, z2], [x1, y0, z1], [x1, y1, z1]], u, v, 0.6);
+      if (!op(x, y - 1)) quad([[x0, y1, z1], [x0, y1, z2], [x1, y1, z2], [x1, y1, z1]], u, v, 1);
+      if (!op(x, y + 1)) quad([[x0, y0, z2], [x0, y0, z1], [x1, y0, z1], [x1, y0, z2]], u, v, 0.5);
+    }
   }
   blockMesh(state) {
     let m = this.blockMeshes.get(state); if (m !== undefined) return m;
@@ -234,9 +249,17 @@ class EntityRenderer {
       else if (e.equip && Object.keys(e.equip).length && (e.type === "armor_stand" || e.type === "player" || e.type === "zombie" || e.type === "mannequin")) this.held = true;
     }
     // 2) dokulu varlık modelleri
+    this.heldQueue = [];
     this.common(this.prog2, this.u2, cam);
     for (const [e, x, y, z] of list) this.drawLiving(e, x, y, z, cam, alpha);
+    // 3) elde/kafada eşyalar (doku dizisi)
+    if (this.heldQueue.length) {
+      this.common(this.r.prog, this.r.u, cam); gl.uniform1f(this.r.u.uAlphaTest, 0.5);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.r.tex); gl.uniform1i(this.r.u.uTex, 0);
+      for (const [it, M, ctx, L] of this.heldQueue) { gl.vertexAttrib2f(3, L[0], L[1]); this.drawItem(it, M, ctx); }
+    }
     gl.vertexAttrib2f(3, 1, 1); gl.bindVertexArray(null);
+    this.drawCrack(cam);
   }
   baseMatrix(x, y, z, cam) { return M4.translate(M4.ident(), x - cam.x, y - cam.y, z - cam.z); }
   dispLight(e, x, y, z) {
@@ -289,7 +312,7 @@ class EntityRenderer {
       else pose = { ".head": { yr: hy, xr: hp }, ".right_hind_leg": { xr: Math.cos(sw * 0.6662) * 1.4 * amt }, ".left_hind_leg": { xr: Math.cos(sw * 0.6662 + Math.PI) * 1.4 * amt }, ".right_front_leg": { xr: Math.cos(sw * 0.6662 + Math.PI) * 1.4 * amt }, ".left_front_leg": { xr: Math.cos(sw * 0.6662) * 1.4 * amt } };
     }
     if (!tex || !this.models || !this.models[layer]) return;
-    const L = this.light(x, y + e.h * 0.5, z); gl.vertexAttrib2f(3, L[0], L[1]);
+    const L = e.guiLight ? [1, 1] : this.light(x, y + e.h * 0.5, z); gl.vertexAttrib2f(3, L[0], L[1]);
     const hurt = e.hurtAt && performance.now() - e.hurtAt < 500;
     gl.uniform4f(this.u2.uTint, 1, hurt ? 0.6 : 1, hurt ? 0.6 : 1, 1);
     let M = this.baseMatrix(x, y, z, cam);
@@ -297,6 +320,115 @@ class EntityRenderer {
     const sc = SCALE[e.type] || 1; M = M4.scale(M, -sc, -sc, sc); M = M4.translate(M, 0, -1.501, 0);
     this.drawModel(layer, tex, M, pose);
     gl.uniform4f(this.u2.uTint, 1, 1, 1, 1);
+    // elde ve kafada taşınan eşyalar (vanilla ItemInHandLayer / CustomHeadLayer)
+    const eq = e.equip, root = this.models[layer].root;
+    if (eq && root.c && root.c.right_arm && !/villager|trader/.test(e.type)) {
+      const leftMain = (e.type === "player" || e.type === "mannequin") && e.meta[16] === 0;
+      for (const [slot, armName] of [[0, leftMain ? "left_arm" : "right_arm"], [1, leftMain ? "right_arm" : "left_arm"]]) {
+        const it = eq[slot]; if (!it) continue; const left = armName === "left_arm";
+        let A = this.partMatrix(root, [armName], M, pose); A = M4.rotX(A, -Math.PI / 2); A = M4.rotY(A, Math.PI); A = M4.translate(A, (left ? -1 : 1) / 16, 0.125, -0.625);
+        this.heldQueue.push([it, A, left ? "thirdperson_lefthand" : "thirdperson_righthand", L]);
+      }
+      const hd = eq[5];
+      if (hd && root.c.head && !/helmet|_cap$|turtle_scute/.test(hd.name)) {
+        let H = this.partMatrix(root, ["head"], M, pose); H = M4.translate(H, 0, -0.25, 0); H = M4.rotY(H, Math.PI); H = M4.scale(H, 0.625, -0.625, -0.625);
+        this.heldQueue.push([hd, H, "head", L]);
+      }
+    }
+  }
+  // model parçasının dünya matrisi (drawPart ile aynı dönüşüm sırası)
+  partMatrix(root, names, m, pose) {
+    let part = root, path = "";
+    for (const n of names) {
+      part = part.c && part.c[n]; if (!part) return m; path += "." + n;
+      const p = pose && pose[path], P = part.p; let x = P[0], y = P[1], z = P[2], xr = P[3], yr = P[4], zr = P[5];
+      if (p) { if (p.x !== undefined) x = p.x; if (p.y !== undefined) y = p.y; if (p.z !== undefined) z = p.z; xr += p.xr || 0; yr += p.yr || 0; zr += p.zr || 0; }
+      m = M4.translate(m, x / 16, y / 16, z / 16); if (zr) m = M4.rotZ(m, zr); if (yr) m = M4.rotY(m, yr); if (xr) m = M4.rotX(m, xr);
+    }
+    return m;
+  }
+  // -------------------------------------------------------------- blok kırma çatlağı
+  crackMesh(layer) {
+    this.crackMeshes = this.crackMeshes || new Map(); let m = this.crackMeshes.get(layer); if (m) return m;
+    const vb = new VB(), F = [[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],[[0,1,1],[1,1,1],[1,1,0],[0,1,0]],[[1,1,0],[1,0,0],[0,0,0],[0,1,0]],[[0,1,1],[0,0,1],[1,0,1],[1,1,1]],[[0,1,0],[0,0,0],[0,0,1],[0,1,1]],[[1,1,1],[1,0,1],[1,0,0],[1,1,0]]], UV = [[0,0],[0,1],[1,1],[1,0]];
+    for (const f of F) { vb.need(); f.forEach((v, i) => vb.v(v[0], v[1], v[2], UV[i][0], UV[i][1], layer, 1, 1, 255, 255, 255, 255)); vb.quads++; }
+    m = this.upload(vb); this.crackMeshes.set(layer, m); return m;
+  }
+  drawCrack(cam) {
+    const d = window.App && App.digProgress; if (!d) return;
+    const k = Math.max(0, Math.min(9, Math.floor(d.prog * 10))), layer = this.A.texIndex.get("minecraft:block/destroy_stage_" + k); if (layer === undefined) return;
+    const gl = this.gl; this.common(this.r.prog, this.r.u, cam); gl.uniform1f(this.r.u.uAlphaTest, 0.01); gl.uniform1f(this.r.u.uFullBright, 1);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.r.tex); gl.uniform1i(this.r.u.uTex, 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.DST_COLOR, gl.SRC_COLOR); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1); gl.depthMask(false);
+    let M = this.baseMatrix(d.x - 0.001, d.y - 0.001, d.z - 0.001, cam); M = M4.scale(M, 1.002, 1.002, 1.002);
+    gl.vertexAttrib2f(3, 1, 1); this.drawMesh(this.crackMesh(layer), M);
+    gl.depthMask(true); gl.disable(gl.POLYGON_OFFSET_FILL); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(this.r.u.uFullBright, 0); gl.bindVertexArray(null);
+  }
+  // -------------------------------------------------------------- birinci şahıs el (vanilla ItemInHandRenderer)
+  drawHand(cam, alpha) {
+    const app = window.App, c = this.c, p = c.p; if (!app || !c.loaded || p.dead || p.gameMode === 3 || (app.input && app.input.thirdPerson) || !this.models) return;
+    const gl = this.gl, now = performance.now(), it = c.inv[36 + c.held];
+    const key = it ? it.name + JSON.stringify(it.comp && it.comp.item_model) : "";
+    if (key !== this.handKey) { this.handKey = key; this.equipAt = now; }
+    const swing = app.swingAt && now - app.swingAt < 300 ? (now - app.swingAt) / 300 : 0;
+    const equip = Math.max(0, 1 - (now - (this.equipAt || 0)) / 200), side = 1, PI = Math.PI, rad = Math.PI / 180;
+    const sq = Math.sqrt(swing);
+    gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+    const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, proj = M4.persp(70 * rad, W / H, 0.05, 16);
+    const Lp = this.light(p.x, p.y + 1.62, p.z);
+    if (it) {
+      this.common(this.r.prog, this.r.u, cam); gl.uniformMatrix4fv(this.r.u.uVP, false, proj); gl.uniform1f(this.r.u.uAlphaTest, 0.1);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.r.tex); gl.uniform1i(this.r.u.uTex, 0);
+      let M = M4.ident();
+      M = M4.translate(M, side * -0.4 * Math.sin(sq * PI), 0.2 * Math.sin(sq * PI * 2), -0.2 * Math.sin(swing * PI));
+      M = M4.translate(M, side * 0.56, -0.52 + equip * -0.6, -0.72);
+      const f = Math.sin(swing * swing * PI), g = Math.sin(sq * PI);
+      M = M4.rotY(M, side * (45 + f * -20) * rad); M = M4.rotZ(M, side * g * -20 * rad); M = M4.rotX(M, g * -80 * rad); M = M4.rotY(M, side * -45 * rad);
+      gl.vertexAttrib2f(3, Lp[0], Lp[1]); this.drawItem(it, M, "firstperson_righthand");
+    } else {
+      const pe = [...this.c.entities.values()].find(e => e.id === p.id) || { uuid: c.o.uuid, type: "player", meta: {} };
+      const sk = this.skinTexture(pe.uuid ? pe : { uuid: c.o.uuid, meta: {} }); if (!sk || !sk.tex) return;
+      const layer = sk.slim ? "minecraft:player_slim#main" : "minecraft:player#main", L = this.models[layer]; if (!L || !L.root.c.right_arm) return;
+      this.common(this.prog2, this.u2, cam); gl.uniformMatrix4fv(this.u2.uVP, false, proj);
+      const h = -0.3 * Math.sin(sq * PI), i = 0.4 * Math.sin(sq * PI * 2), j = -0.4 * Math.sin(swing * PI);
+      let M = M4.translate(M4.ident(), side * (h + 0.64000005), i - 0.6 + equip * -0.6, j - 0.71999997);
+      M = M4.rotY(M, side * 45 * rad);
+      const k = Math.sin(swing * swing * PI), l = Math.sin(sq * PI);
+      M = M4.rotY(M, side * l * 70 * rad); M = M4.rotZ(M, side * k * -20 * rad);
+      M = M4.translate(M, side * -1, 3.6, 3.5); M = M4.rotZ(M, side * 120 * rad); M = M4.rotX(M, 200 * rad); M = M4.rotY(M, side * -135 * rad); M = M4.translate(M, side * 5.6, 0, 0);
+      gl.vertexAttrib2f(3, Lp[0], Lp[1]);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, sk.tex); gl.uniform1i(this.u2.uTex2, 1);
+      this.drawPart(layer, ".right_arm", L.root.c.right_arm, M, null);
+    }
+    gl.vertexAttrib2f(3, 1, 1); gl.bindVertexArray(null);
+  }
+  // envanterdeki oyuncu (vanilla InventoryScreen: kutu 49×70, 30 px/blok, fareyi takip eder)
+  drawPortrait() {
+    const P = window.App && App.portrait, c = this.c, p = c.p; if (!P || !this.models || !c.loaded) return;
+    const gl = this.gl, W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, d = Math.PI / 180;
+    const rx = Math.round(P.fx * W), rw = Math.round(P.fw * W), rh = Math.round(P.fh * H), ry = H - Math.round(P.fy * H) - rh;
+    gl.enable(gl.SCISSOR_TEST); gl.scissor(rx, ry, rw, rh); gl.viewport(rx, ry, rw, rh);
+    gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+    const bw = P.bw / 30, bh = P.bh / 30, proj = new Float32Array(16);
+    proj[0] = 2 / bw; proj[5] = 2 / bh; proj[10] = -0.2; proj[15] = 1;
+    const xa = Math.atan(P.mx / 40), ya = Math.atan(P.my / 40), inv = c.inv;
+    const e = this.portraitEnt = this.portraitEnt || { id: -0x7fff, type: "player", h: 1.8 };
+    const pe = [...c.entities.values()].find(x => x.id === p.id);
+    Object.assign(e, { uuid: c.o.uuid, meta: { 0: App.phys && App.phys.sneaking ? 2 : 0, 16: pe ? pe.meta[16] : 1, 17: pe ? pe.meta[17] : 0x7f }, guiLight: true,
+      yaw: xa * 20, head: xa * 40, pitch: -ya * 20, oyaw: undefined, ryaw: undefined, ohead: undefined, rhead: undefined,
+      equip: { 0: inv[36 + c.held], 1: inv[45], 2: inv[8], 3: inv[7], 4: inv[6], 5: inv[5] } });
+    const cam0 = { x: 0, y: 0, z: 0 };
+    this.heldQueue = [];
+    this.common(this.prog2, this.u2, cam0); gl.uniformMatrix4fv(this.u2.uVP, false, proj);
+    this.drawLiving(e, 0, -(0.9 + 0.0625), 0, cam0, 1);
+    if (this.heldQueue.length) {
+      this.common(this.r.prog, this.r.u, cam0); gl.uniformMatrix4fv(this.r.u.uVP, false, proj); gl.uniform1f(this.r.u.uAlphaTest, 0.5);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.r.tex); gl.uniform1i(this.r.u.uTex, 0);
+      for (const [it, M, ctx] of this.heldQueue) { gl.vertexAttrib2f(3, 1, 1); this.drawItem(it, M, ctx); }
+    }
+    this.heldQueue = [];
+    gl.vertexAttrib2f(3, 1, 1); gl.bindVertexArray(null);
+    gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, W, H);
   }
   drawTexts(cam, alpha) {
     const gl = this.gl; if (!this.vis) return;
