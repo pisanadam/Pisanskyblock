@@ -68,6 +68,7 @@ public class Bridge extends Thread {
                 if (method.equals("OPTIONS")) { send(out, 204, "text/plain", new byte[0]); continue; }
                 switch (path) {
                     case "/proxy": proxy(out, method, q.get("url"), h, body); break;
+                    case "/mc/ping": send(out, 200, "text/plain", "pisan".getBytes()); break;
                     case "/mc/client.jar": clientJar(out); break;
                     case "/mc/lang/tr_tr.json": lang(out, "tr_tr"); break;
                     case "/pack": pack(out, q.get("url"), q.get("hash")); break;

@@ -9,6 +9,8 @@ const App = window.App = {
   status(t, p) { const el = $("#loadText"); if (el) el.textContent = t; if (p !== undefined) { const b = $("#loadBar"); if (b) b.style.width = Math.round(p * 100) + "%"; } },
 
   async boot() {
+    this.status("Köprü aranıyor…", 0);
+    await Bridge.find();
     this.status("Veriler yükleniyor…", 0);
     const regData = await (await fetch("data/reg.json")).json();
     this.reg = new WorldMod.Registry(regData);
@@ -32,7 +34,7 @@ const App = window.App = {
     this.status("Hazır", 1);
     this.loop();
   },
-  jarUrl() { return Q.get("jar") || "mc/client.jar"; },
+  jarUrl() { return Q.get("jar") || Bridge.base() + "/mc/client.jar"; },
   async fetchBytes(url, prog) {
     const res = await fetch(url); if (!res.ok) throw new Error(url + " " + res.status);
     const total = +res.headers.get("content-length") || 0; const rd = res.body.getReader(); const parts = []; let got = 0;
@@ -117,8 +119,22 @@ const App = window.App = {
 };
 
 // Köprü: APK içinde yerel sunucu, masaüstünde geliştirme köprüsü — aynı arayüz
+// Tek dosya HTML (PisanMobil.html) dosyadan ya da başka bir siteden açılınca: telefonda Pisan Mobil uygulamasının,
+// bilgisayarda PisanKopru.jar'ın yerel köprüsüne (127.0.0.1:47731-47733) bağlanır.
 window.Bridge = {
-  base() { return location.origin; },
+  url: null,
+  base() { return this.url || location.origin; },
+  async find() {
+    const own = location.protocol.startsWith("http") && !window.PISAN_SINGLE;
+    if (own || /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && +location.port >= 47731 && +location.port <= 47733) { this.url = location.origin; return; }
+    for (;;) {
+      for (const p of [47731, 47732, 47733]) {
+        try { const c = new AbortController(); const t = setTimeout(() => c.abort(), 1500); await fetch("http://127.0.0.1:" + p + "/mc/ping", { signal: c.signal }); clearTimeout(t); this.url = "http://127.0.0.1:" + p; return; } catch (e) { }
+      }
+      App.status("Köprü bulunamadı. Telefonda Pisan Mobil uygulamasını ya da bilgisayarda PisanKopru.jar'ı aç; sayfa kendiliğinden bağlanacak.");
+      await new Promise(r => setTimeout(r, 3000));
+    }
+  },
   openTcp(host, port) {
     return new Promise((res, rej) => {
       const ws = new WebSocket(this.base().replace(/^http/, "ws") + "/tcp?host=" + encodeURIComponent(host) + "&port=" + port);
