@@ -538,6 +538,7 @@ abstract class ArcadeGame {
       p.setScoreboard(this.board);
       this.message("§a+ §f" + p.getName() + " §7katıldı §8(§e" + this.players.size() + "§8/§e" + this.mode.maxPlayers + "§8)");
       p.sendTitle(this.mode.display(), "§7Oyuncular bekleniyor...", 5, 40, 10);
+      HowTo.send(p, this.mode);
       this.countdownCheck();
       this.refreshBoard();
    }
@@ -701,6 +702,8 @@ abstract class ArcadeGame {
          p.setGameMode(GameMode.SURVIVAL);
          p.sendTitle(this.mode.display(), this.mode.teamSize > 1 ? "§7Takımın: " + this.teamName(this.team.get(p.getUniqueId())) : "§7İyi şanslar!", 5, 50, 10);
          p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6F, 1.4F);
+         String[] how = HowTo.lines(this.mode);
+         if (how.length > 0 && !how[0].isEmpty()) p.sendMessage("§e§l» §f" + how[0]);
       }
 
       this.begin();
