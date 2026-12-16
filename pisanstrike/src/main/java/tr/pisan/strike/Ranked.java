@@ -150,6 +150,10 @@ final class Ranked {
    }
 
    void join(Player p, int key) {
+      if (MobileGuard.blockRanked(p, key)) {
+         return;
+      }
+
       UUID id = p.getUniqueId();
       int n = key % CASUAL;
       if (n < 1 || n > 5) {

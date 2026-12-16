@@ -728,6 +728,10 @@ function dataComponentMatchers(r) { // tam eşleşme listesi + kısmi önermeler
 const trimMaterial = r => holder(r, r => { throw new Error("satır içi süs malzemesi"); });
 
 const C = {
+  custom_data: r => r.nbt(), // eklentilerin PDC verisi (ag NBT)
+  intangible_projectile: () => true,
+  // varlik turu/renk bilesenleri (cogu kayit kimligi ya da enum: varint)
+  "villager/variant": r => r.vi(), "wolf/variant": r => r.vi(), "wolf/sound_variant": r => r.vi(), "wolf/collar": r => r.vi(), "fox/variant": r => r.vi(), "salmon/size": r => r.vi(), "parrot/variant": r => r.vi(), "tropical_fish/pattern": r => r.vi(), "tropical_fish/base_color": r => r.vi(), "tropical_fish/pattern_color": r => r.vi(), "mooshroom/variant": r => r.vi(), "rabbit/variant": r => r.vi(), "pig/variant": r => r.vi(), "pig/sound_variant": r => r.vi(), "cow/variant": r => r.vi(), "cow/sound_variant": r => r.vi(), "chicken/sound_variant": r => r.vi(), "zombie_nautilus/variant": r => r.vi(), "frog/variant": r => r.vi(), "horse/variant": r => r.vi(), "llama/variant": r => r.vi(), "axolotl/variant": r => r.vi(), "cat/variant": r => r.vi(), "cat/sound_variant": r => r.vi(), "cat/collar": r => r.vi(), "sheep/color": r => r.vi(), "shulker/color": r => r.vi(), "cushion/color": r => r.vi(),
   max_stack_size: r => r.vi(), max_damage: r => r.vi(), damage: r => r.vi(), repair_cost: r => r.vi(), additional_trade_cost: r => r.vi(),
   unbreakable: () => true, creative_slot_lock: () => true, glider: () => true, waxed: () => true,
   use_effects: r => ({ sprint: r.bool(), interact: r.bool(), speed: r.f32() }),

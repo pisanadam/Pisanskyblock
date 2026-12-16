@@ -90,6 +90,7 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
    static final List<Material> ITEMS = new ArrayList<>();
 
    public void onEnable() {
+      MobileGuard.install(this);
       this.saveDefaultConfig();
       if (PackHttp.install(this)) {
          this.getLogger().info("Paket HTTP sunucusu oyun portunda hazir (plugins/PisanStrike/packs/).");

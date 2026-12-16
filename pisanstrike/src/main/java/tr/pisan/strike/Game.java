@@ -525,6 +525,8 @@ final class Game {
                   var8.zoom = 0;
                   var8.spray = 0;
                   var8.punchYaw = var8.punchPitch = 0.0;
+                  var8.punchLog.clear();
+                  var8.punchBaseYaw = var8.punchBasePitch = 0.0;
                   var8.plantTicks = var8.defuseTicks = 0;
                   if (!var12) {
                      var8.armor = 0.0;
@@ -920,6 +922,13 @@ final class Game {
             this.hud(var1, var2);
          }
 
+         boolean air = !var1.isOnGround();
+         if (var2.wasAir && !air) {
+            var2.landedAt = var3;
+         }
+
+         var2.wasAir = air;
+         var2.lastLoc2 = var2.lastLoc;
          var2.lastLoc = var1.getLocation();
       }
    }
@@ -1098,7 +1107,12 @@ final class Game {
 
    void fire(Player var1, Game.PS var2, Weapon var3) {
       Location var4 = var1.getEyeLocation();
-      double var5 = var2.lastLoc == null ? 0.0 : Math.hypot(var1.getLocation().getX() - var2.lastLoc.getX(), var1.getLocation().getZ() - var2.lastLoc.getZ());
+      // hiz: son iki tikin ortalamasi (blok/tik). Tek tik olcumu paketler ust uste gelince iki kat cikiyor,
+      // durup ates eden oyuncuya bile hareket sapmasi ekleniyordu.
+      Location from = var2.lastLoc2 != null ? var2.lastLoc2 : var2.lastLoc;
+      double ticksBack = var2.lastLoc2 != null ? 2.0 : 1.0;
+      double var5 = from == null || from.getWorld() != var1.getWorld() ? 0.0
+         : Math.hypot(var1.getLocation().getX() - from.getX(), var1.getLocation().getZ() - from.getZ()) / ticksBack;
       boolean var7 = !var1.isOnGround();
       double var8;
       if (var3.kind == Weapon.Kind.SNIPER && !var2.scoped) {
@@ -1107,12 +1121,13 @@ final class Game {
          var8 = var3.spreadStand;
       }
 
-      if (var5 > 0.06) {
-         var8 += var3.spreadMove * Math.min(1.0, var5 / 0.2);
-      }
-
+      var8 += var3.spreadMove * moveFactor(var3, var5);
+      long now = System.currentTimeMillis();
       if (var7) {
          var8 += var3.spreadJump;
+      } else if (now - var2.landedAt < 300L) {
+         // CS2: yere indikten sonra sapma ~0,3 sn'de toparlanir
+         var8 += var3.spreadJump * 0.5 * (1.0 - (now - var2.landedAt) / 300.0);
       }
 
       if (var1.isSneaking()) {
@@ -1125,9 +1140,18 @@ final class Game {
       double[] var40 = Spray.offset(var3, var2.spray);
       // gorus zaten punch kadar kaydirildi: mermi nisan noktasina gore tam desene gitsin (eskiden punch iki kez
       // sayiliyordu, mermiler desenin 1,5 kati sapiyordu)
+      // Istemcinin gorusune sadece ping kadar once gonderilmis punch islenmis olabilir; o kadarini cikar.
+      // (Eskiden sunucudaki son punch cikariliyordu: pingli oyuncuda mermi nisanin altina/yanina kayiyordu.)
       boolean tracked = tracksPunch(var3);
-      double var11 = Math.toRadians(var40[1] - (tracked ? var2.punchPitch : 0.0));
-      double var13 = Math.toRadians(var40[0] - (tracked ? var2.punchYaw : 0.0));
+      // 1.21.2 oncesi istemciler (ViaBackwards) donme paketini hic almiyor: gorusleri tepmez, punch cikarilmaz
+      if (var2.proto == -2) {
+         var2.proto = Anim.clientProtocol(var1);
+      }
+
+      boolean kicks = var2.proto <= 0 || var2.proto >= 768;
+      double[] seen = tracked && kicks ? seenPunch(var1, var2) : new double[]{0.0, 0.0};
+      double var11 = Math.toRadians(var40[1] - seen[1]);
+      double var13 = Math.toRadians(var40[0] - seen[0]);
       var10 = rotate(var10, var11, var13);
       this.aimPunch(var1, var2, var3, var2.spray);
 
@@ -1229,6 +1253,44 @@ final class Game {
       }
    }
 
+   /**
+    * Hareket sapmasi carpani (0..1). CS2'deki gibi: silahin en yuksek hizinin %34'unun altinda (egilerek
+    * yurume, durma ani) sapma yok, ustunde hizla dogru artar. Minecraft'ta yurume hizi ~1,08 x walkSpeed blok/tik.
+    */
+   static double moveFactor(Weapon w, double perTick) {
+      double max = 1.079 * 0.2 * (double) Math.max(1, w.speed) / 250.0;
+      double f = (perTick / max - 0.34) / (1.0 - 0.34);
+      return Math.max(0.0, Math.min(1.0, f));
+   }
+
+   /** Punch degisti: gecmise yaz (ping telafisi icin). */
+   void logPunch(Game.PS ps) {
+      long now = System.currentTimeMillis();
+      ps.punchLog.addLast(new double[]{now, ps.punchYaw, ps.punchPitch});
+      while (ps.punchLog.size() > 1 && now - ps.punchLog.peekFirst()[0] > 1500.0) {
+         double[] old = ps.punchLog.pollFirst();
+         ps.punchBaseYaw = old[1];
+         ps.punchBasePitch = old[2];
+      }
+   }
+
+   /** Istemcinin su an bildirdigi bakis acisinda bulunan punch: (ping + 1 tik) once gecerli olan deger. */
+   double[] seenPunch(Player p, Game.PS ps) {
+      long cutoff = System.currentTimeMillis() - (long) Math.min(400, Math.max(0, p.getPing())) - 50L;
+      double y = ps.punchBaseYaw;
+      double pt = ps.punchBasePitch;
+      for (double[] e : ps.punchLog) {
+         if (e[0] > cutoff) {
+            break;
+         }
+
+         y = e[1];
+         pt = e[2];
+      }
+
+      return new double[]{y, pt};
+   }
+
    /** Kamera tepmesi: desenin sonraki adiminin yarisi kadar nisani yukari/yana iter (CS'teki aim punch). */
    /** CS2: gorusun ne kadari mermiyi takip eder (view_recoil_tracking). */
    double viewPunch() {
@@ -1266,10 +1328,13 @@ final class Game {
          ps.punchYaw += dYaw;
          ps.punchPitch += dPitch;
       } else {
+         // keskin nisanci/pompali: tek tepme, ates birakilinca geri iner (settlePunch)
          dYaw = 0.0F;
          dPitch = w.kind == Weapon.Kind.SNIPER ? 1.6F : 1.2F;
+         ps.punchPitch += dPitch;
       }
 
+      this.logPunch(ps);
       this.rotateView(p, dYaw, dPitch);
    }
 
@@ -1292,6 +1357,7 @@ final class Game {
       float dPitch = (float) (tp - ps.punchPitch);
       ps.punchYaw = ty;
       ps.punchPitch = tp;
+      this.logPunch(ps);
       if (this.plugin.getConfig().getBoolean("aim-punch", true)) {
          this.rotateView(p, dYaw, dPitch);
       }
@@ -1302,13 +1368,43 @@ final class Game {
          return;
       }
 
+      // GORECELI dondurme: istemci kendi o anki acisina ekler. Paper'in setRotation'i MUTLAK aci yolluyor;
+      // sunucudaki aci ping kadar eski oldugu icin oyuncunun o arada yaptigi fare hareketi siliniyor, nisan
+      // geri ziplayip mermiler "sebepsiz" sapiyordu (ozellikle sprey kontrolunde ve sprey sonrasi toparlanmada).
+      // Yatay: mermi saga (+yaw) kayiyorsa gorus de saga kayar; yukari tepme = negatif pitch.
+      if (relRotate(p, dYaw, -dPitch)) {
+         return;
+      }
+
       try {
-         // Sadece bakis acisini cevir. Eskiden teleport kullaniliyordu: 26.x'te teleport istemcinin hizini
-         // sifirliyor ve onay gelene kadar hareketini yok sayiyordu -> ates edince durma ve geri isinlanma.
-         // Yatay: mermi saga (+yaw) kayiyorsa gorus de saga kayar.
          Location cur = p.getLocation();
          p.setRotation(cur.getYaw() + dYaw, Math.max(-90.0F, Math.min(90.0F, cur.getPitch() - dPitch)));
       } catch (Throwable ignored) {
+      }
+   }
+
+   private static java.lang.reflect.Method GET_HANDLE;
+   private static java.lang.reflect.Method FORCE_ROT;
+   private static boolean relBroken;
+
+   /** ServerPlayer.forceSetRotation(dYaw, true, dPitch, true): istemciye goreceli ClientboundPlayerRotationPacket. */
+   static boolean relRotate(Player p, float dYaw, float dPitch) {
+      if (relBroken) {
+         return false;
+      }
+
+      try {
+         if (GET_HANDLE == null) {
+            GET_HANDLE = p.getClass().getMethod("getHandle");
+            Object h = GET_HANDLE.invoke(p);
+            FORCE_ROT = h.getClass().getMethod("forceSetRotation", float.class, boolean.class, float.class, boolean.class);
+         }
+
+         FORCE_ROT.invoke(GET_HANDLE.invoke(p), dYaw, true, dPitch, true);
+         return true;
+      } catch (Throwable t) {
+         relBroken = true;
+         return false;
       }
    }
 
@@ -2582,6 +2678,17 @@ final class Game {
       /** gorus acisina uygulanmis toplam geri tepme (derece, yatay/dikey); mermi buna gore duzeltilir */
       double punchYaw;
       double punchPitch;
+      /** punch gecmisi {zaman, yaw, pitch}: istemcinin gorusune hangi punch'in islendigini ping'e gore bulmak icin */
+      final java.util.ArrayDeque<double[]> punchLog = new java.util.ArrayDeque<>();
+      double punchBaseYaw;
+      double punchBasePitch;
+      /** iki tik onceki konum (hareket hizi iki tik ortalamasiyla olculur, paket titremesi sapma yaratmasin) */
+      Location lastLoc2;
+      /** havadan inis zamani (CS2'deki gibi inis sonrasi sapma kisa surede toparlanir) */
+      long landedAt;
+      boolean wasAir;
+      /** istemci protokolu (-2: henuz bakilmadi, 0: bilinmiyor) */
+      int proto = -2;
       int plantTicks;
       int defuseTicks;
       Location lastLoc;
