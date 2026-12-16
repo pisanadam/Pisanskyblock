@@ -37,10 +37,12 @@ final class Spray {
          case "sg553":
          case "aug":
             return new double[]{5.0, 10, 1.8, 8, 1};
+         // agir makineliler: ilk ~10 mermi yukselir, sonra uzun ve yavas bir yatay kayma (CS2'deki gibi;
+         // eskiden genlik mermi sayisiyla sinirsiz buyuyordu, 100. mermide 12-17 derece yana savruluyordu)
          case "negev":
-            return new double[]{6.8, 10, 4.6, 8, 1};
+            return new double[]{5.0, 10, 1.8, 12, 1};
          case "m249":
-            return new double[]{7.4, 11, 5.0, 8, -1};
+            return new double[]{5.8, 12, 2.6, 12, -1};
          case "mac10":
          case "mp9":
             return new double[]{3.2, 8, 2.0, 5, 1};
@@ -99,7 +101,7 @@ final class Spray {
          if (i > riseN * 0.7) {
             double k = (i - riseN * 0.7) / period;
             double tri = 2.0 * Math.abs(2.0 * (k / 2.0 - Math.floor(k / 2.0 + 0.5))) - 1.0;
-            h = dir * amp * (0.8 + 0.02 * i) * -tri;
+            h = dir * amp * (0.8 + 0.02 * Math.min(i, 30)) * -tri;
          }
 
          out[i][0] = h;

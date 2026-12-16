@@ -1307,7 +1307,8 @@ final class Game {
          // CS2 Negev: ilk mermiler cok dagilir, ~12. mermiden sonra lazer gibi toparlanir
          return n < 10 ? n * 0.42 : Math.max(0.0, 4.2 - (n - 10) * 0.35);
       } else if (w.id.equals("m249")) {
-         return Math.min(n, 15) * 0.24;
+         // CS2 M249: dagilim ilk ~12 mermide buyur, sonra sabit kalir (eskiden +3,6 dereceye cikiyordu)
+         return Math.min(n, 12) * 0.13;
       }
       return w.recoil * (double) Math.min(n, 12) * 0.05;
    }
