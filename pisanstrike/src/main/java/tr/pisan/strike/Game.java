@@ -1143,12 +1143,8 @@ final class Game {
       // Istemcinin gorusune sadece ping kadar once gonderilmis punch islenmis olabilir; o kadarini cikar.
       // (Eskiden sunucudaki son punch cikariliyordu: pingli oyuncuda mermi nisanin altina/yanina kayiyordu.)
       boolean tracked = tracksPunch(var3);
-      // 1.21.2 oncesi istemciler (ViaBackwards) donme paketini hic almiyor: gorusleri tepmez, punch cikarilmaz
-      if (var2.proto == -2) {
-         var2.proto = Anim.clientProtocol(var1);
-      }
-
-      boolean kicks = var2.proto <= 0 || var2.proto >= 768;
+      // 1.21.2 oncesi istemcilere donme gonderilmez (bkz. viewKicks): gorusleri tepmez, punch cikarilmaz
+      boolean kicks = viewKicks(var1, var2);
       double[] seen = tracked && kicks ? seenPunch(var1, var2) : new double[]{0.0, 0.0};
       double var11 = Math.toRadians(var40[1] - seen[1]);
       double var13 = Math.toRadians(var40[0] - seen[0]);
@@ -1263,6 +1259,19 @@ final class Game {
       return Math.max(0.0, Math.min(1.0, f));
    }
 
+   /**
+    * Istemci goreceli donme paketini (ClientboundPlayerRotationPacket, 1.21.2+) dogrudan alabiliyor mu?
+    * Daha eski istemcilere ViaBackwards bunu her seferinde bir isinlanma paketine ceviriyor: her atista
+    * isinlanma onayi + hareket paketi (takilma, Grim Timer/Simulation uyarisi). Onlara hic gonderilmez.
+    */
+   static boolean viewKicks(Player p, Game.PS ps) {
+      if (ps.proto == -2) {
+         ps.proto = Anim.clientProtocol(p);
+      }
+
+      return ps.proto <= 0 || ps.proto >= 768;
+   }
+
    /** Punch degisti: gecmise yaz (ping telafisi icin). */
    void logPunch(Game.PS ps) {
       long now = System.currentTimeMillis();
@@ -1336,7 +1345,9 @@ final class Game {
       }
 
       this.logPunch(ps);
-      this.rotateView(p, dYaw, dPitch);
+      if (viewKicks(p, ps)) {
+         this.rotateView(p, dYaw, dPitch);
+      }
    }
 
    /** Ates birakilinca punch sprey sayaciyla birlikte geri iner (CS2'deki toparlanma). */
@@ -1359,7 +1370,7 @@ final class Game {
       ps.punchYaw = ty;
       ps.punchPitch = tp;
       this.logPunch(ps);
-      if (this.plugin.getConfig().getBoolean("aim-punch", true)) {
+      if (this.plugin.getConfig().getBoolean("aim-punch", true) && viewKicks(p, ps)) {
          this.rotateView(p, dYaw, dPitch);
       }
    }
