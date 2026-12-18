@@ -21,6 +21,7 @@ public final class PisanHub extends JavaPlugin {
     private LobbyApi api;
     private final Set<UUID> waiting = Collections.synchronizedSet(new HashSet<>());
     private boolean polling;
+    private AddressBoard board;
 
     @Override
     public void onEnable() {
@@ -28,6 +29,15 @@ public final class PisanHub extends JavaPlugin {
         api = new LobbyApi(getConfig().getString("exaroton-token"), getConfig().getString("lobby-id", "kYqtelwqpRHsIbWp"));
         getServer().getPluginManager().registerEvents(new TicketGate(this), this);
         if (!api.ready()) getLogger().warning("config.yml icinde exaroton-token ayarlanmamis!");
+        if (getConfig().getBoolean("address-board", true)) {
+            // diger eklentiler yuklendikten sonra (baslik onlara gore secilir)
+            Bukkit.getScheduler().runTask(this, () -> { board = new AddressBoard(this, getConfig().getString("address-board-title", AddressBoard.autoTitle())); board.start(); });
+        }
+    }
+
+    @Override
+    public void onDisable() {
+        if (board != null) board.stop();
     }
 
     @Override

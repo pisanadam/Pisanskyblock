@@ -18,6 +18,7 @@ public final class PisanGames extends JavaPlugin {
     private Connector connector;
     private Auth auth;
     private LobbyDecor decor;
+    private AddressBoard addressBoard;
     private final Map<String, GameServer> servers = new LinkedHashMap<>();
     /** sunucu anahtari -> son bilinen durum (menude gosterilir) */
     private final Map<String, ExarotonClient.ServerInfo> status = new ConcurrentHashMap<>();
@@ -56,10 +57,15 @@ public final class PisanGames extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, () -> decor.tick(), 40L, 40L);
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, this::refreshStatus, 20L, 20L * 15);
         if (!api.hasToken()) getLogger().warning("config.yml icinde exaroton-token ayarlanmamis!");
+        if (getConfig().getBoolean("address-board", true)) {
+            addressBoard = new AddressBoard(this, getConfig().getString("address-board-title", "§6§lPISAN GAMES"));
+            addressBoard.start();
+        }
     }
 
     @Override
     public void onDisable() {
+        if (addressBoard != null) addressBoard.stop();
         if (decor != null) decor.clear();
         PackHttp.uninstall();
     }
