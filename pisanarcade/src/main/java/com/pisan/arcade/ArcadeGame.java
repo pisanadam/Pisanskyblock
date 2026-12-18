@@ -939,6 +939,10 @@ abstract class ArcadeGame {
 
       next.add("§3 ");
       next.add("§e" + this.arcade.plugin.getName().replace("NexusPvP", "Pisan PvP").replace("PisanArcade", "Pisan Arcade"));
+      next.add("§episangames.exaroton.me");
+      while (next.size() > 15) {
+         next.remove(next.size() - 4);
+      }
       Set<String> unique = new LinkedHashSet<>();
 
       for (String line : next) {

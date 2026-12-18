@@ -80,7 +80,7 @@ public final class ScoreboardManager implements Listener, CommandExecutor, TabCo
                 "&7Skill Ort.: &b" + String.format(Locale.ROOT, "%.1f", avg),
                 "&7Çevrimiçi: &f" + Bukkit.getOnlinePlayers().size(),
                 "&8&m------------------- ",
-                "&ePisanskyblock.exaroton.me");
+                "&episangames.exaroton.me");
         Objective o = sb.getObjective("pisan");
         int score = lines.size();
         for (int i = 0; i < lines.size(); i++) {

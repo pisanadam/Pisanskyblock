@@ -196,6 +196,7 @@ public final class ArcadePlugin extends JavaPlugin implements Listener {
       lines.add("§7Oyun sayısı: §f" + this.arcade.modes.size());
       lines.add("    ");
       lines.add("§dpisan arcade");
+      lines.add("§episangames.exaroton.me");
       int score = lines.size();
       for (String line : lines) {
          o.getScore(line).setScore(score--);

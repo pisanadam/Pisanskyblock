@@ -2584,6 +2584,8 @@ final class Game {
             var11.add("§r" + this.color(var9) + (var9.alive ? "" : "§m") + var9.name + " §7" + var9.kills + "/" + var9.deaths);
          }
 
+         var11.add("§r  ");
+         var11.add("§r§episangames.exaroton.me");
          int var13 = var11.size();
 
          for (String var10 : var11) {
