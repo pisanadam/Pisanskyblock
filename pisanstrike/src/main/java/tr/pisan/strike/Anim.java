@@ -74,6 +74,10 @@ final class Anim {
 
    /** Animasyonu baslatir; daha onemli bir animasyon (sarjor) oynarken geri tepme/inceleme baslamaz. */
    boolean play(Player p, int anim) {
+      if (this.plugin.modGuns.active(p)) {
+         return true; // animasyonu oyuncunun modu oynatiyor
+      }
+
       if (!this.supported(p)) {
          return false;
       }

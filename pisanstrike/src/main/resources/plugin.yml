@@ -1,5 +1,5 @@
 name: PisanStrike
-version: 2.6.4
+version: 2.7.0
 main: tr.pisan.strike.StrikePlugin
 api-version: '26.3'
 description: CS2 tarzi oyun - silahlar, bomba, market, parti, harita secimi, 1v1 ve olum maci. Mod gerektirmez.
@@ -32,6 +32,9 @@ commands:
     description: Silah animasyonu kalitesi (dusuk 20, orta 60, yuksek 120 kare)
     usage: /animkalite [dusuk|orta|yuksek]
     aliases: [animasyon]
+  modsilah:
+    description: Tactical Arsenal modu kuruluysa mod silahlarini acar/kapatir
+    aliases: [modsilahlar, tacticalarsenal]
   ayril:
     description: Mactan cik, lobiye don
     aliases: [lobi, leave]

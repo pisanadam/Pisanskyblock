@@ -18,3 +18,6 @@ resource-pack-prompt: "§63D silah modelleri için paketi kabul et!"
 
 # Counter Craft silah sesleri (kaynak paketinde); false = Minecraft sesleri
 cc-sounds: true
+
+# "Tactical Arsenal" (Counter Craft) modu kurulu 26.3 oyuncularina silahlari modun kendi modelleriyle goster
+mod-guns: true

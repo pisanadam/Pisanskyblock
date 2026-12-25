@@ -100,6 +100,7 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       this.KEY_UI = new NamespacedKey(this, "ui");
       this.anim = new Anim(this);
       this.casings = new Casings(this);
+      this.modGuns = new ModGuns(this);
       this.world = new WorldCreator("pisan_strike").generator(new ChunkGenerator() {
       }).createWorld();
       this.world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
@@ -1263,6 +1264,7 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
 
    Anim anim;
    Casings casings;
+   ModGuns modGuns;
 
    /** Q (birakma) da kol sallatir; o sallama ates sayilmasin. */
    final Map<UUID, Long> lastDrop = new HashMap<>();
@@ -1450,6 +1452,10 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
          Weapon var5 = this.weaponOf(var4);
          String var6 = this.uidOf(var4);
          if (var3 != null && var3.alive && var5 != null && var5.gun() && var6 != null) {
+            if (var3.reloadingItem == null) {
+               var3.modReload = false;
+            }
+
             var2.reload(var1, var3, var5, var6);
          }
       }
@@ -1893,6 +1899,10 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       var1.sendMessage("§e3. §fMaçta: §eSağ tık§f ateş (basılı tut: otomatik), §eSol tık§f dürbün, §eF§f ya da §eQ§f şarjör.");
       var1.sendMessage("§e4. §fMarket: zümrüt (9. slot) ya da §e/market§f — sadece doğduğun yerde ve tur başında.");
       var1.sendMessage("§e5. §fTeröristler bombayı A ya da B'ye kurar (sağ tık basılı), Anti-Teröristler bombaya sağ tıkı basılı tutarak imha eder.");
+      if (this.modGuns.active(var1)) {
+         var1.sendMessage("§e★ §fMod silahların açık: §eSol tık§f ateş, §eSağ tık§f dürbün / 3'lü atış, §eF§f şarjör. Silah elindeyken bombaya §eeğilerek bak§f: imha. Kapat: §f/modsilah");
+      }
+
       var1.sendMessage("§e6. §fParti Menüsü → Takımlar: kimin hangi takımda olacağını seç (1v1'den 5v5'e, 1v5 gibi).");
       var1.sendMessage("§e7. §fDereceli (elmas): 1v1-5v5 kuyruğu, ELO ve rütbe.");
       var1.sendMessage("§e8. §fHızlı Maç (elmas kılıç): dereceliyle aynı 1v1-5v5 kuyruğu, derecesiz.");
@@ -1909,6 +1919,9 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
                break;
             case "animkalite":
                this.animQualityCommand(var5, var4);
+               break;
+            case "modsilah":
+               this.modGuns.toggle(var5);
                break;
             case "market":
                this.openShop(var5);

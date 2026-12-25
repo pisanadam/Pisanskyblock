@@ -64,7 +64,7 @@ final class Game {
    final boolean anyItem;
    StrikeMap.Built built;
    final Map<UUID, Game.PS> players = new LinkedHashMap<>();
-   final Map<String, int[]> ammo = new HashMap<>();
+   final Map<String, int[]> ammo = new java.util.concurrent.ConcurrentHashMap<>();
    final int[] score = new int[2];
    final int[] lossStreak = new int[2];
    final int[] groupSide = new int[]{0, 1};
@@ -852,15 +852,27 @@ final class Game {
          if (var2.reloadingItem != null && var3 >= var2.reloadUntil) {
             int[] var8 = this.ammo.get(var2.reloadingItem);
             Weapon var9 = this.weaponByUid(var1, var2.reloadingItem);
+            boolean mod = this.plugin.modGuns.active(var1);
+            double[] shells = mod && var2.modReload ? ModGuns.shells(var9) : null;
+            boolean more = false;
             if (var8 != null && var9 != null) {
-               int var10 = Math.min(var9.mag - var8[0], var8[1]);
+               int var10 = Math.min(shells != null ? 1 : var9.mag, Math.min(var9.mag - var8[0], var8[1]));
                var8[0] += var10;
                var8[1] -= var10;
+               more = shells != null && var8[0] < var9.mag && var8[1] > 0;
             }
 
-            var2.reloadingItem = null;
-            this.restoreModels(var1);
-            if (!this.ccSound(var1.getLocation(), var6, "clip_in", 0.9F)) {
+            if (more) {
+               // modda pompali mermi mermi dolar (ates edilirse kesilir)
+               var2.reloadUntil += (long)(shells[1] * 1000.0);
+            } else {
+               var2.reloadingItem = null;
+               this.restoreModels(var1);
+            }
+
+            if (mod && var2.modReload) {
+               this.ccSoundOthers(var1, var6, more || shells != null ? "shell_insert" : "clip_in", 0.9F);
+            } else if (!this.ccSound(var1.getLocation(), var6, "clip_in", 0.9F)) {
                var1.playSound(var1.getLocation(), Sound.ITEM_CROSSBOW_LOADING_END, 0.8F, 1.3F);
             }
          }
@@ -968,6 +980,15 @@ final class Game {
             this.unscope(var1, var2);
          }
 
+         if (var2.modReload && this.plugin.modGuns.active(var1)) {
+            // animasyonu ve sesi oyuncunun modu oynatti; sure istemcide basladi, ping kadar erken bitsin
+            double[] shells = ModGuns.shells(var3);
+            var2.reloadUntil = System.currentTimeMillis() + (long)((shells != null ? shells[0] : var3.reload) * 1000.0)
+               - Math.min(150, Math.max(0, var1.getPing()));
+            this.ccSoundOthers(var1, var3, "clip_out", 0.9F);
+            return;
+         }
+
          // yeni istemcilerde akici animasyon, eskilerde tek poz (kaynak paketindeki CustomModelData + 500)
          if (!this.plugin.anim.play(var1, Anim.RELOAD)) {
             this.setModel(var1.getInventory().getItemInMainHand(), var3.model + RELOAD_MODEL_OFFSET);
@@ -980,7 +1001,7 @@ final class Game {
 
    void toggleScope(Player var1) {
       Game.PS var2 = this.players.get(var1.getUniqueId());
-      if (var2 != null && var2.alive) {
+      if (var2 != null && var2.alive && !this.plugin.modGuns.active(var1)) {
          Weapon var3 = this.plugin.weaponOf(var1.getInventory().getItemInMainHand());
          if (var3 != null && var3.scope) {
             if (var2.scoped && var3.kind == Weapon.Kind.SNIPER && var2.zoom == 1) {
@@ -1137,19 +1158,23 @@ final class Game {
       // CS tarzi: sapma uzun spreyde biraz artar ama asil kayma sabit desenden gelir
       var8 += sprayInaccuracy(var3, var2.spray);
       Vector var10 = var4.getDirection();
-      double[] var40 = Spray.offset(var3, var2.spray);
+      // modlu oyuncuda tepmeyi mod kameraya uygular: mermi her zaman nisanin gosterdigi yere gider
+      boolean mod = this.plugin.modGuns.active(var1);
+      double[] var40 = mod ? new double[]{0.0, 0.0} : Spray.offset(var3, var2.spray);
       // gorus zaten punch kadar kaydirildi: mermi nisan noktasina gore tam desene gitsin (eskiden punch iki kez
       // sayiliyordu, mermiler desenin 1,5 kati sapiyordu)
       // Istemcinin gorusune sadece ping kadar once gonderilmis punch islenmis olabilir; o kadarini cikar.
       // (Eskiden sunucudaki son punch cikariliyordu: pingli oyuncuda mermi nisanin altina/yanina kayiyordu.)
       boolean tracked = tracksPunch(var3);
       // 1.21.2 oncesi istemcilere donme gonderilmez (bkz. viewKicks): gorusleri tepmez, punch cikarilmaz
-      boolean kicks = viewKicks(var1, var2);
+      boolean kicks = !mod && viewKicks(var1, var2);
       double[] seen = tracked && kicks ? seenPunch(var1, var2) : new double[]{0.0, 0.0};
       double var11 = Math.toRadians(var40[1] - seen[1]);
       double var13 = Math.toRadians(var40[0] - seen[0]);
       var10 = rotate(var10, var11, var13);
-      this.aimPunch(var1, var2, var3, var2.spray);
+      if (!mod) {
+         this.aimPunch(var1, var2, var3, var2.spray);
+      }
 
       for (int var15 = 0; var15 < var3.pellets; var15++) {
          this.bullet(var1, var2, var3, var4, cone(var10, var8, this.rnd));
@@ -1232,6 +1257,18 @@ final class Game {
 
       at.getWorld().playSound(at, "tactical_arsenal:weapon." + n + "." + ev, org.bukkit.SoundCategory.PLAYERS, vol, 1.0F);
       return true;
+   }
+
+   /** Silah olayi sesi, oyuncunun kendisi haric (kendi modu ayni sesi zaten caldi). */
+   void ccSoundOthers(Player p, Weapon w, String ev, float vol) {
+      String n = w == null ? null : CC.get(w.id);
+      if (this.ccOn() && n != null) {
+         for (Player o : p.getWorld().getPlayers()) {
+            if (o != p && o.getLocation().distanceSquared(p.getLocation()) < 256.0) {
+               o.playSound(p.getLocation(), "tactical_arsenal:weapon." + n + "." + ev, org.bukkit.SoundCategory.PLAYERS, vol, 1.0F);
+            }
+         }
+      }
    }
 
    void ccRaw(Location at, String key, float vol) {
@@ -2688,6 +2725,8 @@ final class Game {
       /** durbun kademesi: 0 yok, 1 normal, 2 ikinci yakinlastirma (keskin nisanci) */
       int zoom;
       String reloadingItem;
+      /** sarjoru istemcideki mod baslatti (animasyon, ses ve sure onda); F/Q ile baslayanda false */
+      boolean modReload;
       int spray;
       /** gorus acisina uygulanmis toplam geri tepme (derece, yatay/dikey); mermi buna gore duzeltilir */
       double punchYaw;
