@@ -1563,6 +1563,7 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       Bukkit.getScheduler().runTaskLater(this, () -> {
          if (var2.isOnline()) {
             var2.sendMessage("§8» §7Oyun kasarsa: §e/3dkalite dusuk §7(silah modelleri) ve §e/animkalite dusuk §7(animasyonlar). Güçlü bilgisayarda §e/animkalite yuksek §7ile 120 kare.");
+            this.modGuns.suggest(var2);
          }
       }, 200L);
       if (var2.getName().startsWith("(mobil)")) {
@@ -1901,6 +1902,8 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       var1.sendMessage("§e5. §fTeröristler bombayı A ya da B'ye kurar (sağ tık basılı), Anti-Teröristler bombaya sağ tıkı basılı tutarak imha eder.");
       if (this.modGuns.active(var1)) {
          var1.sendMessage("§e★ §fMod silahların açık: §eSol tık§f ateş, §eSağ tık§f dürbün / 3'lü atış, §eF§f şarjör. Silah elindeyken bombaya §eeğilerek bak§f: imha. Kapat: §f/modsilah");
+      } else {
+         this.modGuns.suggest(var1);
       }
 
       var1.sendMessage("§e6. §fParti Menüsü → Takımlar: kimin hangi takımda olacağını seç (1v1'den 5v5'e, 1v5 gibi).");

@@ -322,10 +322,39 @@ final class ModGuns implements Listener, PluginMessageListener {
    }
 
    /** Modlu gorunumu acar/kapatir. */
+   /** Modrinth'teki 26.3 (Fabric) surumu. Mod guncellenirse ORDER ile birlikte degistirilir. */
+   private static final String MOD_URL = "https://modrinth.com/mod/counter-craft-cs-mod/version/aIKtIKGs";
+   private static final String FABRIC_API_URL = "https://modrinth.com/mod/fabric-api/versions?g=26.3";
+
+   /** Modu olmayan Java oyuncusuna oneri (mobil/tarayici oyuncusu mod kuramaz). */
+   void suggest(Player p) {
+      String brand = p.getClientBrandName();
+      if (!this.ready || !this.plugin.getConfig().getBoolean("mod-guns", true) || this.sessions.containsKey(p.getUniqueId())
+         || p.getName().startsWith("(mobil)") || this.plugin.webVerified.contains(p.getUniqueId()) || brand != null && brand.contains("PisanMobil")) {
+         return;
+      }
+
+      p.sendMessage("§6★ §fDaha iyi deneyim için §eTactical Arsenal§f modunu kur: gerçekçi silahlar, eller ve animasyonlar. §7(İsteğe bağlı, modsuz da oynanır. Minecraft 26.3 + Fabric)");
+      this.sendLinks(p);
+   }
+
+   void sendLinks(Player p) {
+      p.spigot().sendMessage(link("§a§l[MODU İNDİR]", MOD_URL), new net.md_5.bungee.api.chat.TextComponent("  "), link("§b§l[FABRIC API]", FABRIC_API_URL),
+         new net.md_5.bungee.api.chat.TextComponent(net.md_5.bungee.api.chat.TextComponent.fromLegacyText("  §7← tıkla (Modrinth)")));
+   }
+
+   private static net.md_5.bungee.api.chat.TextComponent link(String text, String url) {
+      net.md_5.bungee.api.chat.TextComponent c = new net.md_5.bungee.api.chat.TextComponent(net.md_5.bungee.api.chat.TextComponent.fromLegacyText(text));
+      c.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.OPEN_URL, url));
+      c.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT, new net.md_5.bungee.api.chat.hover.content.Text(url)));
+      return c;
+   }
+
    void toggle(Player p) {
       Session s = this.sessions.get(p.getUniqueId());
       if (s == null) {
          p.sendMessage("§cTactical Arsenal modu sende kurulu görünmüyor. §7Gerekenler: Minecraft 26.3, Fabric, Fabric API, Tactical Arsenal 2.2.0. Modsuz da aynen oynayabilirsin.");
+         this.sendLinks(p);
          return;
       }
 
