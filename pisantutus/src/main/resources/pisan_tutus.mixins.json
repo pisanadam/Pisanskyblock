@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "package": "tr.pisan.tutus.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "AnimationMixin",
+    "ClipAccess",
+    "EngineAccess",
+    "HandsMixin",
+    "MeshAccess",
+    "ViewmodelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

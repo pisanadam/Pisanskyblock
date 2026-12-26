@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "pisan_tutus",
+  "version": "1.0.0",
+  "name": "Pisan Strike - CS2 Tutus",
+  "description": "Tactical Arsenal silahlarini CS2'deki konum, aci ve iki elli tutusla gosterir. Tactical Arsenal 2.2.0 ayrica kurulu olmalidir.",
+  "authors": ["Pisan Games"],
+  "license": "MIT",
+  "environment": "client",
+  "mixins": [{ "config": "pisan_tutus.mixins.json", "environment": "client" }],
+  "depends": { "fabricloader": ">=0.19.3", "minecraft": "~26.3", "java": ">=25", "tactical_arsenal": "2.2.0" }
+}
