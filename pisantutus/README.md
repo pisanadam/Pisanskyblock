@@ -9,3 +9,9 @@ Tactical Arsenal (Counter Craft) 2.2.0 için istemci eklentisi: silahlar CS2'dek
 - Modun jar'ı ya da dosyaları bu depoda yoktur.
 
 Derleme: `CP=<minecraft+fabric+mixin yolları> TA=<tactical arsenal jar> JAVA_HOME=<java 25> bash build.sh`
+
+## Modun içine eklenmiş sürüm
+
+Mod sahibinin isteğiyle tutuş, Tactical Arsenal 2.2.1'in içine de konur; o sürümde bu eklenti ayrıca kurulmaz (`breaks`):
+
+`python3 -I birlestir.py <2.2.0 jar> target/PisanTutus-1.0.0.jar target/Tactical-Arsenal-2.2.1+mc26.3.jar 2.2.1`

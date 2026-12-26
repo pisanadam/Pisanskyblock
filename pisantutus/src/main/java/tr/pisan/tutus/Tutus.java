@@ -169,9 +169,15 @@ public final class Tutus {
 
    /**
     * Sarjor kayitlari CS2'nin goz merkezli hareketleridir ama eksenleri +x sol, +z ileri; mod bunlari cevirmeden kullaniyor
-    * (silah ekrandan cikiyor). Y ekseninde yarim tur ile goz uzayina cevrilir.
+    * (silah ekrandan cikiyor). Y ekseninde yarim tur ile goz uzayina cevrilir; solakta sag-sol aynalanir.
     */
-   public static Transform toView(Transform t) {
+   public static Transform toView(Transform t, HumanoidArm main) {
+      if (main == HumanoidArm.LEFT) {
+         return new Transform(
+            new Vector3f(t.translation().x(), t.translation().y(), -t.translation().z()),
+            new Quaternionf(-t.rotation().x(), -t.rotation().y(), t.rotation().z(), t.rotation().w()), t.scale());
+      }
+
       return new Transform(
          new Vector3f(-t.translation().x(), t.translation().y(), -t.translation().z()),
          new Quaternionf(-t.rotation().x(), t.rotation().y(), -t.rotation().z(), t.rotation().w()), t.scale());

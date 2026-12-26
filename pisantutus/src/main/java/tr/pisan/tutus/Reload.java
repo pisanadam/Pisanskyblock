@@ -92,7 +92,7 @@ final class Reload {
       boolean act = actTo > actFrom;
       boolean rightAct = RIGHT_HANDED.contains(weapon);
       if (!rightHand && mag) {
-         out.lerp(place.transformPosition(move(clip, Bone.MAGAZINE, time, main, place).transformPosition(inch(parts, 0))), smooth(magFrom - 0.28F, magFrom - 0.03F, time));
+         out.lerp(place.transformPosition(move(clip, Bone.MAGAZINE, time, main, place).transformPosition(inch(parts, 0))), magFrom < 0.1F ? smooth(0.35F, 0.7F, time) : smooth(Math.max(0.0F, magFrom - 0.28F), magFrom - 0.03F, time));
       }
 
       float back = mag ? magTo + 0.08F : 0.0F;
@@ -117,7 +117,7 @@ final class Reload {
          t = new Transform(new Vector3f(t.translation().x() * 0.1F, t.translation().y() * 0.1F, -t.translation().z() * 0.1F), t.rotation(), t.scale());
       }
 
-      return new Matrix4f(place).invert().mul(Tutus.matrix(Tutus.toView(t))).mul(place);
+      return new Matrix4f(place).invert().mul(Tutus.matrix(Tutus.toView(t, main))).mul(place);
    }
 
    private static void scan(AnimationClip clip) {

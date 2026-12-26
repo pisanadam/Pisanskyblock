@@ -103,6 +103,12 @@ public abstract class ViewmodelMixin {
       pisan$single(poses, root, player, ((GunItem) stack.getItem()).definition().id());
    }
 
+   /** Yeni yerde silah gozden daha uzak; doldurma savrulmasi yarilanmazsa ekrandan cikar. */
+   @Redirect(method = "renderImportedBeretta", at = @At(value = "INVOKE", target = APPLY, ordinal = 1))
+   private static void pisan$berettaReload(PoseStack poses, Transform t) {
+      apply(poses, Tutus.has("elite") ? Transform.blend(Transform.IDENTITY, t, 0.5F) : t);
+   }
+
    @Redirect(method = "renderImportedBeretta", at = @At(value = "INVOKE", target = APPLY, ordinal = 2))
    private static void pisan$beretta(PoseStack poses, Transform fire, AbstractClientPlayer player, String id, HumanoidArm arm, Transform root, float pt, PoseStack p, SubmitNodeCollector c, int light) {
       apply(poses, fire);
