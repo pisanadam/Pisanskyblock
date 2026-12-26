@@ -242,7 +242,7 @@ public final class Tutus {
       poses.pushPose();
       poses.mulPose(back);
       poses.translate(bone.translation().x(), bone.translation().y(), bone.translation().z());
-      poses.rotate(new Quaternionf(bone.rotation()));
+      poses.mulPose(new Matrix4f().rotation(new Quaternionf(bone.rotation())));
       poses.scale(bone.scale().x(), bone.scale().y(), bone.scale().z());
       poses.mulPose(m);
       @SuppressWarnings("unchecked")
