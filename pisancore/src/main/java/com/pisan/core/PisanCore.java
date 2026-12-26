@@ -32,6 +32,9 @@ public final class PisanCore extends JavaPlugin {
     private BossManager boss;
     private SmpExtras smpExtras;
     private DailyReward daily;
+    private KingdomManager kingdoms;
+    private WorldMap worldMap;
+    private MapViewer mapViewer;
 
     @Override
     public void onEnable() {
@@ -156,6 +159,17 @@ public final class PisanCore extends JavaPlugin {
         reg(daily, "odul");
         Bukkit.getPluginManager().registerEvents(new ChestShopManager(this), this);
 
+        worldMap = new WorldMap(this);
+        kingdoms = new KingdomManager(this);
+        reg(kingdoms, "krallik");
+        mapViewer = new MapViewer(this);
+        reg(mapViewer, "harita");
+        // SMP dunyasi yuklendikten sonra
+        Bukkit.getScheduler().runTaskLater(this, () -> { worldMap.init(smp.world()); kingdoms.start(); mapViewer.start(); }, 20L);
+        ModeSeparator sep = new ModeSeparator(this);
+        Bukkit.getPluginManager().registerEvents(sep, this);
+        sep.start();
+
         EcoCommands eco = new EcoCommands(this, store);
         for (String c : new String[]{"bal", "pay", "baltop", "eco", "pisancore"}) {
             getCommand(c).setExecutor(eco);
@@ -181,6 +195,8 @@ public final class PisanCore extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (mapViewer != null) mapViewer.shutdown();
+        if (kingdoms != null) kingdoms.shutdown();
         if (quests != null) quests.save();
         if (smpExtras != null) smpExtras.save();
         if (auction != null) auction.saveNow();
@@ -224,6 +240,10 @@ public final class PisanCore extends JavaPlugin {
     public UpgradeManager upgrades() { return upgrades; }
     public BossManager boss() { return boss; }
     public SmpExtras smpExtras() { return smpExtras; }
+    public KingdomManager kingdoms() { return kingdoms; }
+    public WorldMap worldMap() { return worldMap; }
+    public MapViewer mapViewer() { return mapViewer; }
+    public HomeManager homes() { return homes; }
     public LobbyManager lobby() { return lobby; }
     public boolean lobbyWorld(org.bukkit.World w) { return lobby != null && lobby.world() != null && lobby.world().equals(w); }
 

@@ -50,7 +50,7 @@ public final class InventoryManager implements Listener {
     public static String modeName(String m) { return SMP.equals(m) ? "SMP" : "Skyblock"; }
 
     /** Konumun ait oldugu mod; tarafsiz yerlerde null. */
-    private String modeAt(Location l) {
+    String modeAt(Location l) {
         if (l == null || l.getWorld() == null) return null;
         World w = l.getWorld();
         if (plugin.smp() != null && plugin.smp().isSmp(w)) return SMP;
@@ -81,6 +81,7 @@ public final class InventoryManager implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
+        plugin.store().setMode(p.getUniqueId(), mode(p));
         Bukkit.getScheduler().runTaskLater(plugin, () -> { if (p.isOnline()) sync(p, p.getLocation()); }, 1L);
     }
 
@@ -133,10 +134,11 @@ public final class InventoryManager implements Listener {
         // "to" profili artik oyuncunun uzerinde: dosyadan sil (cift kopya olmasin)
         y.set(to, null);
         p.getPersistentDataContainer().set(ACTIVE, PersistentDataType.STRING, to);
+        plugin.store().setMode(p.getUniqueId(), to);
         try { dir.mkdirs(); y.save(f); } catch (IOException ex) { plugin.getLogger().severe("Envanter kaydedilemedi " + p.getName() + ": " + ex.getMessage()); }
         try { p.saveData(); } catch (Throwable ignored) { }
         p.updateInventory();
-        p.sendMessage(pre() + "§7Envanter: §f" + modeName(to) + (has ? "" : " §8(yeni, boş başladın)"));
+        p.sendMessage(pre() + "§7Envanter ve cüzdan: §f" + modeName(to) + " §8(§6" + PisanCore.fmt(Math.floor(plugin.store().get(p.getUniqueId()))) + " Coin§8)" + (has ? "" : " §8(yeni, boş başladın)"));
     }
 
     private static List<String> encode(ItemStack[] items) {

@@ -16,7 +16,29 @@ smp:
 economy:
   currency-singular: "Coin"
   currency-plural: "Coin"
-  starting-balance: 500.0
+  starting-balance: 500.0        # Skyblock cuzdani
+  smp-starting-balance: 1000.0   # SMP cuzdani (ayri para)
+
+# SMP kralliklari (/krallik) ve dunya haritasi (/harita, SHIFT+F). Dunya 1600 bolgeye ayrilir.
+kingdoms:
+  create-cost: 5000
+  max-members: 12
+  claim-cost: 1500             # x (1 + claim-cost-growth x mevcut bolge)
+  claim-cost-growth: 0.15
+  max-provinces-base: 5        # bolge siniri = base + uye x per-member (fetih siniri asabilir)
+  max-provinces-per-member: 5
+  income-minutes: 30           # en az bir uye cevrimiciyken vergi toplanir
+  income-multiplier: 1.0       # bolge geliri 15-70 Coin (arazi), baskent x3
+  move-capital-cost: 10000
+  new-shield-hours: 48         # yeni kralliga savas acilamaz
+  after-war-shield-hours: 24
+  war-cost: 5000
+  war-prepare-minutes: 5
+  war-minutes: 45
+  capture-seconds: 120         # tek kisiyle; fazla saldiran hizlandirir (en cok 3x), baskent 2 kat uzun
+  capital-loot: 0.3            # baskent dusunce hazineden alinan pay
+  surrender-loot: 0.25
+  war-kill-loot: 250
 
 # Oyuncu pazari (/ah). Skyblock ve SMP pazarlari ayridir.
 auction:

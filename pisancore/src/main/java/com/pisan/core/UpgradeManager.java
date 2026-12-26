@@ -141,14 +141,14 @@ public final class UpgradeManager implements Listener, CommandExecutor, TabCompl
         int l = level(id, t);
         if (l >= max(t)) return;
         double cost = costs(t).get(l);
-        if (!plugin.store().withdraw(p.getUniqueId(), cost)) { p.sendMessage(pre() + "§cYeterli Coin yok. §7(" + PisanCore.fmt(cost) + ")"); return; }
+        if (!plugin.store().withdraw(p.getUniqueId(), InventoryManager.SKY, cost)) { p.sendMessage(pre() + "§cSkyblock cüzdanında yeterli Coin yok. §7(" + PisanCore.fmt(cost) + ")"); return; }
         int nl = l + 1;
         boolean ok = switch (t) {
             case SINIR -> IslandHook.setProtectionRange(p.getUniqueId(), (int) value(t, nl));
             case EKIP -> IslandHook.setMaxMembers(p.getUniqueId(), (int) value(t, nl));
             default -> true;
         };
-        if (!ok) { plugin.store().deposit(p.getUniqueId(), cost); p.sendMessage(pre() + "§cYükseltme uygulanamadı, para iade edildi."); return; }
+        if (!ok) { plugin.store().deposit(p.getUniqueId(), InventoryManager.SKY, cost); p.sendMessage(pre() + "§cYükseltme uygulanamadı, para iade edildi."); return; }
         levels.computeIfAbsent(id, k -> new EnumMap<>(Type.class)).put(t, nl);
         save();
         p.playSound(p.getLocation(), Sound.BLOCK_ANVIL_USE, 0.7f, 1.3f);

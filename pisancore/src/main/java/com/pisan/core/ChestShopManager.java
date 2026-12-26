@@ -194,10 +194,10 @@ public final class ChestShopManager implements Listener {
         String name = s.amount() + "x " + Util.itemName(s.item());
         if (count(chest, s.item()) < s.amount()) { p.sendMessage(pre() + "§cDükkanın stoğu bitmiş."); notifyOwner(s, "§cDükkanında §f" + Util.itemName(s.item()) + " §cstoğu bitti!"); return; }
         if (!fits(p.getInventory(), s.item(), s.amount())) { p.sendMessage(pre() + "§cEnvanterinde yer yok."); return; }
-        if (!plugin.store().withdraw(p.getUniqueId(), s.price())) { p.sendMessage(pre() + "§cYeterli Coin yok. §7(" + PisanCore.fmt(s.price()) + ")"); return; }
+        if (!plugin.store().withdraw(p.getUniqueId(), InventoryManager.SMP, s.price())) { p.sendMessage(pre() + "§cYeterli Coin yok. §7(" + PisanCore.fmt(s.price()) + ")"); return; }
         remove(chest, s.item(), s.amount());
         add(p.getInventory(), s.item(), s.amount());
-        plugin.store().deposit(s.owner(), s.price());
+        plugin.store().deposit(s.owner(), InventoryManager.SMP, s.price());
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.2f);
         p.sendMessage(pre() + "§a" + name + " satın alındı. §7(-" + PisanCore.fmt(s.price()) + " Coin)");
         notifyOwner(s, "§6" + p.getName() + " §edükkanından §f" + name + " §ealdı. §a+" + PisanCore.fmt(s.price()) + " Coin");
@@ -209,10 +209,10 @@ public final class ChestShopManager implements Listener {
         String name = s.amount() + "x " + Util.itemName(s.item());
         if (count(p.getInventory(), s.item()) < s.amount()) { p.sendMessage(pre() + "§cÜzerinde " + name + " yok."); return; }
         if (!fits(chest, s.item(), s.amount())) { p.sendMessage(pre() + "§cDükkanın sandığı dolu."); return; }
-        if (!plugin.store().withdraw(s.owner(), s.price())) { p.sendMessage(pre() + "§cDükkan sahibinin parası yetmiyor."); return; }
+        if (!plugin.store().withdraw(s.owner(), InventoryManager.SMP, s.price())) { p.sendMessage(pre() + "§cDükkan sahibinin parası yetmiyor."); return; }
         remove(p.getInventory(), s.item(), s.amount());
         add(chest, s.item(), s.amount());
-        plugin.store().deposit(p.getUniqueId(), s.price());
+        plugin.store().deposit(p.getUniqueId(), InventoryManager.SMP, s.price());
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.2f);
         p.sendMessage(pre() + "§a" + name + " satıldı. §6+" + PisanCore.fmt(s.price()) + " Coin");
         notifyOwner(s, "§6" + p.getName() + " §edükkanına §f" + name + " §esattı. §c-" + PisanCore.fmt(s.price()) + " Coin");

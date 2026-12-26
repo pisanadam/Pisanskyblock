@@ -98,6 +98,8 @@ public final class ClanManager implements Listener, CommandExecutor, TabComplete
         }
         String rank = plugin.ranks() == null ? "" : PisanCore.color(plugin.ranks().prefix(p.getUniqueId())) + " ";
         String tag = c == null ? "" : PisanCore.color("&8[&e" + c.tag + "&8] ");
+        boolean smp = plugin.invs() != null && InventoryManager.SMP.equals(plugin.invs().mode(p));
+        if (smp && plugin.kingdoms() != null) tag = plugin.kingdoms().chatTag(p.getUniqueId()); // SMP'de klan yerine krallik etiketi
         String mode = plugin.invs() != null && InventoryManager.SMP.equals(plugin.invs().mode(p)) ? PisanCore.color("&a⛏ ") : PisanCore.color("&b☁ ");
         e.setFormat((mode + rank + tag).replace("%", "%%") + "§f%1$s§8: §7%2$s");
     }

@@ -23,6 +23,17 @@ public final class EcoCommands implements CommandExecutor, TabCompleter {
         return (off.hasPlayedBefore() || store.has(off.getUniqueId())) ? off : null;
     }
 
+    private static String modeArg(String[] a, int i, String def) {
+        if (a.length <= i) return def;
+        return a[i].equalsIgnoreCase("smp") ? InventoryManager.SMP : a[i].equalsIgnoreCase("sky") ? InventoryManager.SKY : def;
+    }
+
+    private String both(UUID id) {
+        boolean smp = InventoryManager.SMP.equals(store.mode(id));
+        String s = "Skyblock §6" + PisanCore.fmt(store.get(id, InventoryManager.SKY)) + " Coin", m = "SMP §6" + PisanCore.fmt(store.get(id, InventoryManager.SMP)) + " Coin";
+        return smp ? "§a" + m + " §8| §7" + s : "§b" + s + " §8| §7" + m;
+    }
+
     private Double amount(String s) {
         try {
             double d = Double.parseDouble(s.replace(",", "."));
@@ -38,9 +49,9 @@ public final class EcoCommands implements CommandExecutor, TabCompleter {
                 if (a.length >= 1) {
                     OfflinePlayer t = find(a[0]);
                     if (t == null) { s.sendMessage(p() + "§cOyuncu bulunamadı."); return true; }
-                    s.sendMessage(p() + "§f" + t.getName() + " §7bakiyesi: §6" + PisanCore.fmt(store.get(t.getUniqueId())) + " Coin");
+                    s.sendMessage(p() + "§f" + t.getName() + " §7bakiyesi: " + both(t.getUniqueId()));
                 } else if (s instanceof Player pl) {
-                    s.sendMessage(p() + "Bakiyen: §6" + PisanCore.fmt(store.get(pl.getUniqueId())) + " Coin");
+                    s.sendMessage(p() + "Bakiyen: " + both(pl.getUniqueId()));
                 } else s.sendMessage("Kullanım: /bal <oyuncu>");
             }
             case "pay" -> {
@@ -49,34 +60,37 @@ public final class EcoCommands implements CommandExecutor, TabCompleter {
                 OfflinePlayer t = find(a[0]);
                 Double amt = amount(a[1]);
                 if (t == null) { s.sendMessage(p() + "§cOyuncu bulunamadı."); return true; }
+                String m = store.mode(pl.getUniqueId()); // para gonderenin modunda kalir
                 if (t.getUniqueId().equals(pl.getUniqueId())) { s.sendMessage(p() + "§cKendine para gönderemezsin."); return true; }
                 if (amt == null) { s.sendMessage(p() + "§cGeçersiz miktar."); return true; }
-                if (!store.withdraw(pl.getUniqueId(), amt)) { s.sendMessage(p() + "§cYeterli Coin'in yok."); return true; }
-                store.deposit(t.getUniqueId(), amt);
-                s.sendMessage(p() + "§f" + t.getName() + " §7oyuncusuna §6" + PisanCore.fmt(amt) + " Coin §7gönderdin.");
-                if (t.getPlayer() != null) t.getPlayer().sendMessage(p() + "§f" + pl.getName() + " §7sana §6" + PisanCore.fmt(amt) + " Coin §7gönderdi.");
+                if (!store.withdraw(pl.getUniqueId(), m, amt)) { s.sendMessage(p() + "§cYeterli Coin'in yok."); return true; }
+                store.deposit(t.getUniqueId(), m, amt);
+                s.sendMessage(p() + "§f" + t.getName() + " §7oyuncusuna §6" + PisanCore.fmt(amt) + " " + InventoryManager.modeName(m) + " Coin §7gönderdin.");
+                if (t.getPlayer() != null) t.getPlayer().sendMessage(p() + "§f" + pl.getName() + " §7sana §6" + PisanCore.fmt(amt) + " " + InventoryManager.modeName(m) + " Coin §7gönderdi.");
             }
             case "baltop" -> {
-                s.sendMessage(p() + "§6§lEn Zengin 10 Oyuncu");
+                String m = modeArg(a, 0, s instanceof Player pl ? store.mode(pl.getUniqueId()) : InventoryManager.SKY);
+                s.sendMessage(p() + "§6§l" + InventoryManager.modeName(m) + " - En Zengin 10 Oyuncu §8(/baltop sky|smp)");
                 int i = 1;
-                for (Map.Entry<UUID, Double> e : store.top(10))
+                for (Map.Entry<UUID, Double> e : store.top(m, 10))
                     s.sendMessage(" §e" + (i++) + ". §f" + store.name(e.getKey()) + " §8- §6" + PisanCore.fmt(e.getValue()));
             }
             case "eco" -> {
-                if (a.length < 3) { s.sendMessage(p() + "Kullanım: §f/eco <give|take|set> <oyuncu> <miktar>"); return true; }
+                if (a.length < 3) { s.sendMessage(p() + "Kullanım: §f/eco <give|take|set> <oyuncu> <miktar> [sky|smp]"); return true; }
                 OfflinePlayer t = find(a[1]);
                 if (t == null) { s.sendMessage(p() + "§cOyuncu bulunamadı."); return true; }
                 double amt;
                 try { amt = Double.parseDouble(a[2]); } catch (NumberFormatException e) { s.sendMessage(p() + "§cGeçersiz miktar."); return true; }
                 UUID id = t.getUniqueId();
+                String m = modeArg(a, 3, store.mode(id));
                 switch (a[0].toLowerCase(Locale.ROOT)) {
-                    case "give" -> store.deposit(id, Math.abs(amt));
-                    case "take" -> store.set(id, store.get(id) - Math.abs(amt));
-                    case "set" -> store.set(id, amt);
+                    case "give" -> store.deposit(id, m, Math.abs(amt));
+                    case "take" -> store.set(id, m, store.get(id, m) - Math.abs(amt));
+                    case "set" -> store.set(id, m, amt);
                     default -> { s.sendMessage(p() + "§cgive / take / set"); return true; }
                 }
                 if (t.getName() != null) store.setName(id, t.getName());
-                s.sendMessage(p() + "§f" + t.getName() + " §7yeni bakiye: §6" + PisanCore.fmt(store.get(id)));
+                s.sendMessage(p() + "§f" + t.getName() + " §7yeni " + InventoryManager.modeName(m) + " bakiyesi: §6" + PisanCore.fmt(store.get(id, m)));
             }
             case "pisancore" -> {
                 if (a.length >= 1 && a[0].equalsIgnoreCase("reload")) { plugin.reload(); s.sendMessage(p() + "§aYeniden yüklendi."); }
@@ -90,6 +104,7 @@ public final class EcoCommands implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         String n = cmd.getName().toLowerCase(Locale.ROOT);
         if (n.equals("eco") && a.length == 1) return filter(List.of("give", "take", "set"), a[0]);
+        if (n.equals("eco") && a.length == 4 || n.equals("baltop") && a.length == 1) return filter(List.of("sky", "smp"), a[a.length - 1]);
         if (n.equals("pisancore") && a.length == 1) return filter(List.of("reload"), a[0]);
         if ((n.equals("bal") || n.equals("pay")) && a.length == 1 || n.equals("eco") && a.length == 2 || n.equals("pisancore") && a.length == 2) {
             List<String> names = new ArrayList<>();

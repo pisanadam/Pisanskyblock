@@ -46,7 +46,9 @@ Ada koruma alanı: 500x500 (protection-range 250).
 | `/menu` (`/hub`) | Mod seçimi (Skyblock / SMP) |
 | `/smp` | SMP dünyasına gir (kaldığın yer, ilk seferde SMP spawn) |
 | `/lobi` (`/spawn`) | Bulunduğun modun lobisine ışınlan (`/skylobi`, `/smplobi`). Lobideki kasalara sol tık: anahtarla aç, sağ tık: içerik ve şanslar |
-| `/bal`, `/pay <oyuncu> <miktar>`, `/baltop` | Coin |
+| `/bal`, `/pay <oyuncu> <miktar>`, `/baltop [sky\|smp]` | Coin. **Skyblock ve SMP cüzdanları ayrı**; market, pazar ve ödüller bulunduğun modun cüzdanını kullanır |
+| `/harita` veya **SHIFT + F** | SMP dünya haritası (1600 bölge) |
+| `/krallik` (`/kr`) | SMP krallığı: kur, bölge al, hazine, ittifak, savaş |
 | `/rutbe` | Rütbeler (Çaylak → Oyuncu → Usta → Elit → Efsane): oynama süresi + coin. Sohbet etiketi, SMP ev hakkı, ek minyon, günlük ödül çarpanı |
 | `/klan` | Klan: `kur <isim> <etiket>` (10.000 Coin), `davet`, `kabul`, `red`, `ayril`, `at`, `lider`, `sil`, `sohbet`, `liste`, `sira`, `bilgi`. `/kc <mesaj>` klan sohbeti. Klan üyeleri birbirine vuramaz |
 | `/sethome [ad]`, `/home [ad]`, `/delhome`, `/homes` | SMP evleri (rütbeye göre 3–8) |
@@ -58,12 +60,25 @@ Ada koruma alanı: 500x500 (protection-range 250).
 | `/odul` | Günlük giriş ödülü (7 günlük seri, 7. gün anahtar) |
 | `/siralama smp`, `/siralama klan` | SMP öldürme / kazılan blok / en uzun hayatta kalma, klan sıralaması |
 
+## SMP krallıkları
+Dünya yaklaşık 625 blokluk 1600 bölgeye ayrılır. Harita açıkken bölgeye bak: **sol tık** seçer, ikinci sol tık onaylar
+(boş bölgeyi al / düşmana savaş aç), **F** hedef işareti koyar, **fare tekerleği** yakınlaştırır, **SHIFT** kapatır.
+
+- Kurma: `/krallik kur <isim> <etiket>`. Para hazineye konur (`yatir`, `cek`). Sadece komşu bölgeler alınır; sınır 5 + üye başına 5.
+- Topraklarda yabancılar blok kıramaz/koyamaz, sandık açamaz. Bölgeler araziye göre 30 dakikada bir vergi getirir.
+- Savaş: `/krallik savas <krallık>` (düşmandan biri çevrimiçi olmalı), 5 dk hazırlık + 45 dk. Düşman bölgesinde 120 sn duran alır;
+  başkent iki kat sürer, düşerse savaş biter ve hazinenin %30'u yağmalanır. Toprağı kalmayan krallık yıkılır.
+- Koruma: yeni krallığa 48 saat, savaş sonrası 24 saat. Ayarlar `config.yml` içindeki `kingdoms:` bölümünde.
+- `WorldMap` içindeki SIZE/GRID sabitleri değiştirilmemeli: kayıtlı topraklar kayar.
+
+**Mod ayrımı:** Oyuncu listesi, sohbet ve ölüm mesajları moda göre ayrıdır. `!` ile başlayan mesaj herkese gider.
+
 **Savaş kilidi:** Oyuncuya vuran ve vurulan 15 sn boyunca ışınlanma komutlarını kullanamaz; bu sürede çıkan ölür.
 **SMP End:** Her pazar 20:00 (İstanbul) sıfırlanır; ejderhayı kesenler coin + anahtar, klanı puan alır.
 **Sandık dükkanı (SMP):** Sandığa duvar tabelası as: 1. satır `[Sat]` veya `[Al]`, 2. satır adet, 3. satır fiyat. Eşya = sandıktaki ilk eşya. Dükkan sandığını sadece sahibi açıp kırabilir.
 
 ## Admin komutları
-`/kasa ver <oyuncu> <kasa> [adet]`, `/minyon ver <oyuncu> <tür> [seviye] [adet]`, `/event satis|kazma|anahtar <değer> <dk>`, `/event gorev <kaz|oldur|hasat> <adet> <dk>` (ödül: eldeki eşya), `/event huni <kat> <gün>` (spigot.yml, yeniden başlatınca), `/event durdur`, `/boss baslat|durdur|yenidenkur`, `/rutbe ver <oyuncu> <rutbe>`, `/lobi spawnayarla` (bulunduğun lobi alanı), `/lobi yenidenkur [sky|smp|hub]`, `/lobi kasaayarla <kasa>`, `/smp spawnayarla|spawn|bilgi`, `/eco give|take|set <oyuncu> <miktar>`, `/pisancore reload`
+`/kasa ver <oyuncu> <kasa> [adet]`, `/minyon ver <oyuncu> <tür> [seviye] [adet]`, `/event satis|kazma|anahtar <değer> <dk>`, `/event gorev <kaz|oldur|hasat> <adet> <dk>` (ödül: eldeki eşya), `/event huni <kat> <gün>` (spigot.yml, yeniden başlatınca), `/event durdur`, `/boss baslat|durdur|yenidenkur`, `/rutbe ver <oyuncu> <rutbe>`, `/lobi spawnayarla` (bulunduğun lobi alanı), `/lobi yenidenkur [sky|smp|hub]`, `/lobi kasaayarla <kasa>`, `/smp spawnayarla|spawn|bilgi`, `/eco give|take|set <oyuncu> <miktar> [sky|smp]`, `/harita png`, `/pisancore reload`
 
 ## PisanCore derleme
 ```

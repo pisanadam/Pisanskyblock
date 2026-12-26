@@ -329,11 +329,11 @@ public final class AuctionManager implements Listener, CommandExecutor, TabCompl
         if (!l.mode().equals(mode(p))) { p.sendMessage(pre() + "§cBu ilan başka modun pazarında."); return; }
         if (l.seller().equals(p.getUniqueId())) return;
         if (!fits(p, l.item())) { p.sendMessage(pre() + "§cEnvanterinde yer yok."); return; }
-        if (!plugin.store().withdraw(p.getUniqueId(), l.price())) { p.sendMessage(pre() + "§cYeterli Coin yok. §7(" + PisanCore.fmt(l.price()) + " Coin)"); return; }
+        if (!plugin.store().withdraw(p.getUniqueId(), l.mode(), l.price())) { p.sendMessage(pre() + "§cYeterli Coin yok. §7(" + PisanCore.fmt(l.price()) + " Coin)"); return; }
         listings.remove(id);
         dirty = true;
         double gain = l.price() * (1 - tax());
-        plugin.store().deposit(l.seller(), gain);
+        plugin.store().deposit(l.seller(), l.mode(), gain);
         for (ItemStack left : p.getInventory().addItem(l.item().clone()).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
         save();
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f);

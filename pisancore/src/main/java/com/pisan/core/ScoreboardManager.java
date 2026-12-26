@@ -19,7 +19,7 @@ public final class ScoreboardManager implements Listener, CommandExecutor, TabCo
     private final LevelHook levels = new LevelHook();
     private final Set<UUID> hidden = new HashSet<>();
     private final Map<UUID, Scoreboard> boards = new HashMap<>();
-    private Map<UUID, Integer> moneyRank = new HashMap<>();
+    private Map<UUID, Integer> moneyRank = new HashMap<>(), smpMoneyRank = new HashMap<>();
 
     public ScoreboardManager(PisanCore plugin) { this.plugin = plugin; }
 
@@ -47,10 +47,19 @@ public final class ScoreboardManager implements Listener, CommandExecutor, TabCo
     }
 
     private void recomputeMoneyRank() {
+        moneyRank = ranks(InventoryManager.SKY);
+        smpMoneyRank = ranks(InventoryManager.SMP);
+    }
+
+    private Map<UUID, Integer> ranks(String mode) {
         Map<UUID, Integer> r = new HashMap<>();
         int i = 1;
-        for (Map.Entry<UUID, Double> e : plugin.store().top(Integer.MAX_VALUE)) r.put(e.getKey(), i++);
-        moneyRank = r;
+        for (Map.Entry<UUID, Double> e : plugin.store().top(mode, Integer.MAX_VALUE)) r.put(e.getKey(), i++);
+        return r;
+    }
+
+    private int moneyRank(UUID id) {
+        return (InventoryManager.SMP.equals(plugin.store().mode(id)) ? smpMoneyRank : moneyRank).getOrDefault(id, 0);
     }
 
     private void updateAll() {
@@ -81,16 +90,17 @@ public final class ScoreboardManager implements Listener, CommandExecutor, TabCo
                 "&7Rütbe: " + (plugin.ranks() == null ? "-" : plugin.ranks().prefix(id)),
                 "",
                 "&7Para: &6" + PisanCore.fmt(Math.floor(plugin.store().get(id))) + " ⛁",
-                "&7Para Sırası: " + rank(moneyRank.getOrDefault(id, 0)),
+                "&7Para Sırası: " + rank(moneyRank(id)),
                 " ",
                 smpMode ? "&7Öldürme: &c" + (plugin.smpExtras() == null ? 0 : plugin.smpExtras().kills(id)) : "&7Ada Puanı: &a" + PisanCore.fmt(islandLevel),
                 smpMode ? "&7Hayatta: &a" + Util.time(plugin.smpExtras() == null ? 0 : plugin.smpExtras().life(id)) : "&7Ada Sırası: " + rank(islandRank),
                 "  ",
-                "&7Skill Ort.: &b" + String.format(Locale.ROOT, "%.1f", avg),
+                smpMode && plugin.kingdoms() != null ? "&7Krallık: " + plugin.kingdoms().label(id) : "&7Skill Ort.: &b" + String.format(Locale.ROOT, "%.1f", avg),
                 "&7Çevrimiçi: &f" + Bukkit.getOnlinePlayers().size(),
                 "&8&m------------------- ",
-                "&ePisanskyblock.exaroton.me");
+                "&episangames.exaroton.me");
         Objective o = sb.getObjective("pisan");
+        o.setDisplayName(PisanCore.color(smpMode ? "&2&l⚔ PISAN SMP ⚔" : "&b&l☁ PISAN SKYBLOCK ☁"));
         int score = lines.size();
         for (int i = 0; i < lines.size(); i++) {
             String entry = ChatColor.values()[i].toString() + ChatColor.RESET;
@@ -118,11 +128,12 @@ public final class ScoreboardManager implements Listener, CommandExecutor, TabCo
         }
         String what = a.length > 0 ? a[0].toLowerCase(Locale.ROOT) : "hepsi";
         if (what.equals("para") || what.equals("hepsi")) {
-            s.sendMessage(PisanCore.color("&6&l💰 Para Sıralaması"));
+            String m = s instanceof Player pl ? plugin.store().mode(pl.getUniqueId()) : InventoryManager.SKY;
+            s.sendMessage(PisanCore.color("&6&l💰 " + InventoryManager.modeName(m) + " Para Sıralaması"));
             int i = 1;
-            for (Map.Entry<UUID, Double> e : plugin.store().top(10))
+            for (Map.Entry<UUID, Double> e : plugin.store().top(m, 10))
                 s.sendMessage(PisanCore.color(" &e" + (i++) + ". &f" + plugin.store().name(e.getKey()) + " &8- &6" + PisanCore.fmt(Math.floor(e.getValue())) + " Coin"));
-            if (s instanceof Player p) s.sendMessage(PisanCore.color(" &7Senin sıran: " + rank(moneyRank.getOrDefault(p.getUniqueId(), 0))));
+            if (s instanceof Player p) s.sendMessage(PisanCore.color(" &7Senin sıran: " + rank(moneyRank(p.getUniqueId()))));
         }
         if (what.equals("ada") || what.equals("hepsi")) {
             s.sendMessage(PisanCore.color("&a&l🏝 Ada Sıralaması"));

@@ -61,10 +61,17 @@ public final class HomeManager implements Listener, CommandExecutor, TabComplete
         try { plugin.getDataFolder().mkdirs(); y.save(file); } catch (IOException ex) { plugin.getLogger().severe("homes.yml: " + ex.getMessage()); }
     }
 
+    /** SMP ana dunyasindaki tum evler: sahip -> konumlar (krallik bolge alma kontrolu icin). */
+    public Map<UUID, Collection<Location>> all() {
+        Map<UUID, Collection<Location>> r = new HashMap<>();
+        homes.forEach((id, m) -> r.put(id, m.values()));
+        return r;
+    }
+
     private Map<String, Location> of(UUID id) { return homes.computeIfAbsent(id, k -> new LinkedHashMap<>()); }
 
     // ======================= bekleme + isinlanma =======================
-    private void warmup(Player p, String what, java.util.function.Supplier<Location> target) {
+    void warmup(Player p, String what, java.util.function.Supplier<Location> target) {
         if (plugin.combat() != null && plugin.combat().inCombat(p)) { p.sendMessage(pre() + "§cSavaştayken ışınlanamazsın."); return; }
         cancelWarmup(p, null);
         int secs = plugin.getConfig().getInt("homes.warmup-seconds", 3);

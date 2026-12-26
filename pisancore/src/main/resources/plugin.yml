@@ -118,6 +118,12 @@ commands:
   odul:
     aliases: [ödül, daily, gunlukodul, gunluk]
     description: Gunluk giris odulu
+  krallik:
+    aliases: [kr, krallık, kingdom]
+    description: SMP kralliklari (bolge, hazine, savas)
+  harita:
+    aliases: [dunya, worldmap]
+    description: SMP dunya haritasi (SHIFT + F)
   pisancore:
     description: Admin komutu (reload)
     permission: pisancore.admin
