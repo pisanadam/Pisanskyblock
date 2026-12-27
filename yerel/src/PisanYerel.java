@@ -24,7 +24,7 @@ public final class PisanYerel {
         {"paper-26.3.jar", "https://fill-data.papermc.io/v1/objects/4f241ca112ac83c862ef6ccb06fa9b6f89a2e65a3ca20d0d3e0ab90815683a80/paper-26.3-278.jar", "4f241ca112ac83c862ef6ccb06fa9b6f89a2e65a3ca20d0d3e0ab90815683a80"},
         {"paper-1.20.1.jar", "https://fill-data.papermc.io/v1/objects/234a9b32098100c6fc116664d64e36ccdb58b5b649af0f80bcccb08b0255eaea/paper-1.20.1-196.jar", "234a9b32098100c6fc116664d64e36ccdb58b5b649af0f80bcccb08b0255eaea"},
         {"paper-1.8.8.jar", "https://fill-data.papermc.io/v1/objects/7ff6d2cec671ef0d95b3723b5c92890118fb882d73b7f8fa0a2cd31d97c55f86/paper-1.8.8-445.jar", "7ff6d2cec671ef0d95b3723b5c92890118fb882d73b7f8fa0a2cd31d97c55f86"},
-        {"velocity.jar", "https://fill-data.papermc.io/v1/objects/85be73b90f295acd8d5d45a00ad10bac791d4b72b7554172612a89565ebaaa8f/velocity-4.3.0-44.jar", "85be73b90f295acd8d5d45a00ad10bac791d4b72b7554172612a89565ebaaa8f"}};
+        {"velocity.jar", "https://fill-data.papermc.io/v1/objects/b42e65870c967e066c4ec464fcebfa115658facb676e0cce6077116b094e0b78/velocity-4.4.1-1.jar", "b42e65870c967e066c4ec464fcebfa115658facb676e0cce6077116b094e0b78"}};
 
     static final class Srv {
         final String ad, id, baslik, jar; final int port, bellek; final boolean velocity;
