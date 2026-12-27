@@ -95,18 +95,25 @@ public final class Tutus {
       return new Matrix4f().scaling(ZOOM, ZOOM, 1.0F);
    }
 
-   /** Minecraft'in yurume sallanmasi elde CS2'dekinden cok buyuktur; ucte birine indirilir. */
-   public static void calm(PoseStack poses) {
+   /**
+    * Minecraft'in yurume sallanmasi elde CS2'dekinden cok buyuktur; ucte birine indirilir. El uzayi kamera donusuyle baslar
+    * (poz = kamera donusu * sallanma): kamera donusu oyuncunun bakisindan alinir, yalniz kalani azaltilir. Eskiden en yakin eksen
+    * sayiliyordu; bakis bir eksene yakinken (or. guneye bakip yukari kaldirinca) kamera donusu de azaltiliyor, silah kayiyordu.
+    */
+   public static void calm(PoseStack poses, AbstractClientPlayer player, float partialTick) {
       Matrix4f now = new Matrix4f(poses.last().pose());
-      // el uzayi yarim tur donuk gelebilir; sallanma o temelden sapmadir
-      Matrix4f base = new Matrix4f().scaling(Math.signum(now.m00()), Math.signum(now.m11()), Math.signum(now.m22()));
-      Matrix4f bob = new Matrix4f(now).mul(base);
+      Matrix4f base = new Matrix4f().rotationYXZ(
+         (float) Math.PI - (float) Math.toRadians(player.getViewYRot(partialTick)), -(float) Math.toRadians(player.getViewXRot(partialTick)), 0.0F
+      );
+      Matrix4f bob = new Matrix4f(base).invert().mul(now);
       Quaternionf turn = bob.getNormalizedRotation(new Quaternionf());
-      Vector3f shift = now.getTranslation(new Vector3f());
-      if (turn.angle() < 0.5F && shift.length() < 0.5F) {
-         Matrix4f less = new Matrix4f().translate(shift.mul(BOB)).rotate(new Quaternionf().slerp(turn, BOB)).mul(base);
-         poses.mulPose(now.invert().mul(less));
+      Vector3f shift = bob.getTranslation(new Vector3f());
+      if (turn.w < 0.0F) {
+         turn.set(-turn.x, -turn.y, -turn.z, -turn.w);
       }
+
+      // sinir yok: bir esikte acilip kapanan azaltma, hizli donuste silahi bir karede yer degistirtir
+      poses.mulPose(now.invert().mul(base.translate(shift.mul(BOB)).rotate(new Quaternionf().slerp(turn, BOB))));
    }
 
    /** Silah modelini CS2'deki yerine koyan matris (mercek haric). */

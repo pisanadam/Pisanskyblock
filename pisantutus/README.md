@@ -22,3 +22,4 @@ Mod sahibinin isteğiyle tutuş, Tactical Arsenal 2.2.1'in içine de konur; o s�
 - 26.1 için modun 26.2 kodu, 26.4 için 26.3 kodu `surumler/arac/Yama.java` ile yamalanır; eksik çağrıların karşılığı `surumler/<aralık>/` altındadır.
 - 1.21.11 kodu Fabric ara adlarıyla çalışır; tutuş kodu tiny-remapper ile çevrilir.
 - Minecraft 26.3 tuş numaralarını değiştirdi: 2.2.0/2.2.1'de 26.3'te şarjör tuşu yukarı oka düşüyordu, 2.2.2'de R.
+- 2.2.3: el çizimi kamera dönüşüyle başladığı için sallanma azaltması bazı yönlerde kamera dönüşünü de azaltıyordu (silah kayıyor, ışınlanıyor, kol uzuyordu). Kamera dönüşü artık oyuncunun bakışından alınır (`Tutus.calm`).

@@ -60,10 +60,10 @@ public abstract class ViewmodelMixin {
    }
 
    @Unique
-   private static void pisan$single(PoseStack poses, Transform root, AbstractClientPlayer player, String id) {
+   private static void pisan$single(PoseStack poses, Transform root, AbstractClientPlayer player, String id, float pt) {
       boolean ours = !id.equals("elite") && Tutus.has(id);
       if (ours) {
-         Tutus.calm(poses);
+         Tutus.calm(poses, player, pt);
          poses.mulPose(Tutus.lens());
       }
       apply(poses, root);
@@ -95,12 +95,12 @@ public abstract class ViewmodelMixin {
 
    @Redirect(method = "render", at = @At(value = "INVOKE", target = APPLY, ordinal = 0))
    private static void pisan$hands(PoseStack poses, Transform root, HandItemRenderer r, AbstractClientPlayer player, ItemStack stack, float pt, PoseStack p, SubmitNodeCollector c, int light) {
-      pisan$single(poses, root, player, ((GunItem) stack.getItem()).definition().id());
+      pisan$single(poses, root, player, ((GunItem) stack.getItem()).definition().id(), pt);
    }
 
    @Redirect(method = "render", at = @At(value = "INVOKE", target = APPLY, ordinal = 1))
    private static void pisan$weapon(PoseStack poses, Transform root, HandItemRenderer r, AbstractClientPlayer player, ItemStack stack, float pt, PoseStack p, SubmitNodeCollector c, int light) {
-      pisan$single(poses, root, player, ((GunItem) stack.getItem()).definition().id());
+      pisan$single(poses, root, player, ((GunItem) stack.getItem()).definition().id(), pt);
    }
 
    /** Yeni yerde silah gozden daha uzak; doldurma savrulmasi yarilanmazsa ekrandan cikar. */
