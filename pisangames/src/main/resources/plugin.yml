@@ -3,7 +3,7 @@ version: ${project.version}
 main: com.pisan.games.PisanGames
 api-version: '26.3'
 author: Pisan
-description: Pisan Games lobisi - PisanPvP, Pisanskyblock, Pisan SF League ve Pisan Strike'a gecis
+description: Pisan Games lobisi - PisanPvP, Pisanskyblock, Pisan Sports ve Pisan Strike'a gecis
 softdepend: [ViaVersion]
 commands:
   oyun:
@@ -16,7 +16,7 @@ commands:
     description: Pisan Skyblock & SMP sunucusuna gec
   sfleague:
     aliases: [sf, lig, futbol]
-    description: Pisan SF League'e gec
+    description: Pisan Sports'e gec
   strike:
     aliases: [cs, pisanstrike]
     description: Pisan Strike'a gec
