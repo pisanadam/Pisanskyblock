@@ -45,7 +45,7 @@ final class ModGuns implements Listener, PluginMessageListener {
    static final String TRACER = "tactical_arsenal:tracer";
    private static final String OUT = "strike-mod-out";
    private static final String IN = "strike-mod-in";
-   /** 2.2.0 - 2.2.2 surumlerinin esya kayit sirasi: once zirh ve bicaklar, sonra silahlar (cs2_weapons.json sirasi). */
+   /** 2.2.0 - 2.2.3 surumlerinin esya kayit sirasi: once zirh ve bicaklar, sonra silahlar (cs2_weapons.json sirasi). */
    private static final List<String> ORDER = List.of(
       "cs_helmet", "cs_kevlar", "knife", "karambit", "butterfly",
       "desert_eagle", "revolver", "elite", "fiveseven", "cz75a", "glock", "tec9", "hkp2000", "usp_silencer", "p250",
@@ -321,8 +321,8 @@ final class ModGuns implements Listener, PluginMessageListener {
    }
 
    /** Modlu gorunumu acar/kapatir. */
-   /** Modrinth'teki 2.2.2 (Fabric, 1.21.11 - 26.4.1); Strike'ta yalniz sunucuyla ayni surumde (26.3) calisir. Mod guncellenirse ORDER ile birlikte degistirilir. */
-   private static final String MOD_URL = "https://modrinth.com/mod/counter-craft-cs-mod/version/2dii9jSe";
+   /** Modrinth'teki 2.2.3 (Fabric, 1.21.11 - 26.4.1); Strike'ta yalniz sunucuyla ayni surumde (26.3) calisir. Mod guncellenirse ORDER ile birlikte degistirilir. */
+   private static final String MOD_URL = "https://modrinth.com/mod/counter-craft-cs-mod/version/LJO3MYmF";
    private static final String FABRIC_API_URL = "https://modrinth.com/mod/fabric-api/versions?g=26.3";
 
    /** Modu olmayan Java oyuncusuna oneri (mobil/tarayici oyuncusu mod kuramaz). */
@@ -360,7 +360,7 @@ final class ModGuns implements Listener, PluginMessageListener {
    void toggle(Player p) {
       Session s = this.sessions.get(p.getUniqueId());
       if (s == null) {
-         p.sendMessage("§cTactical Arsenal modu sende kurulu görünmüyor. §7Gerekenler: Minecraft 26.3, Fabric, Fabric API, Tactical Arsenal 2.2.2. Modsuz da aynen oynayabilirsin.");
+         p.sendMessage("§cTactical Arsenal modu sende kurulu görünmüyor. §7Gerekenler: Minecraft 26.3, Fabric, Fabric API, Tactical Arsenal 2.2.3. Modsuz da aynen oynayabilirsin.");
          this.sendLinks(p);
          return;
       }
