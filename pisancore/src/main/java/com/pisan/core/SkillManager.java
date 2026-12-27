@@ -194,7 +194,7 @@ public final class SkillManager implements Listener, CommandExecutor, TabComplet
         p.sendMessage(PisanCore.color("  &7Ödül: &6+" + PisanCore.fmt(coins) + " Coin"));
         p.sendMessage(PisanCore.color("&8&m                                        "));
         if (level % 10 == 0)
-            Bukkit.broadcastMessage(pre() + PisanCore.color("&6" + p.getName() + " &e" + s.plain() + " seviyesi &6" + level + " &eoldu!"));
+            plugin.broadcast(plugin.store().mode(p.getUniqueId()), pre() + PisanCore.color("&6" + p.getName() + " &e" + s.plain() + " seviyesi &6" + level + " &eoldu!"));
     }
 
     private static String fmt(double d) { return d == Math.floor(d) ? String.valueOf((long) d) : String.format(Locale.ROOT, "%.1f", d); }
@@ -346,7 +346,7 @@ public final class SkillManager implements Listener, CommandExecutor, TabComplet
     @Override
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> out = new ArrayList<>();
-        if (a.length == 1) for (Player p : Bukkit.getOnlinePlayers()) if (p.getName().toLowerCase(Locale.ROOT).startsWith(a[0].toLowerCase(Locale.ROOT))) out.add(p.getName());
+        if (a.length == 1) for (String n : plugin.peerNames(s)) if (n.toLowerCase(Locale.ROOT).startsWith(a[0].toLowerCase(Locale.ROOT))) out.add(n);
         return out;
     }
 

@@ -5,9 +5,9 @@ Tek sunucuda iki mod (Exaroton `Pisanskyblock`, Paper 26.3, 1.20.1+ istemci dest
 - **SMP** – 25.000 x 25.000 sınırlı hayatta kalma dünyası (`pisan_smp`, kendi nether'ı (sınır 3.125) ve end'i ile).
 
 Girişte **Mod Seçimi** lobisine gelinir ve menü açılır: Skyblock → Sky Lobi, SMP → SMP Lobi
-(kapılardan yürüyerek de geçilir). Görevler, klan, duel ve arkadaşlar iki modda ortaktır.
-**Para, pazar, kasa anahtarları, rütbe (oynama süresiyle), skill ve günlük ödül modlara ayrıdır**; eski kayıtlar
-Skyblock'ta kalır, SMP sıfırdan başlar. Diğer moddayken verilen anahtar o moda geçince teslim edilir. **Envanter de ayrıdır**: envanter, zırh, ender sandığı, XP, can/açlık ve efektler
+(kapılardan yürüyerek de geçilir). **İki mod iki ayrı sunucu gibidir, oyuncu ilerlemesi ortak değildir:** para, pazar, kasa anahtarları, rütbe
+(oynama süresiyle), skill, günlük ödül, görevler, klanlar, arkadaşlar, etkinlikler, boss, başarımlar ve yatak noktası
+ayrıdır. Eski kayıtlar Skyblock'ta kalır, SMP sıfırdan başlar. Diğer moddayken verilen anahtar o moda geçince teslim edilir. **Envanter de ayrıdır**: envanter, zırh, ender sandığı, XP, can/açlık ve efektler
 Skyblock ve SMP için ayrı tutulur (SMP Lobi = SMP envanteri, Sky Lobi = Skyblock envanteri, Mod Seçimi ve duel
 dünyası tarafsız). Farklı moddaki oyuncular duel/takas yapamaz; lobide eşya atılamaz/toplanamaz.
 Diğer modun envanteri `plugins/PisanCore/inventories/<uuid>.yml` dosyasında durur. Minyonlar sadece adada çalışır.
@@ -57,9 +57,9 @@ Ada koruma alanı: 500x500 (protection-range 250).
 | `/rtp` | SMP'de rastgele güvenli yere ışınlan (5 dk bekleme) |
 | `/adayukselt` | Ada yükseltmeleri: sınır (500→800), jeneratör cevher şansı (x2'ye kadar), minyon limiti (+6), ekip boyutu (10) |
 | `/gorevler` | Günlük (3) ve haftalık (3) görevler, ödül coin + anahtar |
-| `/boss` | Boss etkinliği (3 saatte bir, 5 dk kala arena açılır). Arenada eşya düşmez, en çok hasar verenler ödül alır. `/boss ayril` |
+| `/boss` | Boss etkinliği (3 saatte bir, 5 dk kala arena açılır; Skyblock ve SMP'nin arenası ve saati ayrı). Arenada eşya düşmez, en çok hasar verenler ödül alır. `/boss ayril` |
 | `/odul` | Günlük giriş ödülü, Skyblock ve SMP için ayrı (7 günlük seri, 7. gün anahtar) |
-| `/siralama smp`, `/siralama klan` | SMP öldürme / kazılan blok / en uzun hayatta kalma, klan sıralaması |
+| `/siralama smp`, `/siralama klan` | (bulunduğun modun sıralaması) SMP öldürme / kazılan blok / en uzun hayatta kalma, klan sıralaması |
 
 ## SMP krallıkları
 Dünya yaklaşık 625 blokluk 1600 bölgeye ayrılır. Harita açıkken bölgeye bak: **sol tık** seçer, ikinci sol tık onaylar
@@ -72,14 +72,17 @@ Dünya yaklaşık 625 blokluk 1600 bölgeye ayrılır. Harita açıkken bölgeye
 - Koruma: yeni krallığa 48 saat, savaş sonrası 24 saat. Ayarlar `config.yml` içindeki `kingdoms:` bölümünde.
 - `WorldMap` içindeki SIZE/GRID sabitleri değiştirilmemeli: kayıtlı topraklar kayar.
 
-**Mod ayrımı:** Oyuncu listesi, sohbet ve ölüm mesajları moda göre ayrıdır. `!` ile başlayan mesaj herkese gider.
+**Mod ayrımı:** Oyuncu listesi, çevrimiçi sayısı, sohbet, `/msg`, giriş/çıkış, ölüm, başarım mesajları ve duyurular sadece
+aynı moddakilere gider; oyuncu diğer moddakini çevrimdışı görür. Diğer modun komutları kapalıdır (SMP'de `/is`, Skyblock'ta `/sethome`, `/krallik`...).
+Yetkili `!` ile başlayan mesajla herkese yazabilir. SMP dosyaları: `clans-smp.yml`, `friends-smp.yml`, `quests.yml` içinde `<uuid>.smp`,
+`advancements/<uuid>-smp.json`. Ayrılamayanlar: sunucu adresi, 12 kişilik kontenjan, Minecraft'ın istatistik ekranı ve tarif defteri.
 
 **Savaş kilidi:** Oyuncuya vuran ve vurulan 15 sn boyunca ışınlanma komutlarını kullanamaz; bu sürede çıkan ölür.
 **SMP End:** Her pazar 20:00 (İstanbul) sıfırlanır; ejderhayı kesenler coin + anahtar, klanı puan alır.
 **Sandık dükkanı (SMP):** Sandığa duvar tabelası as: 1. satır `[Sat]` veya `[Al]`, 2. satır adet, 3. satır fiyat. Eşya = sandıktaki ilk eşya. Dükkan sandığını sadece sahibi açıp kırabilir.
 
 ## Admin komutları
-`/kasa ver <oyuncu> <kasa> [adet] [sky|smp]`, `/minyon ver <oyuncu> <tür> [seviye] [adet]`, `/event satis|kazma|anahtar <değer> <dk>`, `/event gorev <kaz|oldur|hasat> <adet> <dk>` (ödül: eldeki eşya), `/event huni <kat> <gün>` (spigot.yml, yeniden başlatınca), `/event durdur`, `/boss baslat|durdur|yenidenkur`, `/rutbe ver <oyuncu> <rutbe> [sky|smp]`, `/lobi spawnayarla` (bulunduğun lobi alanı), `/lobi yenidenkur [sky|smp|hub]`, `/lobi kasaayarla <kasa>`, `/smp spawnayarla|spawn|bilgi`, `/eco give|take|set <oyuncu> <miktar> [sky|smp]`, `/harita png`, `/pisancore reload`
+`/kasa ver <oyuncu> <kasa> [adet] [sky|smp]`, `/minyon ver <oyuncu> <tür> [seviye] [adet]`, `/event satis|kazma|anahtar <değer> <dk>`, `/event gorev <kaz|oldur|hasat> <adet> <dk>` (ödül: eldeki eşya), `/event huni <kat> <gün>` (spigot.yml, yeniden başlatınca), `/event durdur` (sona `sky` veya `smp` eklenebilir, yazılmazsa bulunduğun mod), `/boss baslat|durdur|yenidenkur [sky|smp]`, `/rutbe ver <oyuncu> <rutbe> [sky|smp]`, `/lobi spawnayarla` (bulunduğun lobi alanı), `/lobi yenidenkur [sky|smp|hub]`, `/lobi kasaayarla <kasa>`, `/smp spawnayarla|spawn|bilgi`, `/eco give|take|set <oyuncu> <miktar> [sky|smp]`, `/harita png`, `/pisancore reload`
 
 ## PisanCore derleme
 ```

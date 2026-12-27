@@ -131,32 +131,32 @@ public final class GeneratorListener implements Listener {
      * Cikarsa anahtar esyasini dondurur ve mesaj/duyuru yapar; cikmazsa null.
      */
     public ItemStack rollKey(Player p, double mult) {
-        Key k = rollKeyDef(mult);
+        Key k = rollKeyDef(plugin.store().mode(p.getUniqueId()), mult);
         if (k == null) return null;
         CrateManager.Crate crate = plugin.crates().crate(k.id());
         if (crate == null) return null;
         String pre = plugin.getConfig().getString("messages.prefix", "");
         p.sendMessage(PisanCore.color(pre + plugin.getConfig().getString("messages.key-drop", "").replace("%key%", k.name())));
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.4f);
-        if (k.broadcast()) Bukkit.broadcastMessage(PisanCore.color(pre + plugin.getConfig().getString("messages.key-broadcast", "")
+        if (k.broadcast()) plugin.broadcast(plugin.store().mode(p.getUniqueId()), PisanCore.color(pre + plugin.getConfig().getString("messages.key-broadcast", "")
                 .replace("%player%", p.getName()).replace("%key%", k.name())));
         return plugin.crates().keyItem(crate, 1);
     }
 
     /** Minyon icin anahtar zari: cikarsa kasa id'si (sahibine bildirim + nadirse duyuru). */
     public String rollKeyForMinion(java.util.UUID owner, String ownerName, String minionName, double mult) {
-        Key k = rollKeyDef(mult);
+        Key k = rollKeyDef(InventoryManager.SKY, mult); // minyonlar sadece adada
         if (k == null || plugin.crates().crate(k.id()) == null) return null;
         String pre = plugin.getConfig().getString("messages.prefix", "");
-        Player o = Bukkit.getPlayer(owner);
+        Player o = plugin.in(InventoryManager.SKY, owner);
         if (o != null) o.sendMessage(PisanCore.color(pre + minionName + " &eminyonun &f" + k.name() + " &ebuldu! &7(minyon deposunda)"));
-        if (k.broadcast()) Bukkit.broadcastMessage(PisanCore.color(pre + "&6" + ownerName + " &eadlı oyuncunun minyonu &f" + k.name() + " &ebuldu!"));
+        if (k.broadcast()) plugin.broadcast(InventoryManager.SKY, PisanCore.color(pre + "&6" + ownerName + " &eadlı oyuncunun minyonu &f" + k.name() + " &ebuldu!"));
         return k.id();
     }
 
     /** Ortak zar: etkinlik carpani dahil. En nadirden baslayarak en fazla bir anahtar. */
-    private Key rollKeyDef(double mult) {
-        if (plugin.events() != null) mult *= plugin.events().keyMultiplier();
+    private Key rollKeyDef(String mode, double mult) {
+        if (plugin.events() != null) mult *= plugin.events().keyMultiplier(mode);
         if (mult <= 0) return null;
         double kroll = ThreadLocalRandom.current().nextDouble() * 100.0, kacc = 0;
         List<Key> sorted = new ArrayList<>(keys);

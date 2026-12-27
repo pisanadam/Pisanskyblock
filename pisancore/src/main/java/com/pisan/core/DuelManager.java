@@ -116,7 +116,7 @@ public final class DuelManager implements Listener, CommandExecutor, TabComplete
     }
 
     private void request(Player p, String name) {
-        Player t = Bukkit.getPlayerExact(name);
+        Player t = plugin.peer(p, name);
         if (t == null) { p.sendMessage(pre() + "§cOyuncu çevrimiçi değil."); return; }
         if (t.equals(p)) { p.sendMessage(pre() + "§cKendinle duel yapamazsın."); return; }
         if (duels.containsKey(p.getUniqueId()) || duels.containsKey(t.getUniqueId())) { p.sendMessage(pre() + "§cSen ya da rakip zaten duelde."); return; }
@@ -190,7 +190,7 @@ public final class DuelManager implements Listener, CommandExecutor, TabComplete
             if (count[0]-- <= 0) { d.started = true; task.cancel(); }
         }, 0L, 20L);
         d.timeoutTask = Bukkit.getScheduler().runTaskLater(plugin, () -> draw(d), MAX_DUEL_TICKS + 100).getTaskId();
-        Bukkit.broadcastMessage(pre() + "§6" + a.getName() + " §7ve §6" + b.getName() + " §7duele başladı!");
+        plugin.broadcast(plugin.store().mode(a.getUniqueId()), pre() + "§6" + a.getName() + " §7ve §6" + b.getName() + " §7duele başladı!");
     }
 
     /** Kaybedenin esyalarini kazanana verir. drops verilirse (olum) onlari kullanir, yoksa envanteri bosaltir. */
@@ -232,7 +232,7 @@ public final class DuelManager implements Listener, CommandExecutor, TabComplete
     }
 
     private void announce(Player w, Player l, String reason, int items) {
-        Bukkit.broadcastMessage(pre() + "§6" + w.getName() + " §7duelde §c" + l.getName() + " §7oyuncusunu yendi! §8(" + reason + ")");
+        plugin.broadcast(plugin.store().mode(w.getUniqueId()), pre() + "§6" + w.getName() + " §7duelde §c" + l.getName() + " §7oyuncusunu yendi! §8(" + reason + ")");
         w.sendTitle("§a§lKAZANDIN!", "§7" + items + " eşya senin oldu", 5, 50, 10);
         if (l.isOnline()) l.sendTitle("§c§lKAYBETTİN", "§7Eşyaların " + w.getName() + " oyuncusuna geçti", 5, 50, 10);
         w.playSound(w.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
@@ -352,7 +352,7 @@ public final class DuelManager implements Listener, CommandExecutor, TabComplete
         if (a.length != 1 && !(a.length == 2 && (a[0].equalsIgnoreCase("kabul") || a[0].equalsIgnoreCase("red")))) return List.of();
         List<String> out = new ArrayList<>();
         if (a.length == 1) out.addAll(List.of("kabul", "red", "pes"));
-        for (Player p : Bukkit.getOnlinePlayers()) if (!p.equals(s)) out.add(p.getName());
+        out.addAll(plugin.peerNames(s));
         String last = a[a.length - 1].toLowerCase(Locale.ROOT);
         out.removeIf(x -> !x.toLowerCase(Locale.ROOT).startsWith(last));
         return out;

@@ -135,7 +135,7 @@ public final class SellManager implements Listener, CommandExecutor, TabComplete
     }
 
     // ======================= satis =======================
-    private double mult() { return plugin.events() != null ? plugin.events().sellMultiplier() : 1.0; }
+    private double mult(Player p) { return plugin.events() != null ? plugin.events().sellMultiplier(plugin.store().mode(p.getUniqueId())) : 1.0; }
 
     public void openGui(Player p) {
         Holder h = new Holder();
@@ -165,7 +165,7 @@ public final class SellManager implements Listener, CommandExecutor, TabComplete
             if (returned > 0) p.sendMessage(pre() + "§cBu eşyalar satılamıyor, geri verildi.");
             return;
         }
-        double m = mult();
+        double m = mult(p);
         double pay = Math.floor(total * m * 100) / 100.0;
         plugin.store().deposit(p.getUniqueId(), pay);
         p.sendMessage(pre() + "§a" + sold + " eşya satıldı: §6+" + PisanCore.fmt(pay) + " Coin"
@@ -190,7 +190,7 @@ public final class SellManager implements Listener, CommandExecutor, TabComplete
         if (a.length >= 1 && (a[0].equalsIgnoreCase("fiyat") || a[0].equalsIgnoreCase("deger"))) {
             ItemStack it = p.getInventory().getItemInMainHand();
             double v = price(it);
-            p.sendMessage(pre() + (v > 0 ? "§7Elindekinin değeri: §6" + PisanCore.fmt(Math.floor(v * mult() * 100) / 100.0) + " Coin" : "§cElindeki eşya satılamıyor."));
+            p.sendMessage(pre() + (v > 0 ? "§7Elindekinin değeri: §6" + PisanCore.fmt(Math.floor(v * mult(p) * 100) / 100.0) + " Coin" : "§cElindeki eşya satılamıyor."));
             return true;
         }
         openGui(p);

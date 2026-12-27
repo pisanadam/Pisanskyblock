@@ -100,7 +100,7 @@ public final class SmpExtras implements Listener {
         Player k = v.getKiller();
         if (k != null && !k.equals(v)) {
             st(k.getUniqueId()).kills++;
-            if (plugin.clans() != null) plugin.clans().addPoints(k.getUniqueId(), plugin.getConfig().getLong("clans.points.kill", 5));
+            if (plugin.clans() != null) plugin.clans().addPoints(InventoryManager.SMP, k.getUniqueId(), plugin.getConfig().getLong("clans.points.kill", 5));
         }
     }
 
@@ -141,7 +141,7 @@ public final class SmpExtras implements Listener {
         long slotMs = slot.toInstant().toEpochMilli();
         long untilNext = slot.plusWeeks(1).toInstant().toEpochMilli() - System.currentTimeMillis();
         if (untilNext <= 10 * 60_000L && untilNext > 9 * 60_000L)
-            Bukkit.broadcastMessage(pre() + "§d10 dakika sonra SMP End dünyası sıfırlanacak! §7Oradaysan eşyalarını topla.");
+            plugin.broadcast(InventoryManager.SMP, pre() + "§d10 dakika sonra SMP End dünyası sıfırlanacak! §7Oradaysan eşyalarını topla.");
         if (lastEndReset < slotMs) resetEnd();
     }
 
@@ -149,7 +149,7 @@ public final class SmpExtras implements Listener {
         lastEndReset = System.currentTimeMillis();
         dirty = true;
         if (plugin.smp().resetEnd()) {
-            Bukkit.broadcastMessage(pre() + "§d§lSMP End dünyası sıfırlandı! §eEjderha geri döndü, kesen ekip ödül alır.");
+            plugin.broadcast(InventoryManager.SMP, pre() + "§d§lSMP End dünyası sıfırlandı! §eEjderha geri döndü, kesen ekip ödül alır.");
             dragonDmg.clear();
         }
         save();
@@ -173,7 +173,7 @@ public final class SmpExtras implements Listener {
         dragonDmg.clear();
         if (l.isEmpty()) return;
         double total = l.stream().mapToDouble(Map.Entry::getValue).sum();
-        Bukkit.broadcastMessage(pre() + "§5§l🐉 Ender Ejderhası öldürüldü! §dEn çok hasar: §f" + plugin.store().name(l.get(0).getKey()));
+        plugin.broadcast(InventoryManager.SMP, pre() + "§5§l🐉 Ender Ejderhası öldürüldü! §dEn çok hasar: §f" + plugin.store().name(l.get(0).getKey()));
         for (int i = 0; i < l.size(); i++) {
             UUID id = l.get(i).getKey();
             double pct = 100 * l.get(i).getValue() / total;
@@ -182,9 +182,9 @@ public final class SmpExtras implements Listener {
             String key = i == 0 ? plugin.getConfig().getString("smp.dragon.top-key", "ejder") : plugin.getConfig().getString("smp.dragon.key", "kasif");
             plugin.store().deposit(id, InventoryManager.SMP, coins);
             if (key != null && !key.isEmpty()) plugin.giveKey(id, InventoryManager.SMP, key, 1);
-            Player p = Bukkit.getPlayer(id);
+            Player p = plugin.in(InventoryManager.SMP, id);
             if (p != null) p.sendMessage(pre() + "§dEjderha ödülün: §6+" + PisanCore.fmt(coins) + " Coin §8+ §e1 anahtar §7(%" + Math.round(pct) + " hasar)");
         }
-        if (plugin.clans() != null) plugin.clans().addPoints(l.get(0).getKey(), plugin.getConfig().getLong("clans.points.dragon", 50));
+        if (plugin.clans() != null) plugin.clans().addPoints(InventoryManager.SMP, l.get(0).getKey(), plugin.getConfig().getLong("clans.points.dragon", 50));
     }
 }

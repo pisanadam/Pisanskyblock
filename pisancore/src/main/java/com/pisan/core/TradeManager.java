@@ -84,7 +84,7 @@ public final class TradeManager implements Listener, CommandExecutor, TabComplet
     }
 
     private void request(Player p, String name) {
-        Player t = Bukkit.getPlayerExact(name);
+        Player t = plugin.peer(p, name);
         if (t == null) { p.sendMessage(pre() + "§cOyuncu çevrimiçi değil."); return; }
         if (t.equals(p)) { p.sendMessage(pre() + "§cKendinle takas yapamazsın."); return; }
         if (trades.containsKey(p.getUniqueId()) || trades.containsKey(t.getUniqueId())) { p.sendMessage(pre() + "§cSen ya da o zaten takasta."); return; }
@@ -346,7 +346,7 @@ public final class TradeManager implements Listener, CommandExecutor, TabComplet
         if (a.length > 2 || (a.length == 2 && !(a[0].equalsIgnoreCase("kabul") || a[0].equalsIgnoreCase("red")))) return List.of();
         List<String> out = new ArrayList<>();
         if (a.length == 1) out.addAll(List.of("kabul", "red"));
-        for (Player p : Bukkit.getOnlinePlayers()) if (!p.equals(s)) out.add(p.getName());
+        out.addAll(plugin.peerNames(s));
         String last = a[a.length - 1].toLowerCase(Locale.ROOT);
         out.removeIf(x -> !x.toLowerCase(Locale.ROOT).startsWith(last));
         return out;

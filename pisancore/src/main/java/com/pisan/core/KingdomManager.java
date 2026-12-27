@@ -178,14 +178,14 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
 
     private void tags(Kingdom k) { for (UUID m : k.members) chatTags.put(m, "§8[" + k.color().code() + k.tag + "§8] "); }
 
-    void tell(Kingdom k, String msg) { for (UUID m : k.members) { Player p = Bukkit.getPlayer(m); if (p != null) p.sendMessage(pre() + msg); } }
+    void tell(Kingdom k, String msg) { for (UUID m : k.members) { Player p = plugin.in(InventoryManager.SMP, m); if (p != null) p.sendMessage(pre() + msg); } }
 
     private void announce(String msg) {
         for (Player p : Bukkit.getOnlinePlayers()) if (InventoryManager.SMP.equals(plugin.invs().mode(p))) p.sendMessage(pre() + msg);
         Bukkit.getConsoleSender().sendMessage(msg);
     }
 
-    private static boolean online(Kingdom k) { for (UUID m : k.members) if (Bukkit.getPlayer(m) != null) return true; return false; }
+    private boolean online(Kingdom k) { for (UUID m : k.members) if (plugin.in(InventoryManager.SMP, m) != null) return true; return false; }
 
     // ======================= bolge alma =======================
     /** Bolge neden alinamaz; alinabiliyorsa null. */
@@ -266,7 +266,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         changed();
         announce("§4§l⚔ SAVAŞ İLANI! " + k.title() + " §7krallığı " + e.title() + " §7krallığına savaş açtı! §8(" + (int) cfg("war-prepare-minutes", 5) + " dk hazırlık)");
         for (Kingdom x : List.of(k, e)) for (UUID m : x.members) {
-            Player o = Bukkit.getPlayer(m);
+            Player o = plugin.in(InventoryManager.SMP, m);
             if (o == null) continue;
             o.sendTitle("§4§l⚔ SAVAŞ ⚔", k.title() + " §7→ " + e.title(), 10, 70, 20);
             o.playSound(o.getLocation(), Sound.EVENT_RAID_HORN, 1f, 1f);
@@ -297,7 +297,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         for (Kingdom o : all.values()) o.marks.remove(id);
         changed();
         announce("§c⚑ " + att.title() + " §7krallığı §f" + map().name(id) + " §7bölgesini " + def.title() + " §7krallığından aldı!");
-        for (UUID m : att.members) { Player p = Bukkit.getPlayer(m); if (p != null) p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f); }
+        for (UUID m : att.members) { Player p = plugin.in(InventoryManager.SMP, m); if (p != null) p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f); }
         if (id != def.capital) return;
         double loot = Math.floor(def.land.isEmpty() ? def.treasury : def.treasury * cfg("capital-loot", 0.3));
         def.treasury -= loot; att.treasury += loot;
@@ -351,7 +351,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
             if (last == null || last != id) enter(p, last == null ? -1 : last, id);
             if (!noBorder.contains(p.getUniqueId())) border(p);
         }
-        lastProvince.keySet().removeIf(u -> Bukkit.getPlayer(u) == null);
+        lastProvince.keySet().removeIf(u -> plugin.in(InventoryManager.SMP, u) == null);
     }
 
     private void enter(Player p, int from, int id) {
@@ -389,7 +389,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         if (!wars.contains(w)) return;
         if (w.bar == null) w.bar = Bukkit.createBossBar("", BarColor.RED, BarStyle.SOLID);
         Set<Player> show = new HashSet<>();
-        for (Kingdom k : List.of(w.att, w.def)) for (UUID m : k.members) { Player p = Bukkit.getPlayer(m); if (p != null && plugin.smp().isSmp(p.getWorld())) show.add(p); }
+        for (Kingdom k : List.of(w.att, w.def)) for (UUID m : k.members) { Player p = plugin.in(InventoryManager.SMP, m); if (p != null && plugin.smp().isSmp(p.getWorld())) show.add(p); }
         for (Player p : w.bar.getPlayers()) if (!show.contains(p)) w.bar.removePlayer(p);
         for (Player p : show) w.bar.addPlayer(p);
         String vs = w.att.title() + " §c⚔ " + w.def.title();
@@ -639,7 +639,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
                 p.sendMessage(x.title() + " §8[" + x.color().code() + x.tag + "§8] §7- " + x.land.size() + "/" + maxLand(x) + " bölge");
                 p.sendMessage(" §7Kral: §f" + plugin.store().name(x.king) + " §7Başkent: §f" + (x.capital < 0 ? "-" : map().name(x.capital)));
                 StringBuilder sb = new StringBuilder();
-                for (UUID m : x.members) sb.append(sb.isEmpty() ? "" : "§8, ").append(Bukkit.getPlayer(m) != null ? "§a" : "§7").append(plugin.store().name(m));
+                for (UUID m : x.members) sb.append(sb.isEmpty() ? "" : "§8, ").append(plugin.in(InventoryManager.SMP, m) != null ? "§a" : "§7").append(plugin.store().name(m));
                 p.sendMessage(" §7Üyeler: " + sb);
                 if (!x.allies.isEmpty()) p.sendMessage(" §7Müttefikler: §b" + String.join(", ", x.allies));
                 if (x == k) p.sendMessage(" §7Hazine: " + coin(x.treasury) + " §7Gelir: §a+" + PisanCore.fmt(income(x)) + "/" + (int) cfg("income-minutes", 30) + "dk");
@@ -753,7 +753,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
             }
             case "davet" -> {
                 if (!lead) { p.sendMessage(pre() + "§cSadece kral ve bakanlar davet edebilir."); return; }
-                Player t = arg == null ? null : Bukkit.getPlayerExact(arg);
+                Player t = arg == null ? null : plugin.peer(p, arg);
                 if (t == null) { p.sendMessage(pre() + "§cOyuncu çevrimiçi değil. §7/krallik davet <oyuncu>"); return; }
                 if (byPlayer.containsKey(t.getUniqueId())) { p.sendMessage(pre() + "§cO zaten bir krallıkta."); return; }
                 if (k.members.size() >= cfg("max-members", 12)) { p.sendMessage(pre() + "§cKrallık dolu."); return; }
@@ -767,7 +767,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
                 if (t == null || t.equals(me) || t.equals(k.king) || (!king && k.officers.contains(t))) { p.sendMessage(pre() + "§cBu oyuncuyu atamazsın."); return; }
                 leave(k, t);
                 tell(k, "§c" + plugin.store().name(t) + " krallıktan atıldı.");
-                Player o = Bukkit.getPlayer(t);
+                Player o = plugin.in(InventoryManager.SMP, t);
                 if (o != null) o.sendMessage(pre() + "§c" + k.name + " krallığından atıldın.");
             }
             case "ayril" -> {

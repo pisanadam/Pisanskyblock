@@ -31,15 +31,22 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Boss etkinligi: belirli araliklarla (varsayilan 3 saat) tarafsiz arenada (pisan_arena) guclu bir boss cikar.
- * Iki moddan da /boss ile katilinir (envanter degismez). En cok hasar verenler odul alir.
+ * Boss etkinligi: belirli araliklarla (varsayilan 3 saat) arenada guclu bir boss cikar.
+ * Skyblock ve SMP'nin arenasi, bossu, zamani ve odulleri ayridir; /boss oyuncunun modundaki arenaya goturur. En cok hasar verenler odul alir.
  */
 public final class BossManager implements Listener, CommandExecutor, TabCompleter {
 
-    public static final String WORLD = "pisan_arena";
+    private static final String SKY_WORLD = "pisan_arena", SMP_WORLD = "pisan_arena_smp";
+
+    /** Arena dunyasiysa ait oldugu mod, degilse null. */
+    static String arenaMode(World w) {
+        return w.getName().equals(SKY_WORLD) ? InventoryManager.SKY : w.getName().equals(SMP_WORLD) ? InventoryManager.SMP : null;
+    }
+
     private static final int Y = 100, R = 24;
 
     private final PisanCore plugin;
+    private final String mode, WORLD;
     private final NamespacedKey TAG;
     private World world;
     private LivingEntity boss;
@@ -50,8 +57,10 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
     private boolean warned5, warned1;
     private int tick;
 
-    public BossManager(PisanCore plugin) {
+    public BossManager(PisanCore plugin, String mode) {
         this.plugin = plugin;
+        this.mode = mode;
+        this.WORLD = InventoryManager.SMP.equals(mode) ? SMP_WORLD : SKY_WORLD;
         this.TAG = new NamespacedKey(plugin, "boss");
     }
 
@@ -83,7 +92,8 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
         world.setSpawnLocation(spawn());
         // eski (yeniden baslatmadan kalan) boss / minyonlari temizle
         for (Entity e : world.getEntities()) if (e.getPersistentDataContainer().has(TAG, PersistentDataType.BYTE)) e.remove();
-        nextSpawn = System.currentTimeMillis() + cfg().getLong("interval-minutes", 180) * 60_000L;
+        // iki modun bosslari ayni anda cikmasin: SMP yarim aralik once baslar
+        nextSpawn = System.currentTimeMillis() + cfg().getLong("interval-minutes", 180) * (InventoryManager.SMP.equals(mode) ? 30_000L : 60_000L);
         bar = Bukkit.createBossBar(bossName(), BarColor.RED, BarStyle.SEGMENTED_10);
         bar.setVisible(false);
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
@@ -175,7 +185,7 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
         }
     }
 
-    private void announce(String msg) { Bukkit.broadcastMessage(pre() + PisanCore.color(msg)); }
+    private void announce(String msg) { plugin.broadcast(mode, pre() + PisanCore.color(msg)); }
 
     public void spawnBoss() {
         if (active()) return;
@@ -276,23 +286,22 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
             if (i < tops.size()) {
                 coins = ((Number) tops.get(i).get("coins")).doubleValue();
                 key = tops.get(i).get("key") == null ? null : String.valueOf(tops.get(i).get("key"));
-                if (i < 3) Bukkit.broadcastMessage(PisanCore.color(" &e" + (i + 1) + ". &f" + plugin.store().name(id) + " &8- &c" + String.format(Locale.ROOT, "%.1f", pct) + "% hasar"));
+                if (i < 3) plugin.broadcast(mode, PisanCore.color(" &e" + (i + 1) + ". &f" + plugin.store().name(id) + " &8- &c" + String.format(Locale.ROOT, "%.1f", pct) + "% hasar"));
             } else if (pct >= cfg().getDouble("rewards.participant.min-percent", 2)) {
                 coins = cfg().getDouble("rewards.participant.coins", 2000);
                 key = cfg().getString("rewards.participant.key");
             } else continue;
-            plugin.store().deposit(id, coins);
-            if (key != null) plugin.giveKey(id, key, 1);
-            Player p = Bukkit.getPlayer(id);
+            plugin.store().deposit(id, mode, coins);
+            if (key != null) plugin.giveKey(id, mode, key, 1);
+            Player p = plugin.in(mode, id);
             if (p != null) p.sendMessage(pre() + "§aBoss ödülün: §6+" + PisanCore.fmt(coins) + " Coin" + (key == null ? "" : " §8+ §e1 anahtar"));
         }
-        if (!top.isEmpty() && plugin.clans() != null) plugin.clans().addPoints(top.get(0).getKey(), plugin.getConfig().getLong("clans.points.boss", 30));
+        if (!top.isEmpty() && plugin.clans() != null) plugin.clans().addPoints(mode, top.get(0).getKey(), plugin.getConfig().getLong("clans.points.boss", 30));
         damage.clear();
     }
 
     private void sendBack(Player p) {
-        boolean smp = plugin.invs() != null && InventoryManager.SMP.equals(plugin.invs().mode(p));
-        plugin.lobby().teleport(p, smp ? LobbyManager.Area.SMP : LobbyManager.Area.SKY);
+        plugin.lobby().teleport(p, InventoryManager.SMP.equals(mode) ? LobbyManager.Area.SMP : LobbyManager.Area.SKY);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -322,6 +331,12 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
     // ======================= komut =======================
     @Override
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
+        String want = a.length >= 2 && s.hasPermission("pisancore.admin") ? InventoryManager.parseMode(a[1]) : null;
+        if (want == null) want = s instanceof Player x ? plugin.store().mode(x.getUniqueId()) : mode;
+        return plugin.boss(want).run(s, a);
+    }
+
+    private boolean run(CommandSender s, String[] a) {
         if (a.length >= 1 && s.hasPermission("pisancore.admin")) {
             switch (a[0].toLowerCase(Locale.ROOT)) {
                 case "baslat", "start" -> { spawnBoss(); return true; }
@@ -350,6 +365,7 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
+        if (a.length == 2 && s.hasPermission("pisancore.admin")) return List.of("sky", "smp");
         if (a.length != 1) return List.of();
         List<String> out = new ArrayList<>(List.of("ayril"));
         if (s.hasPermission("pisancore.admin")) out.addAll(List.of("baslat", "durdur", "yenidenkur"));

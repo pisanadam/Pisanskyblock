@@ -96,7 +96,7 @@ public final class ScoreboardManager implements Listener, CommandExecutor, TabCo
                 smpMode ? "&7Hayatta: &a" + Util.time(plugin.smpExtras() == null ? 0 : plugin.smpExtras().life(id)) : "&7Ada Sırası: " + rank(islandRank),
                 "  ",
                 smpMode && plugin.kingdoms() != null ? "&7Krallık: " + plugin.kingdoms().label(id) : "&7Skill Ort.: &b" + String.format(Locale.ROOT, "%.1f", avg),
-                "&7Çevrimiçi: &f" + Bukkit.getOnlinePlayers().size(),
+                "&7Çevrimiçi: &f" + plugin.separator().count(p),
                 "&8&m------------------- ",
                 "&episangames.exaroton.me");
         Objective o = sb.getObjective("pisan");
@@ -127,6 +127,8 @@ public final class ScoreboardManager implements Listener, CommandExecutor, TabCo
             return true;
         }
         String what = a.length > 0 ? a[0].toLowerCase(Locale.ROOT) : "hepsi";
+        boolean inSmp = s instanceof Player x && InventoryManager.SMP.equals(plugin.store().mode(x.getUniqueId())), console = !(s instanceof Player);
+        if (!console && (what.equals("ada") && inSmp || what.equals("smp") && !inSmp)) { s.sendMessage(pre + "§cBu sıralama " + (inSmp ? "Skyblock" : "SMP") + " moduna ait."); return true; }
         if (what.equals("para") || what.equals("hepsi")) {
             String m = s instanceof Player pl ? plugin.store().mode(pl.getUniqueId()) : InventoryManager.SKY;
             s.sendMessage(PisanCore.color("&6&l💰 " + InventoryManager.modeName(m) + " Para Sıralaması"));
@@ -135,7 +137,7 @@ public final class ScoreboardManager implements Listener, CommandExecutor, TabCo
                 s.sendMessage(PisanCore.color(" &e" + (i++) + ". &f" + plugin.store().name(e.getKey()) + " &8- &6" + PisanCore.fmt(Math.floor(e.getValue())) + " Coin"));
             if (s instanceof Player p) s.sendMessage(PisanCore.color(" &7Senin sıran: " + rank(moneyRank(p.getUniqueId()))));
         }
-        if (what.equals("ada") || what.equals("hepsi")) {
+        if (what.equals("ada") || what.equals("hepsi") && !inSmp) {
             s.sendMessage(PisanCore.color("&a&l🏝 Ada Sıralaması"));
             Map<String, Long> top = levels.top(10);
             if (top.isEmpty()) s.sendMessage(PisanCore.color(" &7Henüz hesaplanmış ada yok. &8(/is level)"));
@@ -151,16 +153,16 @@ public final class ScoreboardManager implements Listener, CommandExecutor, TabCo
             for (Map.Entry<UUID, Double> e : plugin.skills().topAverage(m, 10))
                 s.sendMessage(PisanCore.color(" &e" + (i++) + ". &f" + plugin.store().name(e.getKey()) + " &8- &b" + String.format(Locale.ROOT, "%.1f", e.getValue())));
         }
-        if (what.equals("smp") && plugin.smpExtras() != null) plugin.smpExtras().printTop(s);
+        if ((what.equals("smp") || what.equals("hepsi") && inSmp) && plugin.smpExtras() != null) plugin.smpExtras().printTop(s);
         if (what.equals("klan") && s instanceof Player pl) pl.performCommand("klan sira");
-        if (!List.of("para", "ada", "skill", "hepsi", "smp", "klan").contains(what)) s.sendMessage(pre + "Kullanım: §f/siralama [para|ada|skill|smp|klan]");
+        if (!List.of("para", "ada", "skill", "hepsi", "smp", "klan").contains(what)) s.sendMessage(pre + "Kullanım: §f/siralama [para|" + (inSmp ? "smp" : "ada") + "|skill|klan]");
         return true;
     }
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         if (!cmd.getName().equalsIgnoreCase("siralama") || a.length != 1) return List.of();
-        List<String> out = new ArrayList<>(List.of("para", "ada", "skill", "smp", "klan"));
+        List<String> out = new ArrayList<>(List.of("para", s instanceof Player x && InventoryManager.SMP.equals(plugin.store().mode(x.getUniqueId())) ? "smp" : "ada", "skill", "klan"));
         out.removeIf(x -> !x.startsWith(a[0].toLowerCase(Locale.ROOT)));
         return out;
     }

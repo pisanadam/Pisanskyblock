@@ -10,7 +10,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
@@ -123,7 +122,7 @@ public final class AuctionManager implements Listener, CommandExecutor, TabCompl
             if (l.expires() > now) continue;
             i.remove();
             mail(l.seller(), l.mode(), l.item());
-            Player s = Bukkit.getPlayer(l.seller());
+            Player s = plugin.in(l.mode(), l.seller());
             if (s != null) s.sendMessage(pre() + "§7Pazardaki §f" + name(l.item()) + " §7ilanının süresi doldu. §e/ah §7» Teslim Kutusu");
             dirty = true;
         }
@@ -338,7 +337,7 @@ public final class AuctionManager implements Listener, CommandExecutor, TabCompl
         save();
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f);
         p.sendMessage(pre() + "§a" + name(l.item()) + " §asatın alındı! §7(-" + PisanCore.fmt(l.price()) + " Coin)");
-        Player s = Bukkit.getPlayer(l.seller());
+        Player s = plugin.in(l.mode(), l.seller());
         if (s != null) s.sendMessage(pre() + "§6" + p.getName() + " §epazardaki §f" + name(l.item()) + " §eilanını aldı! §a+" + PisanCore.fmt(gain) + " Coin");
     }
 
@@ -375,15 +374,11 @@ public final class AuctionManager implements Listener, CommandExecutor, TabCompl
                 o.sendMessage(pre() + "§6" + p.getName() + " §7pazara §f" + name(item) + " §7koydu: §6" + PisanCore.fmt(price) + " Coin §8(/ah)");
     }
 
-    // Giriste teslim kutusu hatirlatmasi
-    @EventHandler
-    public void onJoin(PlayerJoinEvent e) {
-        Player p = e.getPlayer();
+    // Giriste ve mod degisiminde teslim kutusu hatirlatmasi
+    void remind(Player p) {
         var m = mailbox.get(p.getUniqueId());
-        if (m == null) return;
-        int n = m.values().stream().mapToInt(List::size).sum();
-        if (n > 0) Bukkit.getScheduler().runTaskLater(plugin, () -> { if (p.isOnline())
-            p.sendMessage(pre() + "§dTeslim kutunda §f" + n + " §deşya var. §7(/ah » Teslim Kutusu, eşyanın ait olduğu modda)"); }, 80L);
+        List<?> l = m == null ? null : m.get(mode(p));
+        if (l != null && !l.isEmpty()) p.sendMessage(pre() + "§dTeslim kutunda §f" + l.size() + " §deşya var. §7(/ah » Teslim Kutusu)");
     }
 
     // ======================= komut =======================

@@ -248,7 +248,7 @@ public final class CrateManager {
         p.sendTitle(PisanCore.color(c.name()), PisanCore.color("&f" + rn), 5, 40, 10);
         p.playSound(p.getLocation(), chance < 5 ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
         if (r.broadcast() || chance < 2)
-            Bukkit.broadcastMessage(PisanCore.color(plugin.getConfig().getString("messages.prefix", "")
+            plugin.broadcast(plugin.store().mode(p.getUniqueId()), PisanCore.color(plugin.getConfig().getString("messages.prefix", "")
                     + "&6" + p.getName() + " &e" + c.name() + " &eaçtı ve &f" + rn + " &ekazandı!"));
         return true;
     }

@@ -104,7 +104,7 @@ quests:
       hasat:  { amount: [1500, 3000], coins-per: 3 }
       balik:  { amount: [100, 200],   coins-per: 40 }
 
-# Boss etkinligi (pisan_arena)
+# Boss etkinligi: Skyblock (pisan_arena) ve SMP (pisan_arena_smp) icin ayri ayri isler, ayarlar ortak
 boss:
   interval-minutes: 180
   time-limit-minutes: 15

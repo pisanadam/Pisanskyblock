@@ -29,7 +29,8 @@ public final class PisanCore extends JavaPlugin {
     private HomeManager homes;
     private UpgradeManager upgrades;
     private QuestManager quests;
-    private BossManager boss;
+    private BossManager boss, bossSmp;
+    private ModeSeparator separator;
     private SmpExtras smpExtras;
     private DailyReward daily;
     private KingdomManager kingdoms;
@@ -150,9 +151,11 @@ public final class PisanCore extends JavaPlugin {
         quests = new QuestManager(this);
         quests.load();
         reg(quests, "gorevler");
-        boss = new BossManager(this);
-        reg(boss, "boss");
-        Bukkit.getScheduler().runTaskLater(this, boss::init, 30L);
+        boss = new BossManager(this, InventoryManager.SKY);
+        bossSmp = new BossManager(this, InventoryManager.SMP);
+        Bukkit.getPluginManager().registerEvents(bossSmp, this);
+        reg(boss, "boss"); // komutu oyuncunun moduna yonlendirir
+        Bukkit.getScheduler().runTaskLater(this, () -> { boss.init(); bossSmp.init(); }, 30L);
         smpExtras = new SmpExtras(this);
         Bukkit.getPluginManager().registerEvents(smpExtras, this);
         Bukkit.getScheduler().runTaskLater(this, smpExtras::start, 40L);
@@ -168,9 +171,9 @@ public final class PisanCore extends JavaPlugin {
         reg(mapViewer, "harita");
         // SMP dunyasi yuklendikten sonra
         Bukkit.getScheduler().runTaskLater(this, () -> { worldMap.init(smp.world()); kingdoms.start(); mapViewer.start(); }, 20L);
-        ModeSeparator sep = new ModeSeparator(this);
-        Bukkit.getPluginManager().registerEvents(sep, this);
-        sep.start();
+        separator = new ModeSeparator(this);
+        Bukkit.getPluginManager().registerEvents(separator, this);
+        separator.start();
 
         EcoCommands eco = new EcoCommands(this, store);
         for (String c : new String[]{"bal", "pay", "baltop", "eco", "pisancore"}) {
@@ -241,20 +244,56 @@ public final class PisanCore extends JavaPlugin {
     public ClanManager clans() { return clans; }
     public CombatManager combat() { return combat; }
     public UpgradeManager upgrades() { return upgrades; }
-    public BossManager boss() { return boss; }
+    public BossManager boss(String mode) { return InventoryManager.SMP.equals(mode) ? bossSmp : boss; }
     public SmpExtras smpExtras() { return smpExtras; }
     public KingdomManager kingdoms() { return kingdoms; }
     public WorldMap worldMap() { return worldMap; }
     public MapViewer mapViewer() { return mapViewer; }
+    public FriendManager friends() { return friends; }
     public DailyReward daily() { return daily; }
     public HomeManager homes() { return homes; }
     public LobbyManager lobby() { return lobby; }
     public boolean lobbyWorld(org.bukkit.World w) { return lobby != null && lobby.world() != null && lobby.world().equals(w); }
 
+    // ---------------- iki ayri sunucu gibi: herkes sadece kendi modunu gorur ----------------
+    /** Mesaji sadece o moddaki oyunculara (ve konsola) yollar. */
+    public void broadcast(String mode, String msg) {
+        for (org.bukkit.entity.Player p : Bukkit.getOnlinePlayers()) if (mode.equals(separator.group(p))) p.sendMessage(msg);
+        Bukkit.getConsoleSender().sendMessage("[" + InventoryManager.modeName(mode) + "] " + msg);
+    }
+
+    public ModeSeparator separator() { return separator; }
+
+    /** b, a'nin "sunucusunda" mi (ayni mod ve ayni yer grubu). */
+    public boolean peers(org.bukkit.entity.Player a, org.bukkit.entity.Player b) {
+        return separator.group(a).equals(separator.group(b)) && store.mode(a.getUniqueId()).equals(store.mode(b.getUniqueId()));
+    }
+
+    /** Ayni moddaki cevrimici oyuncu; baska moddaysa cevrimdisi gibi null. */
+    public org.bukkit.entity.Player peer(org.bukkit.entity.Player from, String name) {
+        org.bukkit.entity.Player t = Bukkit.getPlayerExact(name);
+        return t != null && peers(from, t) ? t : null;
+    }
+
+    /** Oyuncu cevrimici ve o moddaysa dondurur. */
+    public org.bukkit.entity.Player in(String mode, java.util.UUID id) {
+        org.bukkit.entity.Player p = Bukkit.getPlayer(id);
+        return p != null && mode.equals(store.mode(id)) ? p : null;
+    }
+
+    /** Komut tamamlama icin ayni moddaki oyuncu adlari (kendisi haric). */
+    public java.util.List<String> peerNames(org.bukkit.command.CommandSender s) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (org.bukkit.entity.Player o : Bukkit.getOnlinePlayers())
+            if (!o.equals(s) && (!(s instanceof org.bukkit.entity.Player p) || p.hasPermission("pisancore.admin") || peers(p, o))) out.add(o.getName());
+        return out;
+    }
+
     /** Giriste ve mod degisiminde: o modun bekleyen anahtarlari ve gunluk odul hatirlatmasi. */
     void modeEntered(org.bukkit.entity.Player p) {
+        Bukkit.getScheduler().runTaskLater(this, separator::refresh, 2L); // liste ve sohbet hemen ayrilsin
         Bukkit.getScheduler().runTaskLater(this, () -> { if (p.isOnline() && !p.isDead()) crates.deliverPending(p); }, 20L);
-        Bukkit.getScheduler().runTaskLater(this, () -> { if (p.isOnline()) daily.remind(p); }, 100L);
+        Bukkit.getScheduler().runTaskLater(this, () -> { if (p.isOnline()) { daily.remind(p); events.remind(p); auction.remind(p); } }, 100L);
     }
 
     /** Anahtari oyuncunun su anki (cevrimdisiysa son) moduna verir. */

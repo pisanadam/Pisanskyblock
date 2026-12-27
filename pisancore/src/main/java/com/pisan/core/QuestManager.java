@@ -29,7 +29,7 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Gunluk (3) ve haftalik (3) gorevler (/gorevler). Iki modda da ilerler.
+ * Gunluk (3) ve haftalik (3) gorevler (/gorevler). Skyblock ve SMP gorevleri ayridir (quests.yml: <uuid> = Skyblock, <uuid>.smp = SMP).
  * Tamamlaninca odul (coin + anahtar) otomatik verilir.
  */
 public final class QuestManager implements Listener, CommandExecutor, TabCompleter {
@@ -47,7 +47,7 @@ public final class QuestManager implements Listener, CommandExecutor, TabComplet
 
     private final PisanCore plugin;
     private final File file;
-    private final Map<UUID, Data> data = new HashMap<>();
+    private final Map<String, Data> data = new HashMap<>();
     private boolean dirty;
 
     public QuestManager(PisanCore plugin) {
@@ -77,11 +77,14 @@ public final class QuestManager implements Listener, CommandExecutor, TabComplet
         if (file.exists()) {
             YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
             for (String u : y.getKeys(false)) {
-                ConfigurationSection s = y.getConfigurationSection(u);
-                Data d = new Data();
-                d.day = s.getString("day", ""); d.week = s.getString("week", "");
-                readList(s, "daily", d.daily); readList(s, "weekly", d.weekly);
-                data.put(UUID.fromString(u), d);
+                for (String k : List.of(u, u + ".smp")) {
+                    ConfigurationSection s = y.getConfigurationSection(k);
+                    if (s == null || !s.isSet("day")) continue;
+                    Data d = new Data();
+                    d.day = s.getString("day", ""); d.week = s.getString("week", "");
+                    readList(s, "daily", d.daily); readList(s, "weekly", d.weekly);
+                    data.put(k, d);
+                }
             }
         }
         Bukkit.getScheduler().runTaskTimer(plugin, this::save, 1200L, 1200L);
@@ -103,7 +106,7 @@ public final class QuestManager implements Listener, CommandExecutor, TabComplet
         dirty = false;
         YamlConfiguration y = new YamlConfiguration();
         for (var e : data.entrySet()) {
-            String u = e.getKey().toString();
+            String u = e.getKey();
             y.set(u + ".day", e.getValue().day); y.set(u + ".week", e.getValue().week);
             y.set(u + ".daily", write(e.getValue().daily)); y.set(u + ".weekly", write(e.getValue().weekly));
         }
@@ -123,7 +126,7 @@ public final class QuestManager implements Listener, CommandExecutor, TabComplet
 
     // ======================= gorev uretimi =======================
     private synchronized Data get(UUID id) {
-        Data d = data.computeIfAbsent(id, k -> new Data());
+        Data d = data.computeIfAbsent(InventoryManager.SMP.equals(plugin.store().mode(id)) ? id + ".smp" : id.toString(), k -> new Data());
         LocalDate now = LocalDate.now(Util.TZ);
         String day = now.toString(), week = now.get(IsoFields.WEEK_BASED_YEAR) + "-W" + now.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR);
         if (!day.equals(d.day)) { d.day = day; d.daily.clear(); d.daily.addAll(roll("quests.daily")); dirty = true; }
@@ -214,7 +217,7 @@ public final class QuestManager implements Listener, CommandExecutor, TabComplet
     public void open(Player p) {
         Data d = get(p.getUniqueId());
         Menu h = new Menu();
-        h.inv = Bukkit.createInventory(h, 36, PisanCore.color("&8Görevler"));
+        h.inv = Bukkit.createInventory(h, 36, PisanCore.color("&8" + InventoryManager.modeName(plugin.store().mode(p.getUniqueId())) + " Görevleri"));
         for (int i = 0; i < 36; i++) h.inv.setItem(i, Util.icon(Material.GRAY_STAINED_GLASS_PANE, " "));
         h.inv.setItem(4, Util.icon(Material.SUNFLOWER, "&e&lGünlük Görevler", "&7Her gün 00:00'da yenilenir"));
         h.inv.setItem(22, Util.icon(Material.NETHER_STAR, "&d&lHaftalık Görevler", "&7Her pazartesi yenilenir"));

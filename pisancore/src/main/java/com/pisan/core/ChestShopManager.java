@@ -219,7 +219,7 @@ public final class ChestShopManager implements Listener {
     }
 
     private void notifyOwner(Shop s, String msg) {
-        Player o = Bukkit.getPlayer(s.owner());
+        Player o = plugin.in(InventoryManager.SMP, s.owner());
         if (o != null) o.sendMessage(pre() + msg);
     }
 

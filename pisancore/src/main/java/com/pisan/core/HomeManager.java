@@ -182,7 +182,7 @@ public final class HomeManager implements Listener, CommandExecutor, TabComplete
             case "rtp" -> rtp(p);
             case "tpa", "tpahere" -> {
                 if (a.length == 0) { p.sendMessage(pre() + "§c/" + c + " <oyuncu>"); return true; }
-                Player t = Bukkit.getPlayerExact(a[0]);
+                Player t = plugin.peer(p, a[0]);
                 if (t == null || t.equals(p)) { p.sendMessage(pre() + "§cOyuncu bulunamadı."); return true; }
                 if (!inSmp(p) || !inSmp(t)) { p.sendMessage(pre() + "§cIşınlanma isteği için ikiniz de SMP dünyasında olmalısınız."); return true; }
                 tpa.put(t.getUniqueId(), new Req(p.getUniqueId(), c.equals("tpahere"), System.currentTimeMillis()));
@@ -223,7 +223,7 @@ public final class HomeManager implements Listener, CommandExecutor, TabComplete
         String c = cmd.getName().toLowerCase(Locale.ROOT);
         List<String> out = new ArrayList<>();
         if (c.equals("home") || c.equals("delhome")) out.addAll(of(p.getUniqueId()).keySet());
-        else if (c.equals("tpa") || c.equals("tpahere")) for (Player o : Bukkit.getOnlinePlayers()) if (!o.equals(p)) out.add(o.getName());
+        else if (c.equals("tpa") || c.equals("tpahere")) out.addAll(plugin.peerNames(p));
         out.removeIf(x -> !x.toLowerCase(Locale.ROOT).startsWith(a[0].toLowerCase(Locale.ROOT)));
         return out;
     }

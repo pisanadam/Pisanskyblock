@@ -77,7 +77,7 @@ public final class CombatManager implements Listener {
         if (!inCombat(p)) return;
         tagged.remove(p.getUniqueId());
         p.setHealth(0);
-        Bukkit.broadcastMessage(pre() + "§c" + p.getName() + " savaştan kaçtı ve öldü!");
+        plugin.broadcast(plugin.store().mode(p.getUniqueId()), pre() + "§c" + p.getName() + " savaştan kaçtı ve öldü!");
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)

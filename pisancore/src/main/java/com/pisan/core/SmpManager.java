@@ -151,7 +151,7 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onRespawn(PlayerRespawnEvent e) {
         if (world == null) return;
-        if (e.getPlayer().getWorld().getName().equals(BossManager.WORLD)) return; // boss arenasi kendi dogma noktasini kullanir
+        if (BossManager.arenaMode(e.getPlayer().getWorld()) != null) return; // boss arenasi kendi dogma noktasini kullanir
         boolean diedInSmp = isSmp(e.getPlayer().getWorld());
         boolean toSmp = isSmp(e.getRespawnLocation().getWorld());
         if (diedInSmp && !toSmp) e.setRespawnLocation(spawn());          // SMP'de yatak yoksa SMP spawn

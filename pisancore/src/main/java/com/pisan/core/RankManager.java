@@ -162,7 +162,7 @@ public final class RankManager implements Listener, CommandExecutor, TabComplete
         save();
         p.closeInventory();
         p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1f);
-        Bukkit.broadcastMessage(pre() + "§6" + p.getName() + " §e" + InventoryManager.modeName(mode) + " rütbesini yükseltti: " + PisanCore.color(r.prefix()));
+        plugin.broadcast(mode, pre() + "§6" + p.getName() + " §erütbesini yükseltti: " + PisanCore.color(r.prefix()));
     }
 
     @EventHandler

@@ -17,12 +17,15 @@ import org.bukkit.potion.PotionEffect;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
 
 /**
  * Mod basina ayri envanter: "sky" (skyblock + sky lobi) ve "smp" (SMP dunyalari + SMP lobi).
- * Mod degisince envanter, zirh, sol el, ender sandigi, XP, can, aclik ve efektler takas edilir.
- * Mod secimi (hub) ve duel dunyasi tarafsizdir: oradayken envanter degismez.
+ * Mod degisince envanter, zirh, sol el, ender sandigi, XP, can, aclik, efektler, basarimlar ve yatak noktasi takas edilir.
+ * Mod secimi (hub) ve duel dunyasi tarafsizdir: oradayken envanter degismez. Boss arenalari kendi modlarina aittir.
  * Aktif mod oyuncunun kendi verisinde (PDC) tutulur, diger modun envanteri inventories/<uuid>.yml'de.
  */
 public final class InventoryManager implements Listener {
@@ -66,8 +69,9 @@ public final class InventoryManager implements Listener {
                 case HUB -> null;
             };
         }
-        if (w.getName().equals(DuelManager.WORLD) || w.getName().equals(BossManager.WORLD)) return null;
-        return SKY;
+        if (w.getName().equals(DuelManager.WORLD)) return null;
+        String arena = BossManager.arenaMode(w);
+        return arena != null ? arena : SKY;
     }
 
     // ======================= olaylar =======================
@@ -117,6 +121,14 @@ public final class InventoryManager implements Listener {
         y.set(from + ".sat", (double) p.getSaturation());
         y.set(from + ".effects", new ArrayList<>(p.getActivePotionEffects()));
 
+        // yatak / dogma noktasi: eski kayitlarda nokta kendi modunda kalir
+        Location bed = p.getRespawnLocation();
+        String bedMode = modeAt(bed);
+        if (from.equals(bedMode)) y.set(from + ".bed", str(bed));
+        if (y.isSet(to + ".bed")) p.setRespawnLocation(loc(y.getString(to + ".bed")), true);
+        else if (!to.equals(bedMode)) p.setRespawnLocation(null, true);
+        swapAdvancements(p, from, to);
+
         // "to" profilini yukle (yoksa bos baslar)
         p.getInventory().clear();
         p.getEnderChest().clear();
@@ -145,6 +157,51 @@ public final class InventoryManager implements Listener {
         p.updateInventory();
         p.sendMessage(pre() + "§7Envanter ve cüzdan: §f" + modeName(to) + " §8(§6" + PisanCore.fmt(Math.floor(plugin.store().get(p.getUniqueId()))) + " Coin§8)" + (has ? "" : " §8(yeni, boş başladın)"));
         plugin.modeEntered(p);
+    }
+
+    private static String str(Location l) { return l.getWorld().getName() + ";" + l.getX() + ";" + l.getY() + ";" + l.getZ() + ";" + l.getYaw(); }
+
+    private static Location loc(String s) {
+        try {
+            String[] a = s.split(";");
+            World w = Bukkit.getWorld(a[0]);
+            return w == null ? null : new Location(w, Double.parseDouble(a[1]), Double.parseDouble(a[2]), Double.parseDouble(a[3]), Float.parseFloat(a[4]), 0);
+        } catch (RuntimeException ex) { return null; }
+    }
+
+    // ======================= basarimlar =======================
+    private boolean advancementsBroken;
+
+    /**
+     * Basarim dosyasini mod basina degistirir. Tek tek vermek onlarca bildirim ve XP odulu dogurur, bu yuzden sunucunun
+     * kendi kaydet / yeniden yukle islemi kullanilir (API'de yok, yansima ile). Olmazsa basarimlar ortak kalir.
+     * Ayrim oncesindeki basarimlar Skyblock sayilir.
+     */
+    private void swapAdvancements(Player p, String from, String to) {
+        if (advancementsBroken) return;
+        try {
+            Object handle = p.getClass().getMethod("getHandle").invoke(p);
+            Object adv = handle.getClass().getMethod("getAdvancements").invoke(handle);
+            Object server = Bukkit.getServer().getClass().getMethod("getServer").invoke(Bukkit.getServer());
+            Object manager = server.getClass().getMethod("getAdvancements").invoke(server);
+            var pathField = adv.getClass().getDeclaredField("playerSavePath");
+            pathField.setAccessible(true);
+            Path live = (Path) pathField.get(adv);
+            var reload = adv.getClass().getMethod("reload", manager.getClass());
+
+            Path store = dir.toPath().resolveSibling("advancements");
+            Path mine = store.resolve(p.getUniqueId() + "-" + from + ".json"), other = store.resolve(p.getUniqueId() + "-" + to + ".json");
+            Files.createDirectories(store);
+            if (from.equals(SMP) && !Files.exists(mine) && !Files.exists(other)) return; // ilk ayrim: eldekiler Skyblock'un
+            adv.getClass().getMethod("save").invoke(adv);
+            if (!Files.exists(live)) return;
+            Files.copy(live, mine, StandardCopyOption.REPLACE_EXISTING);
+            if (Files.exists(other)) Files.copy(other, live, StandardCopyOption.REPLACE_EXISTING); else Files.delete(live);
+            reload.invoke(adv, manager);
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            advancementsBroken = true;
+            plugin.getLogger().warning("Basarimlar modlara ayrilamiyor (sunucu surumu desteklemiyor): " + ex);
+        } catch (IOException ex) { plugin.getLogger().severe("Basarim dosyasi " + p.getName() + ": " + ex.getMessage()); }
     }
 
     private static List<String> encode(ItemStack[] items) {
