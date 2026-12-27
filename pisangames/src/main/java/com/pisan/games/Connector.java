@@ -166,6 +166,11 @@ public final class Connector {
                             .hoverEvent(HoverEvent.showText(Component.text("Kopyalamak icin tikla")))));
             return;
         }
+        if (plugin.loadingPacks(p.getUniqueId())) {
+            p.sendActionBar(Component.text("Paketler yukleniyor, bitince gonderileceksin...", NamedTextColor.YELLOW));
+            Bukkit.getScheduler().runTaskLater(plugin, () -> send(p, gs, info), 20L);
+            return;
+        }
         p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.2f);
         p.sendMessage(Component.text("» ", NamedTextColor.DARK_GRAY).append(gs.displayName()).append(Component.text(" sunucusuna gonderiliyorsun...", NamedTextColor.GREEN)));
         // imzali bilet: hedef sunucu tekrar sifre sormadan oyuncuyu tanir

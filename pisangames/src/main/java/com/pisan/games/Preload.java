@@ -41,6 +41,22 @@ public final class Preload implements Listener {
     private final java.io.File doneFile;
     private final org.bukkit.configuration.file.YamlConfiguration done;
     private String signature = "";
+    /** Oyuncu -> bu ana kadar baska sunucuya gonderilmemeli (ms). Asagidaki busy() aciklamasina bak. */
+    private final Map<UUID, Long> until = new ConcurrentHashMap<>();
+    private static final long MAX_WAIT = 90_000L, NO_SIGNAL = 30_000L, SETTLE = 7_000L;
+
+    /**
+     * Istemci paketleri indiriyor ya da kaldirilinca dokularini yeniliyor mu? Bu sirada transfer edilen istemci
+     * "Mojang" yukleme ekraninda kilitlenir (doku yenilemesi yarida kalir), o yuzden gecis biraz bekletilir.
+     * Istemci her yenileme bitince lobi paketini yeniden "yuklendi" diye bildirir: son bildirimden SETTLE kadar sonra serbest.
+     */
+    public boolean busy(UUID u) {
+        Long t = until.get(u);
+        if (t == null) return false;
+        if (System.currentTimeMillis() < t) return true;
+        until.remove(u);
+        return false;
+    }
 
     public Preload(PisanGames plugin) {
         this.plugin = plugin;
@@ -92,15 +108,21 @@ public final class Preload implements Listener {
     @EventHandler
     public void onStatus(PlayerResourcePackStatusEvent e) {
         Set<UUID> ids = pending.get(e.getPlayer().getUniqueId());
+        if (ids == null && e.getStatus() == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED)
+            until.computeIfPresent(e.getPlayer().getUniqueId(), (k, v) -> System.currentTimeMillis() + SETTLE);
         if (ids == null || !ids.contains(e.getID())) return;
         var st = e.getStatus();
-        if (st == PlayerResourcePackStatusEvent.Status.ACCEPTED) return;
+        if (st == PlayerResourcePackStatusEvent.Status.ACCEPTED) {
+            until.putIfAbsent(e.getPlayer().getUniqueId(), System.currentTimeMillis() + MAX_WAIT);
+            return;
+        }
         // indirildi (onbellekte) ya da hata: lobide uygulanmasin
         ids.remove(e.getID());
         e.getPlayer().removeResourcePacks(e.getID());
         if (st != PlayerResourcePackStatusEvent.Status.DOWNLOADED)
             plugin.getLogger().info(e.getPlayer().getName() + " on indirme " + st + " " + e.getID());
         if (ids.isEmpty()) {
+            until.computeIfPresent(e.getPlayer().getUniqueId(), (k, v) -> System.currentTimeMillis() + (LobbyPack.NO_PACK.contains(k) ? NO_SIGNAL : MAX_WAIT));
             pending.remove(e.getPlayer().getUniqueId());
             done.set(e.getPlayer().getUniqueId().toString(), signature);
             try { done.save(doneFile); } catch (java.io.IOException ex) { plugin.getLogger().warning("preload-done.yml yazilamadi: " + ex); }
@@ -109,5 +131,5 @@ public final class Preload implements Listener {
     }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent e) { pending.remove(e.getPlayer().getUniqueId()); }
+    public void onQuit(PlayerQuitEvent e) { pending.remove(e.getPlayer().getUniqueId()); until.remove(e.getPlayer().getUniqueId()); }
 }

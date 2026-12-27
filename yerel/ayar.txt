@@ -1,0 +1,22 @@
+# Pisan Games yerel ayarlari (degistirince programi kapatip ac)
+
+# Oyuncularin baglandigi adres. Ayni evdeki arkadaslarin da girsin istersen buraya bilgisayarinin
+# yerel IP'sini yaz (ornek: 192.168.1.20); hepsi Minecraft'a bu adresi yazar.
+adres=localhost
+
+# Bos kalan oyun sunuculari kac dakika sonra kapansin (0 = hic kapanmasin)
+bosta-kapat-dakika=10
+
+# Ayni anda en fazla kac oyun acik kalsin (lobi haric). "otomatik" bilgisayarin bellegine bakar;
+# yeni oyun acilinca bos duran eskisi kapanir. Istersen sayi yaz.
+ayni-anda-oyun=otomatik
+
+# Sunucu basina en fazla bellek (MB). Bilgisayarin 8 GB ise buyutme.
+bellek.lobi=1024
+bellek.pvp=512
+bellek.modern=2048
+bellek.legacy=1024
+bellek.strike=2048
+bellek.arcade=2048
+bellek.skyblock=2048
+bellek.lig=1024

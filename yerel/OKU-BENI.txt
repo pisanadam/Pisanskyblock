@@ -1,0 +1,19 @@
+PISAN GAMES - KENDI BILGISAYARINDA
+
+1. Zip'i kisa bir yola cikar, ornek C:\PisanGames (zip'in icinden calistirma, OneDrive icine koyma,
+   klasor adinda Turkce harf olmasin).
+2. Windows: BASLAT-Windows.bat dosyasina cift tikla.
+   Mac/Linux: baslat-mac-linux.command dosyasini calistir.
+   Windows "bilinmeyen yayimci" derse: Ek bilgi > Yine de calistir.
+3. Ilk acilista Java ve sunucu dosyalari iner (birkac yuz MB), sozlesme sorusuna E yaz.
+4. "Lobi acik" yazinca Minecraft'ta sunucu adresi olarak  localhost  yaz (26.3 onerilir).
+5. Lobide kayit ol, bir oyuna tikla. O sunucu o anda acilir, hazir olunca oraya gecersin.
+   Ilk seferde birkac dakika surebilir.
+6. Bitince pencereye  kapat  yaz. Pencereyi carpidan kapatma, dunyalar kaydedilmeyebilir.
+
+- Bu tamamen ayri bir kopyadir: gercek Pisan Games sunucularina baglanmaz, onlari acmaz, degistirmez.
+- Oyuncu hesaplari, adalar ve istatistikler yok; sifirdan baslar.
+- Yonetici olmak icin pencereye  op OyuncuAdin  yaz.
+- Bellek ve ag ayarlari ayar.txt icinde. En az 8 GB bellek onerilir. Bellek azsa ayni anda az sayida
+  oyun acik kalir: yeni oyun acilinca bos duran eskisi kapanir, girince yeniden acilir.
+- Sorun olursa kayitlar klasorundeki dosyalara bak.
