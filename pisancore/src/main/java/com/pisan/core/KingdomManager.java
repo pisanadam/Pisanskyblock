@@ -102,7 +102,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
     public String label(UUID id) { Kingdom k = byPlayer.get(id); return k == null ? "&8yok" : k.title() + " &7(" + k.land.size() + ")"; }
     public String chatTag(UUID id) { return chatTags.getOrDefault(id, ""); }
 
-    public double claimCost(Kingdom k) { return Math.floor(cfg("claim-cost", 1500) * (1 + cfg("claim-cost-growth", 0.15) * k.land.size())); }
+    public double claimCost(Kingdom k) { return Math.round(cfg("claim-cost", 1500) * (1 + cfg("claim-cost-growth", 0.15) * k.land.size())); }
     public int maxLand(Kingdom k) { return (int) (cfg("max-provinces-base", 5) + cfg("max-provinces-per-member", 5) * k.members.size()); }
     public double income(Kingdom k) {
         double s = 0;

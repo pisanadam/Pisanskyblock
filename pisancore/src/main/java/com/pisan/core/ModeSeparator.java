@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class ModeSeparator implements Listener {
 
     private static final String HUB = "hub";
-    private static final Set<String> SMP_ONLY = Set.of("sethome", "home", "delhome", "homes", "tpa", "tpahere", "tpaccept", "tpdeny", "rtp", "krallik", "harita");
+    private static final Set<String> SMP_ONLY = Set.of("sethome", "home", "delhome", "homes", "tpa", "tpahere", "tpaccept", "tpdeny", "rtp", "krallik", "harita", "rehber");
     private static final Set<String> SKY_ONLY = Set.of("adayukselt", "minyon");
     private static final Set<String> WHISPER = Set.of("msg", "tell", "w");
 

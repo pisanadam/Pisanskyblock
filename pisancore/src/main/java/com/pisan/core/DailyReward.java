@@ -53,6 +53,9 @@ public final class DailyReward implements CommandExecutor, TabCompleter {
 
     private boolean canClaim(String id) { return !LocalDate.now(Util.TZ).toString().equals(last.get(id)); }
 
+    /** Bugunku odul o modda alindi mi. */
+    boolean claimed(UUID id, String mode) { return !canClaim(InventoryManager.SMP.equals(mode) ? id + ".smp" : id.toString()); }
+
     /** Bugun alinirsa kacinci gun olur (1..7). */
     private int nextDay(String id) {
         LocalDate today = LocalDate.now(Util.TZ);

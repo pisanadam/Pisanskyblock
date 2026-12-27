@@ -31,6 +31,7 @@ public final class PisanCore extends JavaPlugin {
     private QuestManager quests;
     private BossManager boss, bossSmp;
     private ModeSeparator separator;
+    private SmpGuide guide;
     private SmpExtras smpExtras;
     private DailyReward daily;
     private KingdomManager kingdoms;
@@ -174,6 +175,9 @@ public final class PisanCore extends JavaPlugin {
         separator = new ModeSeparator(this);
         Bukkit.getPluginManager().registerEvents(separator, this);
         separator.start();
+        guide = new SmpGuide(this);
+        reg(guide, "rehber");
+        guide.start();
 
         EcoCommands eco = new EcoCommands(this, store);
         for (String c : new String[]{"bal", "pay", "baltop", "eco", "pisancore"}) {
@@ -262,6 +266,7 @@ public final class PisanCore extends JavaPlugin {
         Bukkit.getConsoleSender().sendMessage("[" + InventoryManager.modeName(mode) + "] " + msg);
     }
 
+    public SmpGuide guide() { return guide; }
     public ModeSeparator separator() { return separator; }
 
     /** b, a'nin "sunucusunda" mi (ayni mod ve ayni yer grubu). */
@@ -293,7 +298,7 @@ public final class PisanCore extends JavaPlugin {
     void modeEntered(org.bukkit.entity.Player p) {
         Bukkit.getScheduler().runTaskLater(this, separator::refresh, 2L); // liste ve sohbet hemen ayrilsin
         Bukkit.getScheduler().runTaskLater(this, () -> { if (p.isOnline() && !p.isDead()) crates.deliverPending(p); }, 20L);
-        Bukkit.getScheduler().runTaskLater(this, () -> { if (p.isOnline()) { daily.remind(p); events.remind(p); auction.remind(p); } }, 100L);
+        Bukkit.getScheduler().runTaskLater(this, () -> { if (p.isOnline()) { if (InventoryManager.SMP.equals(store.mode(p.getUniqueId())) && guide.active(p)) guide.entered(p); else daily.remind(p); events.remind(p); auction.remind(p); } }, 100L);
     }
 
     /** Anahtari oyuncunun su anki (cevrimdisiysa son) moduna verir. */

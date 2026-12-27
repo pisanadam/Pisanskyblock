@@ -40,6 +40,10 @@ kingdoms:
   surrender-loot: 0.25
   war-kill-loot: 250
 
+# SMP sohbet yonlendirmesi (/rehber): kralligi olmayan oyuncuya siradaki adim kac dakikada bir hatirlatilsin (0 = kapali)
+guide:
+  remind-minutes: 10
+
 # Oyuncu pazari (/ah). Skyblock ve SMP pazarlari ayridir.
 auction:
   tax: 0.03            # satistan kesilen vergi (%3)

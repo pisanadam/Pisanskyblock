@@ -142,7 +142,8 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
         p.teleportAsync(to).thenAccept(ok -> {
             if (!ok || !p.isOnline()) return;
             p.sendTitle(PisanCore.color("&a&lSMP"), PisanCore.color(first ? "&7Hoş geldin! Dünya: &f" + (long) size() + " x " + (long) size() : "&7Kaldığın yerdesin"), 5, 40, 10);
-            if (first) p.sendMessage(pre() + "§aSMP'ye hoş geldin! §7Market, pazar, kasalar, skill, duel ve takas burada da geçerli. §e/lobi §7ile SMP lobisine, §e/menu §7ile mod seçimine dönersin.");
+            if (first) p.sendMessage(pre() + "§aSMP'ye hoş geldin! §e/lobi §7ile SMP lobisine, §e/menu §7ile mod seçimine dönersin.");
+            if (first) Bukkit.getScheduler().runTaskLater(plugin, () -> { if (p.isOnline() && isSmp(p.getWorld()) && plugin.guide().active(p)) plugin.guide().next(p); }, 120L);
         });
     }
 

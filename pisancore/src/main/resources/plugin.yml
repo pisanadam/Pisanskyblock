@@ -121,6 +121,9 @@ commands:
   krallik:
     aliases: [kr, krallık, kingdom]
     description: SMP kralliklari (bolge, hazine, savas)
+  rehber:
+    aliases: [smprehber, guide]
+    description: SMP yonlendirmesi (siradaki adimlar)
   harita:
     aliases: [dunya, worldmap]
     description: SMP dunya haritasi (SHIFT + F)
