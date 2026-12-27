@@ -45,7 +45,7 @@ final class ModGuns implements Listener, PluginMessageListener {
    static final String TRACER = "tactical_arsenal:tracer";
    private static final String OUT = "strike-mod-out";
    private static final String IN = "strike-mod-in";
-   /** 2.2.0 surumunun esya kayit sirasi: once zirh ve bicaklar, sonra silahlar (cs2_weapons.json sirasi). */
+   /** 2.2.0 - 2.2.2 surumlerinin esya kayit sirasi: once zirh ve bicaklar, sonra silahlar (cs2_weapons.json sirasi). */
    private static final List<String> ORDER = List.of(
       "cs_helmet", "cs_kevlar", "knife", "karambit", "butterfly",
       "desert_eagle", "revolver", "elite", "fiveseven", "cz75a", "glock", "tec9", "hkp2000", "usp_silencer", "p250",
@@ -57,9 +57,8 @@ final class ModGuns implements Listener, PluginMessageListener {
    /** 3'lu atis (glock, famas): {atislar arasi ms, iki seri arasi ms}. */
    private static final Map<String, long[]> BURST = Map.of("glock", new long[]{50L, 500L}, "famas", new long[]{75L, 550L});
 
-   /** Mod 26.3'te tusu yanlis kaydediyor (eski R kodu yeni surumde yukari ok): R'yi oyuncu bir kez kendi atamali. */
-   private static final String KEY_TIP = "§e★ §7Animasyonlu şarjör için bir kez: §fAyarlar → Kontroller → Tuş Atamaları → Şarjör değiştir → R§7. "
-      + "(Mod bu sürümde o tuşu yukarı oka koyuyor.)";
+   /** 2.2.1 ve oncesi 26.3'te tusu yukari oka kaydediyordu; ayar dosyasinda oyle kalmis olabilir. */
+   private static final String KEY_TIP = "§e★ §7Animasyonlu şarjör: §fR§7. Eski sürümü kurmuştuysan ve R çalışmıyorsa: §fAyarlar → Kontroller → Tuş Atamaları → Şarjör değiştir → R§7.";
 
    static final class Session {
       final Channel channel;
@@ -322,8 +321,8 @@ final class ModGuns implements Listener, PluginMessageListener {
    }
 
    /** Modlu gorunumu acar/kapatir. */
-   /** Modrinth'teki 26.3 (Fabric) surumu. Mod guncellenirse ORDER ile birlikte degistirilir. */
-   private static final String MOD_URL = "https://modrinth.com/mod/counter-craft-cs-mod/version/aIKtIKGs";
+   /** Modrinth'teki 2.2.2 (Fabric, 1.21.11 - 26.4.1); Strike'ta yalniz sunucuyla ayni surumde (26.3) calisir. Mod guncellenirse ORDER ile birlikte degistirilir. */
+   private static final String MOD_URL = "https://modrinth.com/mod/counter-craft-cs-mod/version/2dii9jSe";
    private static final String FABRIC_API_URL = "https://modrinth.com/mod/fabric-api/versions?g=26.3";
 
    /** Modu olmayan Java oyuncusuna oneri (mobil/tarayici oyuncusu mod kuramaz). */
@@ -334,8 +333,16 @@ final class ModGuns implements Listener, PluginMessageListener {
          return;
       }
 
-      p.sendMessage("§6★ §fDaha iyi deneyim için §eTactical Arsenal§f modunu kur: gerçekçi silahlar, eller ve animasyonlar. §7(İsteğe bağlı, modsuz da oynanır. Minecraft 26.3 + Fabric)");
+      p.sendMessage("§8§m                                                            ");
+      p.sendMessage("§6§l★ PİSAN STRIKE'I GERÇEK SİLAHLARLA OYNA");
+      p.sendMessage("§eTactical Arsenal§f modunu kur: gerçekçi silah modelleri, CS2 tutuşu, dürbün ve şarjör animasyonları.");
+      p.sendMessage("§71. §fMinecraft 26.3§7 için §fFabric§7 kur.");
+      p.sendMessage("§72. Aşağıdaki iki dosyayı indirip §fmods§7 klasörüne koy.");
+      p.sendMessage("§73. Oyunu Fabric 26.3 ile açıp gir, silahlar kendiliğinden gelir.");
       this.sendLinks(p);
+      p.sendMessage("§8İsteğe bağlı, modsuz da aynen oynayabilirsin.");
+      p.sendMessage("§8§m                                                            ");
+      p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BELL, 0.6F, 1.2F);
    }
 
    void sendLinks(Player p) {
@@ -353,7 +360,7 @@ final class ModGuns implements Listener, PluginMessageListener {
    void toggle(Player p) {
       Session s = this.sessions.get(p.getUniqueId());
       if (s == null) {
-         p.sendMessage("§cTactical Arsenal modu sende kurulu görünmüyor. §7Gerekenler: Minecraft 26.3, Fabric, Fabric API, Tactical Arsenal 2.2.0. Modsuz da aynen oynayabilirsin.");
+         p.sendMessage("§cTactical Arsenal modu sende kurulu görünmüyor. §7Gerekenler: Minecraft 26.3, Fabric, Fabric API, Tactical Arsenal 2.2.2. Modsuz da aynen oynayabilirsin.");
          this.sendLinks(p);
          return;
       }
