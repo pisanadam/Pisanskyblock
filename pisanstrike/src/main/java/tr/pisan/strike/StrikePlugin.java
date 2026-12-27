@@ -285,8 +285,18 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
             io.papermc.paper.datacomponent.item.UseCooldown.useCooldown(0.05F)
                .cooldownGroup(net.kyori.adventure.key.Key.key("pisanstrike", var2 == null ? "knife" : "w" + var2.replace("-", ""))).build());
       }
+      if (var1.gun()) {
+         // vanilla vurus sallamasi gercek paketteki elleri ekranin ortasina savururdu (1.21.11+ istemciler uyar)
+         noSwing(var3);
+      }
 
       return var3;
+   }
+
+   private static void noSwing(ItemStack it) {
+      var none = io.papermc.paper.datacomponent.item.SwingAnimation.swingAnimation().type(io.papermc.paper.datacomponent.item.SwingAnimation.Animation.NONE).build();
+      it.setData(io.papermc.paper.datacomponent.DataComponentTypes.ATTACK_ANIMATION, none);
+      it.setData(io.papermc.paper.datacomponent.DataComponentTypes.INTERACT_ANIMATION, none);
    }
 
    ItemStack shopItem() {
@@ -1610,9 +1620,30 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
    /** 1.20.3 (765) ve ustu istemciler ayni anda birden fazla sunucu paketi yukleyebilir. */
    static final int MULTI_PACK_PROTOCOL = 765;
 
+   /** Esya tanimindaki "transformation" 26.1'de (775) geldi; gercek paket ondan eski istemcide acilmaz. */
+   static final int REAL_PACK_PROTOCOL = 775;
+
+   /** Gercek paket (Tactical Arsenal'in silahlari, elleri ve hareketleri) bu oyuncuya gidebilir mi. */
+   boolean realPackFits(Player p) {
+      String brand = p.getClientBrandName();
+      return Anim.clientProtocol(p) >= REAL_PACK_PROTOCOL && !p.getName().startsWith("(mobil)") && !this.webVerified.contains(p.getUniqueId())
+         && (brand == null || !brand.toLowerCase(java.util.Locale.ROOT).matches(".*(pisanmobil|pisan-web|web-client).*"))
+         && !this.getConfig().getStringList("cdn-packs.gercek-" + ANIM_FPS[this.anim.tier(p)]).isEmpty();
+   }
+
+   /** Varsayilan gercek gorunumdur; /3dkalite dusuk..ultra eski modellere doner. */
+   boolean realPack(Player p) {
+      Integer off = p.getPersistentDataContainer().get(new NamespacedKey(this, "eskimodel"), org.bukkit.persistence.PersistentDataType.INTEGER);
+      return off == null && this.realPackFits(p);
+   }
+
+   private String packKey(Player p) {
+      return (this.realPack(p) ? "gercek" : QUALITIES[this.quality(p)]) + "-" + ANIM_FPS[this.anim.tier(p)];
+   }
+
    void sendPack(Player p) {
       int q = this.quality(p);
-      String key = QUALITIES[q] + "-" + ANIM_FPS[this.anim.tier(p)];
+      String key = this.packKey(p);
       // once secilen kalitenin parcali (jsDelivr) surumu; yoksa tek parca paket (raw.githubusercontent)
       // once oyuncunun baglandigi adres (Strike'in kendi portu): bazi aglarda jsDelivr indirmesi takiliyor ve
       // Minecraft'in indirme sirasi (zaman asimi yok) oyunu kapatana kadar kilitleniyor
@@ -1681,6 +1712,9 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
    }
 
    private void sendRaw(Player p, String key, int q) {
+      if (key.startsWith("gercek-")) {
+         key = QUALITIES[q] + key.substring(6); // gercek paketin tek parca surumu yok: eski modeller
+      }
       String url, sha;
       String base = this.getConfig().getString("packs-url", "");
       if (base != null && !base.isBlank()) {
@@ -1765,11 +1799,19 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
 
    /** /3dkalite [dusuk|orta|yuksek] */
    void qualityCommand(Player p, String[] a) {
-      int cur = this.quality(p);
+      boolean fits = this.realPackFits(p);
+      int cur = this.realPack(p) ? -1 : this.quality(p);
       if (a.length == 0) {
-         p.sendMessage("§63D model kalitesi: §e" + QUALITY_NAMES[cur]);
+         p.sendMessage("§63D model kalitesi: §e" + (cur < 0 ? "Gerçek" : QUALITY_NAMES[cur]));
          net.md_5.bungee.api.chat.TextComponent line = new net.md_5.bungee.api.chat.TextComponent("§7Seç: ");
-         String[] info = {"Varsayılan, eski/zayıf cihazlar için", "Daha düzgün modeller, çoğu bilgisayar için", "Detaylı modeller, iyi bilgisayarlar için",
+         if (fits) {
+            net.md_5.bungee.api.chat.TextComponent b = new net.md_5.bungee.api.chat.TextComponent((cur < 0 ? "§a§l" : "§b") + "[Gerçek] ");
+            b.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND, "/3dkalite gercek"));
+            b.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT,
+               new net.md_5.bungee.api.chat.hover.content.Text("Varsayılan: moddakiyle aynı silahlar, eller ve hareketler")));
+            line.addExtra(b);
+         }
+         String[] info = {"Eski/zayıf cihazlar için", "Daha düzgün modeller, çoğu bilgisayar için", "Detaylı modeller, iyi bilgisayarlar için",
             "Çok detaylı modeller, güçlü bilgisayarlar için", "En detaylı modeller, çok güçlü bilgisayarlar için"};
          for (int i = 0; i < QUALITIES.length; i++) {
             net.md_5.bungee.api.chat.TextComponent b = new net.md_5.bungee.api.chat.TextComponent((i == cur ? "§a§l" : "§b") + "[" + QUALITY_NAMES[i] + "] ");
@@ -1782,7 +1824,21 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
          return;
       }
 
-      String arg = a[0].toLowerCase(Locale.ROOT).replace("ü", "u").replace("ş", "s");
+      String arg = a[0].toLowerCase(Locale.ROOT).replace("ü", "u").replace("ş", "s").replace("ç", "c");
+      NamespacedKey old = new NamespacedKey(this, "eskimodel");
+      if (arg.equals("gercek")) {
+         if (!fits) {
+            p.sendMessage("§cGerçek silahlar için §eMinecraft 26.1§c ya da üstü gerekir.");
+         } else if (cur < 0) {
+            p.sendMessage("§7Zaten §eGerçek§7 kalitedesin.");
+         } else {
+            p.getPersistentDataContainer().remove(old);
+            p.sendMessage("§a3D kalite: §eGerçek§a. Yeni paket yükleniyor...");
+            this.swapPack(p);
+         }
+         return;
+      }
+
       int q = -1;
       for (int i = 0; i < QUALITIES.length; i++) {
          if (arg.equals(QUALITIES[i]) || arg.equals(String.valueOf(i + 1)) || arg.replace(" ", "").equals("ekstrayuksek") && i == 3) {
@@ -1791,7 +1847,7 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       }
 
       if (q < 0) {
-         p.sendMessage("§cKullanım: /3dkalite dusuk|orta|yuksek|ekstra|ultra");
+         p.sendMessage("§cKullanım: /3dkalite " + (fits ? "gercek|" : "") + "dusuk|orta|yuksek|ekstra|ultra");
          return;
       }
 
@@ -1801,6 +1857,7 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
       }
 
       p.getPersistentDataContainer().set(new NamespacedKey(this, "kalite"), org.bukkit.persistence.PersistentDataType.INTEGER, q);
+      p.getPersistentDataContainer().set(old, org.bukkit.persistence.PersistentDataType.INTEGER, 1);
       p.sendMessage("§a3D kalite: §e" + QUALITY_NAMES[q] + "§a. Yeni paket yükleniyor...");
       if (q >= 2) {
          p.sendMessage("§7Kasma olursa daha düşük bir kalite seç: §e/3dkalite orta§7 ya da §edusuk");
@@ -1831,7 +1888,7 @@ public final class StrikePlugin extends JavaPlugin implements Listener {
             }
             this.getLogger().warning(p.getName() + " kaynak paketini indiremedi (" + src + ", " + e.getStatus() + ").");
             int q = this.quality(p);
-            String key = QUALITIES[q] + "-" + ANIM_FPS[this.anim.tier(p)];
+            String key = this.packKey(p);
             if ("self".equals(src)) {
                // oyun portundan inmediyse jsDelivr parcalarini dene (yine ayni paket kimlikleri)
                this.packSource.put(p.getUniqueId(), "deneniyor");

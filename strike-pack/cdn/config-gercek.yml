@@ -1,0 +1,13 @@
+cdn-packs:
+  gercek-120:
+    - "PS-51372f94293f.zip 51372f94293fcfc1f0aad1beb35a6149a34966c2"
+    - "PS-9bb76c09e4d3.zip 9bb76c09e4d388c7ec18eecaa393b0bc22e6cdea"
+    - "PS-f02c807da508.zip f02c807da508a7149c2fd3aba7b479256b518030"
+  gercek-20:
+    - "PS-51372f94293f.zip 51372f94293fcfc1f0aad1beb35a6149a34966c2"
+    - "PS-9bb76c09e4d3.zip 9bb76c09e4d388c7ec18eecaa393b0bc22e6cdea"
+    - "PS-bbd148f29c70.zip bbd148f29c706418502458d8076031e80c70c786"
+  gercek-60:
+    - "PS-51372f94293f.zip 51372f94293fcfc1f0aad1beb35a6149a34966c2"
+    - "PS-9bb76c09e4d3.zip 9bb76c09e4d388c7ec18eecaa393b0bc22e6cdea"
+    - "PS-e4ed39c2bee4.zip e4ed39c2bee418f38e58d00ca8e2d557b0702db9"

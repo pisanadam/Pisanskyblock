@@ -7,13 +7,17 @@ her grup 18 MB'lik parcalara bolunur. Bir oyuncuya, sectigi paketin gruplarina a
 ortak dosyalar da depoda bir kez durur. Parca adi icerigin SHA1'idir (ayni icerik = ayni dosya).
 
 Kullanim: python3 strike-pack/tools/build_cdn.py
+          python3 strike-pack/tools/build_cdn.py <gercek_paket ciktilari>   -> cdn/config-gercek.yml
 Cikti: strike-pack/cdn/*.zip ve strike-pack/cdn/config.yml (PisanStrike config'ine eklenecek cdn-packs)
 """
-import collections, glob, hashlib, io, os, zipfile
+import collections, glob, hashlib, io, os, sys, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PACKS = os.path.join(HERE, "..", "packs")
 OUT = os.path.join(HERE, "..", "cdn")
+REAL = len(sys.argv) > 1          # "gercek" paketler ayri gruplanir: eski parcalarin adi (istemci onbellegi) degismez
+if REAL:
+    PACKS = sys.argv[1]
 CHUNK = 18 * 1000 * 1000
 LIMIT = 20 * 1000 * 1000
 META = ("pack.mcmeta", "pack.png")
@@ -41,7 +45,7 @@ def main():
         groups[tuple(sorted(keys))].append(fid)
 
     os.makedirs(OUT, exist_ok=True)
-    for old in glob.glob(os.path.join(OUT, "*.zip")):
+    for old in [] if REAL else glob.glob(os.path.join(OUT, "*.zip")):
         os.remove(old)
     parts_of = collections.defaultdict(list)
     # buyuk gruplar once: paket listesinde temel parcalar basta olsun
@@ -81,7 +85,7 @@ def main():
         lines.append(f"  {k}:")
         for name, sha in parts_of[k]:
             lines.append(f'    - "{name} {sha}"')
-    with open(os.path.join(OUT, "config.yml"), "w") as fh:
+    with open(os.path.join(OUT, "config-gercek.yml" if REAL else "config.yml"), "w") as fh:
         fh.write("\n".join(lines) + "\n")
     total = sum(os.path.getsize(p) for p in glob.glob(os.path.join(OUT, "*.zip")))
     print(f"{len(glob.glob(os.path.join(OUT, '*.zip')))} parca, toplam {total / 1e6:.1f} MB")
