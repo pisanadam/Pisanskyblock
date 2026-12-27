@@ -5,8 +5,9 @@ Tek sunucuda iki mod (Exaroton `Pisanskyblock`, Paper 26.3, 1.20.1+ istemci dest
 - **SMP** – 25.000 x 25.000 sınırlı hayatta kalma dünyası (`pisan_smp`, kendi nether'ı (sınır 3.125) ve end'i ile).
 
 Girişte **Mod Seçimi** lobisine gelinir ve menü açılır: Skyblock → Sky Lobi, SMP → SMP Lobi
-(kapılardan yürüyerek de geçilir). Coin, market, pazar, kasalar/anahtarlar, skill, duel, takas ve arkadaşlar
-iki modda ortaktır. **Envanter modlara ayrıdır**: envanter, zırh, ender sandığı, XP, can/açlık ve efektler
+(kapılardan yürüyerek de geçilir). Görevler, klan, duel ve arkadaşlar iki modda ortaktır.
+**Para, pazar, kasa anahtarları, rütbe (oynama süresiyle), skill ve günlük ödül modlara ayrıdır**; eski kayıtlar
+Skyblock'ta kalır, SMP sıfırdan başlar. Diğer moddayken verilen anahtar o moda geçince teslim edilir. **Envanter de ayrıdır**: envanter, zırh, ender sandığı, XP, can/açlık ve efektler
 Skyblock ve SMP için ayrı tutulur (SMP Lobi = SMP envanteri, Sky Lobi = Skyblock envanteri, Mod Seçimi ve duel
 dünyası tarafsız). Farklı moddaki oyuncular duel/takas yapamaz; lobide eşya atılamaz/toplanamaz.
 Diğer modun envanteri `plugins/PisanCore/inventories/<uuid>.yml` dosyasında durur. Minyonlar sadece adada çalışır.
@@ -38,7 +39,7 @@ Ada koruma alanı: 500x500 (protection-range 250).
 | `/duel <oyuncu>` | Eşyalı duel isteği (`/duel kabul`, `/duel red`, `/duel pes`). Kazanan kaybedenin tüm eşyalarını alır |
 | `/takas <oyuncu>` | Takas isteği (`/takas kabul`, `/takas red`). Eşya + Coin, iki taraf onaylayınca 3 sn sonra tamamlanır |
 | `/minyon` | Minyon marketi. Minyonu adanda bir bloğa sağ tıklayarak koy, sağ tıkla menüsünü aç (topla / yükselt / al) |
-| `/skill [oyuncu]` | Skill menüsü (Madencilik, Çiftçilik, Odunculuk, Savaş, Balıkçılık) |
+| `/skill [oyuncu]` | Bulunduğun modun skill menüsü (Madencilik, Çiftçilik, Odunculuk, Savaş, Balıkçılık) |
 | `/siralama [para\|ada\|skill]` | Sıralamalar |
 | `/is level`, `/is top` | Ada puanını hesapla / ada sıralaması (BentoBox Level) |
 | `/sb` | Scoreboard aç/kapat |
@@ -49,7 +50,7 @@ Ada koruma alanı: 500x500 (protection-range 250).
 | `/bal`, `/pay <oyuncu> <miktar>`, `/baltop [sky\|smp]` | Coin. **Skyblock ve SMP cüzdanları ayrı**; market, pazar ve ödüller bulunduğun modun cüzdanını kullanır |
 | `/harita` veya **SHIFT + F** | SMP dünya haritası (1600 bölge) |
 | `/krallik` (`/kr`) | SMP krallığı: kur, bölge al, hazine, ittifak, savaş |
-| `/rutbe` | Rütbeler (Çaylak → Oyuncu → Usta → Elit → Efsane): oynama süresi + coin. Sohbet etiketi, SMP ev hakkı, ek minyon, günlük ödül çarpanı |
+| `/rutbe` | Bulunduğun modun rütbeleri (Çaylak → Oyuncu → Usta → Elit → Efsane): oynama süresi + coin. Sohbet etiketi, günlük ödül çarpanı; Skyblock rütbesi ek minyon, SMP rütbesi ev hakkı verir |
 | `/klan` | Klan: `kur <isim> <etiket>` (10.000 Coin), `davet`, `kabul`, `red`, `ayril`, `at`, `lider`, `sil`, `sohbet`, `liste`, `sira`, `bilgi`. `/kc <mesaj>` klan sohbeti. Klan üyeleri birbirine vuramaz |
 | `/sethome [ad]`, `/home [ad]`, `/delhome`, `/homes` | SMP evleri (rütbeye göre 3–8) |
 | `/tpa`, `/tpahere`, `/tpkabul`, `/tpred` | SMP'de oyuncuya ışınlanma isteği |
@@ -57,7 +58,7 @@ Ada koruma alanı: 500x500 (protection-range 250).
 | `/adayukselt` | Ada yükseltmeleri: sınır (500→800), jeneratör cevher şansı (x2'ye kadar), minyon limiti (+6), ekip boyutu (10) |
 | `/gorevler` | Günlük (3) ve haftalık (3) görevler, ödül coin + anahtar |
 | `/boss` | Boss etkinliği (3 saatte bir, 5 dk kala arena açılır). Arenada eşya düşmez, en çok hasar verenler ödül alır. `/boss ayril` |
-| `/odul` | Günlük giriş ödülü (7 günlük seri, 7. gün anahtar) |
+| `/odul` | Günlük giriş ödülü, Skyblock ve SMP için ayrı (7 günlük seri, 7. gün anahtar) |
 | `/siralama smp`, `/siralama klan` | SMP öldürme / kazılan blok / en uzun hayatta kalma, klan sıralaması |
 
 ## SMP krallıkları
@@ -78,7 +79,7 @@ Dünya yaklaşık 625 blokluk 1600 bölgeye ayrılır. Harita açıkken bölgeye
 **Sandık dükkanı (SMP):** Sandığa duvar tabelası as: 1. satır `[Sat]` veya `[Al]`, 2. satır adet, 3. satır fiyat. Eşya = sandıktaki ilk eşya. Dükkan sandığını sadece sahibi açıp kırabilir.
 
 ## Admin komutları
-`/kasa ver <oyuncu> <kasa> [adet]`, `/minyon ver <oyuncu> <tür> [seviye] [adet]`, `/event satis|kazma|anahtar <değer> <dk>`, `/event gorev <kaz|oldur|hasat> <adet> <dk>` (ödül: eldeki eşya), `/event huni <kat> <gün>` (spigot.yml, yeniden başlatınca), `/event durdur`, `/boss baslat|durdur|yenidenkur`, `/rutbe ver <oyuncu> <rutbe>`, `/lobi spawnayarla` (bulunduğun lobi alanı), `/lobi yenidenkur [sky|smp|hub]`, `/lobi kasaayarla <kasa>`, `/smp spawnayarla|spawn|bilgi`, `/eco give|take|set <oyuncu> <miktar> [sky|smp]`, `/harita png`, `/pisancore reload`
+`/kasa ver <oyuncu> <kasa> [adet] [sky|smp]`, `/minyon ver <oyuncu> <tür> [seviye] [adet]`, `/event satis|kazma|anahtar <değer> <dk>`, `/event gorev <kaz|oldur|hasat> <adet> <dk>` (ödül: eldeki eşya), `/event huni <kat> <gün>` (spigot.yml, yeniden başlatınca), `/event durdur`, `/boss baslat|durdur|yenidenkur`, `/rutbe ver <oyuncu> <rutbe> [sky|smp]`, `/lobi spawnayarla` (bulunduğun lobi alanı), `/lobi yenidenkur [sky|smp|hub]`, `/lobi kasaayarla <kasa>`, `/smp spawnayarla|spawn|bilgi`, `/eco give|take|set <oyuncu> <miktar> [sky|smp]`, `/harita png`, `/pisancore reload`
 
 ## PisanCore derleme
 ```

@@ -2,27 +2,27 @@ package com.pisan.core;
 
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.command.*;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerJoinEvent;
 
 import java.io.File;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.*;
 
-/** Gunluk giris odulu (/odul): ust uste gunlerde artar, 7. gunde anahtar. Rutbe carpani uygulanir. */
-public final class DailyReward implements Listener, CommandExecutor, TabCompleter {
+/**
+ * Gunluk giris odulu (/odul): ust uste gunlerde artar, 7. gunde anahtar. Rutbe carpani uygulanir.
+ * Skyblock ve SMP serileri ayridir. daily.yml: <uuid>.last/.streak = Skyblock, <uuid>.smp.last/.streak = SMP.
+ */
+public final class DailyReward implements CommandExecutor, TabCompleter {
 
     private final PisanCore plugin;
     private final File file;
-    private final Map<UUID, String> last = new HashMap<>();
-    private final Map<UUID, Integer> streak = new HashMap<>();
+    private final Map<String, String> last = new HashMap<>();    // yaml yolu -> son gun
+    private final Map<String, Integer> streak = new HashMap<>();
+    private final Set<String> reminded = new HashSet<>();
 
     public DailyReward(PisanCore plugin) {
         this.plugin = plugin;
@@ -35,21 +35,26 @@ public final class DailyReward implements Listener, CommandExecutor, TabComplete
         if (!file.exists()) return;
         YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
         for (String u : y.getKeys(false)) {
-            last.put(UUID.fromString(u), y.getString(u + ".last", ""));
-            streak.put(UUID.fromString(u), y.getInt(u + ".streak"));
+            for (String k : List.of(u, u + ".smp")) if (y.isSet(k + ".last")) {
+                last.put(k, y.getString(k + ".last", ""));
+                streak.put(k, y.getInt(k + ".streak"));
+            }
         }
     }
 
     private void save() {
         YamlConfiguration y = new YamlConfiguration();
-        for (UUID u : last.keySet()) { y.set(u + ".last", last.get(u)); y.set(u + ".streak", streak.getOrDefault(u, 0)); }
+        for (String u : last.keySet()) { y.set(u + ".last", last.get(u)); y.set(u + ".streak", streak.getOrDefault(u, 0)); }
         try { plugin.getDataFolder().mkdirs(); y.save(file); } catch (IOException ex) { plugin.getLogger().severe("daily.yml: " + ex.getMessage()); }
     }
 
-    private boolean canClaim(UUID id) { return !LocalDate.now(Util.TZ).toString().equals(last.get(id)); }
+    /** Oyuncunun su anki moduna ait kayit yolu. */
+    private String path(UUID id) { return InventoryManager.SMP.equals(plugin.store().mode(id)) ? id + ".smp" : id.toString(); }
+
+    private boolean canClaim(String id) { return !LocalDate.now(Util.TZ).toString().equals(last.get(id)); }
 
     /** Bugun alinirsa kacinci gun olur (1..7). */
-    private int nextDay(UUID id) {
+    private int nextDay(String id) {
         LocalDate today = LocalDate.now(Util.TZ);
         String l = last.get(id);
         int s = streak.getOrDefault(id, 0);
@@ -59,8 +64,9 @@ public final class DailyReward implements Listener, CommandExecutor, TabComplete
 
     private void claim(Player p) {
         UUID id = p.getUniqueId();
-        if (!canClaim(id)) { p.sendMessage(pre() + "§7Bugünkü ödülünü aldın. §8Yarın tekrar gel! (seri: " + streak.getOrDefault(id, 0) + ". gün)"); return; }
-        int day = nextDay(id);
+        String path = path(id), mode = InventoryManager.modeName(plugin.store().mode(id));
+        if (!canClaim(path)) { p.sendMessage(pre() + "§7Bugünkü " + mode + " ödülünü aldın. §8Yarın tekrar gel! (seri: " + streak.getOrDefault(path, 0) + ". gün)"); return; }
+        int day = nextDay(path);
         List<Double> coins = plugin.getConfig().getDoubleList("daily.coins");
         double base = coins.isEmpty() ? 1000 : coins.get(Math.min(day, coins.size()) - 1);
         double mult = plugin.ranks() == null ? 1 : plugin.ranks().dailyMult(id);
@@ -69,24 +75,21 @@ public final class DailyReward implements Listener, CommandExecutor, TabComplete
         String key = plugin.getConfig().getString("daily.day7-key", "madenci");
         boolean gotKey = day == 7 && key != null && !key.isEmpty();
         if (gotKey) plugin.giveKey(id, key, 1);
-        last.put(id, LocalDate.now(Util.TZ).toString());
-        streak.put(id, day);
+        last.put(path, LocalDate.now(Util.TZ).toString());
+        streak.put(path, day);
         save();
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.5f);
-        p.sendMessage(pre() + "§a" + day + ". gün ödülü: §6+" + PisanCore.fmt(c) + " Coin" + (mult > 1 ? " §7(x" + mult + " rütbe)" : "")
+        p.sendMessage(pre() + "§a" + mode + " " + day + ". gün ödülü: §6+" + PisanCore.fmt(c) + " Coin" + (mult > 1 ? " §7(x" + mult + " rütbe)" : "")
                 + (gotKey ? " §8+ §e1 anahtar!" : " §8(7. günde anahtar)"));
     }
 
-    @EventHandler
-    public void onJoin(PlayerJoinEvent e) {
-        Player p = e.getPlayer();
-        if (!canClaim(p.getUniqueId())) return;
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (!p.isOnline() || !canClaim(p.getUniqueId())) return;
-            p.sendMessage(LegacyComponentSerializer.legacySection()
-                    .deserialize(pre() + "§eGünlük ödülün hazır! §a§n[Tıkla]§r §7veya §f/odul §8(" + nextDay(p.getUniqueId()) + ". gün)")
-                    .clickEvent(ClickEvent.runCommand("/odul")));
-        }, 100L);
+    /** Bulundugu modun odulu alinmadiysa hatirlatir (mod basina gunde bir kez). */
+    void remind(Player p) {
+        String path = path(p.getUniqueId());
+        if (!canClaim(path) || !reminded.add(path + LocalDate.now(Util.TZ))) return;
+        p.sendMessage(LegacyComponentSerializer.legacySection()
+                .deserialize(pre() + "§e" + InventoryManager.modeName(plugin.store().mode(p.getUniqueId())) + " günlük ödülün hazır! §a§n[Tıkla]§r §7veya §f/odul §8(" + nextDay(path) + ". gün)")
+                .clickEvent(ClickEvent.runCommand("/odul")));
     }
 
     @Override

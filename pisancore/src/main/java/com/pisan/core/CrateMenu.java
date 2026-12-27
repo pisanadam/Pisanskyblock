@@ -104,16 +104,18 @@ public final class CrateMenu implements Listener, CommandExecutor, TabCompleter 
         String pre = PisanCore.color(plugin.getConfig().getString("messages.prefix", ""));
         if (a.length >= 1 && (a[0].equalsIgnoreCase("ver") || a[0].equalsIgnoreCase("give"))) {
             if (!s.hasPermission("pisancore.admin")) { s.sendMessage(pre + "§cYetkin yok."); return true; }
-            if (a.length < 3) { s.sendMessage(pre + "/kasa ver <oyuncu> <kasa> [adet]"); return true; }
+            if (a.length < 3) { s.sendMessage(pre + "/kasa ver <oyuncu> <kasa> [adet] [sky|smp]"); return true; }
             CrateManager.Crate c = cm.crate(a[2]);
             if (c == null) { s.sendMessage(pre + "§cKasa yok: " + a[2]); return true; }
             int amt = 1;
             try { if (a.length >= 4) amt = Integer.parseInt(a[3]); } catch (NumberFormatException ex) { s.sendMessage(pre + "§cGeçersiz adet."); return true; }
             OfflinePlayer t = Bukkit.getPlayerExact(a[1]);
             if (t == null) t = Bukkit.getOfflinePlayer(a[1]);
-            cm.addKeys(t.getUniqueId(), c.id(), amt);
-            s.sendMessage(pre + "§f" + t.getName() + " §7oyuncusuna §f" + amt + "x " + PisanCore.color(cm.keyName(c)) + " §7verildi"
-                    + (t.isOnline() ? "." : " §8(girişte teslim edilecek)"));
+            String mode = a.length >= 5 ? InventoryManager.parseMode(a[4]) : plugin.store().mode(t.getUniqueId());
+            if (mode == null) { s.sendMessage(pre + "§cMod: sky veya smp"); return true; }
+            boolean now = cm.addKeys(t.getUniqueId(), mode, c.id(), amt);
+            s.sendMessage(pre + "§f" + t.getName() + " §7oyuncusuna §f" + amt + "x " + PisanCore.color(cm.keyName(c)) + " §7verildi §8[" + InventoryManager.modeName(mode) + "]"
+                    + (now ? "" : " §8(bu moda girince teslim edilecek)"));
             return true;
         }
         if (!(s instanceof Player p)) { s.sendMessage("/kasa ver <oyuncu> <kasa> [adet]"); return true; }
@@ -140,6 +142,7 @@ public final class CrateMenu implements Listener, CommandExecutor, TabCompleter 
         else if (a.length == 2 && a[0].equalsIgnoreCase("ac")) for (CrateManager.Crate c : cm.crates()) out.add(c.id());
         else if (a.length == 2 && a[0].equalsIgnoreCase("ver")) for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName());
         else if (a.length == 3 && a[0].equalsIgnoreCase("ver")) for (CrateManager.Crate c : cm.crates()) out.add(c.id());
+        else if (a.length == 5 && a[0].equalsIgnoreCase("ver")) out.addAll(List.of("sky", "smp"));
         String last = a.length == 0 ? "" : a[a.length - 1].toLowerCase(Locale.ROOT);
         out.removeIf(x -> !x.toLowerCase(Locale.ROOT).startsWith(last));
         return out;

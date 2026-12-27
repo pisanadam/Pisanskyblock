@@ -47,6 +47,11 @@ public final class InventoryManager implements Listener {
         return SMP.equals(m) ? SMP : SKY;
     }
 
+    /** "sky"/"skyblock"/"smp" -> mod; taninmazsa null. */
+    static String parseMode(String s) {
+        return switch (s.toLowerCase(Locale.ROOT)) { case "sky", "skyblock" -> SKY; case "smp" -> SMP; default -> null; };
+    }
+
     public static String modeName(String m) { return SMP.equals(m) ? "SMP" : "Skyblock"; }
 
     /** Konumun ait oldugu mod; tarafsiz yerlerde null. */
@@ -139,6 +144,7 @@ public final class InventoryManager implements Listener {
         try { p.saveData(); } catch (Throwable ignored) { }
         p.updateInventory();
         p.sendMessage(pre() + "§7Envanter ve cüzdan: §f" + modeName(to) + " §8(§6" + PisanCore.fmt(Math.floor(plugin.store().get(p.getUniqueId()))) + " Coin§8)" + (has ? "" : " §8(yeni, boş başladın)"));
+        plugin.modeEntered(p);
     }
 
     private static List<String> encode(ItemStack[] items) {

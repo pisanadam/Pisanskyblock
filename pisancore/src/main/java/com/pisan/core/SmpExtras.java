@@ -181,7 +181,7 @@ public final class SmpExtras implements Listener {
             double coins = i == 0 ? plugin.getConfig().getDouble("smp.dragon.top-coins", 25000) : plugin.getConfig().getDouble("smp.dragon.coins", 5000);
             String key = i == 0 ? plugin.getConfig().getString("smp.dragon.top-key", "ejder") : plugin.getConfig().getString("smp.dragon.key", "kasif");
             plugin.store().deposit(id, InventoryManager.SMP, coins);
-            if (key != null && !key.isEmpty()) plugin.giveKey(id, key, 1);
+            if (key != null && !key.isEmpty()) plugin.giveKey(id, InventoryManager.SMP, key, 1);
             Player p = Bukkit.getPlayer(id);
             if (p != null) p.sendMessage(pre() + "§dEjderha ödülün: §6+" + PisanCore.fmt(coins) + " Coin §8+ §e1 anahtar §7(%" + Math.round(pct) + " hasar)");
         }

@@ -49,6 +49,7 @@ public final class PisanCore extends JavaPlugin {
 
         crates = new CrateManager(this);
         crates.load();
+        crates.loadKeys();
         CrateMenu menu = new CrateMenu(this, crates);
         getCommand("kasa").setExecutor(menu);
         getCommand("kasa").setTabCompleter(menu);
@@ -133,6 +134,7 @@ public final class PisanCore extends JavaPlugin {
         ranks = new RankManager(this);
         ranks.load();
         reg(ranks, "rutbe");
+        ranks.start();
         clans = new ClanManager(this);
         clans.load();
         reg(clans, "klan", "kc");
@@ -205,6 +207,7 @@ public final class PisanCore extends JavaPlugin {
         if (minions != null) minions.shutdown();
         if (duel != null) duel.shutdown();
         if (skills != null) skills.save(true);
+        if (ranks != null) ranks.save();
         if (friends != null) friends.save(true);
         if (store != null) store.saveSync();
         if (crates != null) crates.saveKeys(true);
@@ -243,12 +246,22 @@ public final class PisanCore extends JavaPlugin {
     public KingdomManager kingdoms() { return kingdoms; }
     public WorldMap worldMap() { return worldMap; }
     public MapViewer mapViewer() { return mapViewer; }
+    public DailyReward daily() { return daily; }
     public HomeManager homes() { return homes; }
     public LobbyManager lobby() { return lobby; }
     public boolean lobbyWorld(org.bukkit.World w) { return lobby != null && lobby.world() != null && lobby.world().equals(w); }
 
-    public void giveKey(java.util.UUID player, String key, int amount) {
-        crates.addKeys(player, key, amount);
+    /** Giriste ve mod degisiminde: o modun bekleyen anahtarlari ve gunluk odul hatirlatmasi. */
+    void modeEntered(org.bukkit.entity.Player p) {
+        Bukkit.getScheduler().runTaskLater(this, () -> { if (p.isOnline() && !p.isDead()) crates.deliverPending(p); }, 20L);
+        Bukkit.getScheduler().runTaskLater(this, () -> { if (p.isOnline()) daily.remind(p); }, 100L);
+    }
+
+    /** Anahtari oyuncunun su anki (cevrimdisiysa son) moduna verir. */
+    public void giveKey(java.util.UUID player, String key, int amount) { giveKey(player, store.mode(player), key, amount); }
+
+    public void giveKey(java.util.UUID player, String mode, String key, int amount) {
+        crates.addKeys(player, mode, key, amount);
     }
 
     public static String fmt(double d) {

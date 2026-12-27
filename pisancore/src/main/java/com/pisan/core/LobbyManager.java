@@ -349,7 +349,7 @@ public final class LobbyManager implements Listener, CommandExecutor, TabComplet
         for (int i = 0; i < 27; i++) h.inv.setItem(i, glass);
         h.inv.setItem(11, icon(Material.GRASS_BLOCK, "&b&l☁ SKYBLOCK", "&7Adanı kur, jeneratör, minyonlar,", "&7kasalar ve ada sıralaması.", "",
                 "&7Oyunda: &f" + sky, "", "&eTıkla » &fSky Lobi"));
-        h.inv.setItem(13, icon(Material.COMPASS, "&6&lMod Seçimi", "&7Market, pazar, coin, kasa anahtarları,", "&7skill ve arkadaşlar iki modda ortak.", "", "&8/menu ile tekrar aç"));
+        h.inv.setItem(13, icon(Material.COMPASS, "&6&lMod Seçimi", "&7Para, eşya, anahtar, rütbe, skill ve", "&7günlük ödül her modda ayrı.", "&7Görev, klan ve arkadaşlar ortak.", "", "&8/menu ile tekrar aç"));
         h.inv.setItem(15, icon(Material.DIAMOND_PICKAXE, "&a&l⛏ SMP", "&725.000 x 25.000 hayatta kalma dünyası", "&7(nether ve end dahil).", "",
                 "&7Oyunda: &f" + smp, "", "&eSol tık » &fSMP Lobi", "&eSağ tık » &fDirekt SMP dünyası"));
         p.openInventory(h.inv);

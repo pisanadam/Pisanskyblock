@@ -29,7 +29,8 @@ public final class CrateManager {
     private final PisanCore plugin;
     private final File cratesFile, keysFile;
     private final Map<String, Crate> crates = new LinkedHashMap<>();
-    private final Map<UUID, Map<String, Integer>> keys = new ConcurrentHashMap<>();
+    private final Map<String, Map<String, Integer>> pending = new ConcurrentHashMap<>(); // "<uuid>.<mod>" -> kasa -> adet
+    private final Set<UUID> smpStarter = ConcurrentHashMap.newKeySet(); // SMP baslangic anahtarini alanlar
     private volatile boolean dirty;
 
     public CrateManager(PisanCore plugin) {
@@ -58,26 +59,34 @@ public final class CrateManager {
         }
         plugin.getLogger().info(crates.size() + " kasa yuklendi.");
 
-        keys.clear();
-        if (keysFile.exists()) {
-            YamlConfiguration k = YamlConfiguration.loadConfiguration(keysFile);
-            for (String u : k.getKeys(false)) {
-                try {
-                    Map<String, Integer> m = new ConcurrentHashMap<>();
-                    ConfigurationSection s = k.getConfigurationSection(u);
-                    if (s != null) for (String kid : s.getKeys(false)) m.put(kid, s.getInt(kid));
-                    keys.put(UUID.fromString(u), m);
-                } catch (IllegalArgumentException ignored) { }
-            }
+    }
+
+    /** keys.yml: <uuid>.sky.<kasa> / <uuid>.smp.<kasa> = bekleyen anahtar (eski <uuid>.<kasa> kayitlari Skyblock sayilir). */
+    public void loadKeys() {
+        pending.clear(); smpStarter.clear();
+        if (!keysFile.exists()) return;
+        YamlConfiguration k = YamlConfiguration.loadConfiguration(keysFile);
+        for (String u : k.getKeys(false)) {
+            try {
+                UUID id = UUID.fromString(u);
+                ConfigurationSection s = k.getConfigurationSection(u);
+                if (s == null) continue;
+                if (s.getBoolean("smp-starter")) smpStarter.add(id);
+                for (String kid : s.getKeys(false)) {
+                    if (s.isInt(kid)) hold(id, InventoryManager.SKY, kid, s.getInt(kid));
+                    else if (s.isConfigurationSection(kid))
+                        for (String c : s.getConfigurationSection(kid).getKeys(false)) hold(id, kid, c, s.getInt(kid + "." + c));
+                }
+            } catch (IllegalArgumentException ignored) { }
         }
     }
 
-    public void reloadCrates() {
-        crates.clear();
-        Map<UUID, Map<String, Integer>> backup = new HashMap<>(keys);
-        load();
-        keys.clear(); keys.putAll(backup);
+    private void hold(UUID id, String mode, String crate, int amt) {
+        pending.computeIfAbsent(id + "." + mode, x -> new ConcurrentHashMap<>()).merge(crate, amt, Integer::sum);
+        dirty = true;
     }
+
+    public void reloadCrates() { load(); }
 
     private Reward parseReward(String rid, ConfigurationSection r) {
         double weight = r.getDouble("weight", 1);
@@ -164,39 +173,54 @@ public final class CrateManager {
         return false;
     }
 
-    /** Oyuncuya anahtar esyasi verir. Cevrimdisiysa bir sonraki girisinde teslim edilir. */
-    public void addKeys(UUID id, String crate, int amt) {
+    /**
+     * Anahtari verilen modun envanterine ekler. Oyuncu cevrimdisiysa ya da diger moddaysa bekletilir,
+     * o moda gectiginde teslim edilir. Aninda teslim edildiyse true.
+     */
+    public boolean addKeys(UUID id, String mode, String crate, int amt) {
         Crate c = crate(crate);
-        if (c == null || amt <= 0) return;
+        if (c == null || amt <= 0) return false;
         Player p = Bukkit.getPlayer(id);
-        if (p != null && p.isOnline()) {
-            int left = amt;
-            while (left > 0) {
-                int n = Math.min(64, left);
-                for (ItemStack over : p.getInventory().addItem(keyItem(c, n)).values())
-                    p.getWorld().dropItemNaturally(p.getLocation(), over);
-                left -= n;
+        if (p == null || !p.isOnline() || !mode.equals(plugin.store().mode(id))) { hold(id, mode, c.id(), amt); return false; }
+        int left = amt;
+        while (left > 0) {
+            int n = Math.min(64, left);
+            for (ItemStack over : p.getInventory().addItem(keyItem(c, n)).values()) {
+                // lobide yerden esya alinamaz: sigmayani beklet
+                if (plugin.lobbyWorld(p.getWorld())) hold(id, mode, c.id(), over.getAmount());
+                else p.getWorld().dropItemNaturally(p.getLocation(), over);
             }
-            return;
+            left -= n;
         }
-        keys.computeIfAbsent(id, k -> new ConcurrentHashMap<>()).merge(c.id(), amt, Integer::sum);
-        dirty = true;
+        return true;
     }
 
-    /** Bekleyen (eski sanal / cevrimdisi verilmis) anahtarlari esya olarak teslim eder. */
+    /** Oyuncunun su anki moduna ait bekleyen anahtarlari teslim eder; SMP'ye ilk giriste baslangic anahtarlarini verir. */
     public void deliverPending(Player p) {
-        Map<String, Integer> m = keys.remove(p.getUniqueId());
-        if (m == null || m.isEmpty()) return;
-        dirty = true;
-        int total = 0;
-        for (var e : m.entrySet()) { if (e.getValue() > 0) { addKeys(p.getUniqueId(), e.getKey(), e.getValue()); total += e.getValue(); } }
-        if (total > 0) p.sendMessage(PisanCore.color(plugin.getConfig().getString("messages.prefix", "") + "&eBekleyen &f" + total + " &ekasa anahtarın envanterine eklendi."));
+        UUID id = p.getUniqueId();
+        String mode = plugin.store().mode(id), pre = plugin.getConfig().getString("messages.prefix", "");
+        Map<String, Integer> m = pending.remove(id + "." + mode);
+        if (m != null) {
+            dirty = true;
+            int total = 0;
+            for (var e : m.entrySet()) if (e.getValue() > 0) { addKeys(id, mode, e.getKey(), e.getValue()); total += e.getValue(); }
+            Map<String, Integer> rest = pending.get(id + "." + mode);
+            if (rest != null) for (int n : rest.values()) total -= n;
+            if (total > 0) p.sendMessage(PisanCore.color(pre + "&eBekleyen &f" + total + " &ekasa anahtarın envanterine eklendi."));
+        }
+        ConfigurationSection st = plugin.getConfig().getConfigurationSection("starter-keys.keys");
+        if (st != null && InventoryManager.SMP.equals(mode) && plugin.getConfig().getBoolean("starter-keys.enabled", true) && smpStarter.add(id)) {
+            dirty = true;
+            for (String k : st.getKeys(false)) addKeys(id, mode, k, st.getInt(k, 1));
+            p.sendMessage(PisanCore.color(pre + "&eSMP başlangıç anahtarların verildi. &7/kasa ile aç."));
+        }
     }
 
     public synchronized void saveKeys(boolean force) {
         if (!dirty && !force) return;
         YamlConfiguration y = new YamlConfiguration();
-        for (var e : keys.entrySet()) for (var k : e.getValue().entrySet()) y.set(e.getKey() + "." + k.getKey(), k.getValue());
+        for (var e : pending.entrySet()) for (var k : e.getValue().entrySet()) y.set(e.getKey() + "." + k.getKey(), k.getValue());
+        for (UUID id : smpStarter) y.set(id + ".smp-starter", true);
         try { plugin.getDataFolder().mkdirs(); y.save(keysFile); dirty = false; }
         catch (IOException ex) { plugin.getLogger().severe("keys.yml kaydedilemedi: " + ex.getMessage()); }
     }

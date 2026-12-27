@@ -145,9 +145,10 @@ public final class ScoreboardManager implements Listener, CommandExecutor, TabCo
             if (s instanceof Player p) s.sendMessage(PisanCore.color(" &7Senin sıran: " + rank(levels.rank(p.getUniqueId())) + " &8(puanı güncellemek için /is level)"));
         }
         if (what.equals("skill") || what.equals("hepsi")) {
-            s.sendMessage(PisanCore.color("&b&l⚔ Skill Sıralaması &7(ortalama)"));
+            String m = s instanceof Player pl ? plugin.store().mode(pl.getUniqueId()) : InventoryManager.SKY;
+            s.sendMessage(PisanCore.color("&b&l⚔ " + InventoryManager.modeName(m) + " Skill Sıralaması &7(ortalama)"));
             int i = 1;
-            for (Map.Entry<UUID, Double> e : plugin.skills().topAverage(10))
+            for (Map.Entry<UUID, Double> e : plugin.skills().topAverage(m, 10))
                 s.sendMessage(PisanCore.color(" &e" + (i++) + ". &f" + plugin.store().name(e.getKey()) + " &8- &b" + String.format(Locale.ROOT, "%.1f", e.getValue())));
         }
         if (what.equals("smp") && plugin.smpExtras() != null) plugin.smpExtras().printTop(s);

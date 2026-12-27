@@ -31,6 +31,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Hypixel tarzi skill sistemi: Madencilik, Ciftcilik, Odunculuk, Savas, Balikcilik.
+ * Skyblock ve SMP seviyeleri ayridir (skills.yml: <uuid>.<SKILL> = Skyblock, <uuid>.smp.<SKILL> = SMP).
  * Oyuncunun koydugu bloklar XP vermez (koy-kir istismari yok). Her seviye kalici bonus + coin odulu verir.
  */
 public final class SkillManager implements Listener, CommandExecutor, TabCompleter {
@@ -51,7 +52,7 @@ public final class SkillManager implements Listener, CommandExecutor, TabComplet
 
     private final PisanCore plugin;
     private final File file, placedFile;
-    private final Map<UUID, EnumMap<Skill, Double>> xp = new ConcurrentHashMap<>();
+    private final Map<UUID, EnumMap<Skill, Double>> skyXp = new ConcurrentHashMap<>(), smpXp = new ConcurrentHashMap<>();
     private final Set<String> placed = Collections.newSetFromMap(new LinkedHashMap<>() {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Boolean> e) { return size() > 500_000; }
     });
@@ -112,9 +113,11 @@ public final class SkillManager implements Listener, CommandExecutor, TabComplet
             YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
             for (String k : y.getKeys(false)) {
                 try {
-                    EnumMap<Skill, Double> m = new EnumMap<>(Skill.class);
-                    for (Skill s : Skill.values()) m.put(s, y.getDouble(k + "." + s.name(), 0));
-                    xp.put(UUID.fromString(k), m);
+                    UUID id = UUID.fromString(k);
+                    for (Skill s : Skill.values()) {
+                        if (y.isSet(k + "." + s.name())) data(id, InventoryManager.SKY).put(s, y.getDouble(k + "." + s.name()));
+                        if (y.isSet(k + ".smp." + s.name())) data(id, InventoryManager.SMP).put(s, y.getDouble(k + ".smp." + s.name()));
+                    }
                 } catch (IllegalArgumentException ignored) { }
             }
         }
@@ -124,15 +127,22 @@ public final class SkillManager implements Listener, CommandExecutor, TabComplet
     public synchronized void save(boolean force) {
         if (!dirty && !force) return;
         YamlConfiguration y = new YamlConfiguration();
-        for (var e : xp.entrySet()) for (var s : e.getValue().entrySet()) if (s.getValue() > 0) y.set(e.getKey() + "." + s.getKey().name(), Math.round(s.getValue() * 10) / 10.0);
+        write(y, skyXp, "."); write(y, smpXp, ".smp.");
         YamlConfiguration p = new YamlConfiguration();
         synchronized (placed) { p.set("placed", new ArrayList<>(placed)); }
         try { plugin.getDataFolder().mkdirs(); y.save(file); p.save(placedFile); dirty = false; }
         catch (IOException ex) { plugin.getLogger().severe("skills.yml kaydedilemedi: " + ex.getMessage()); }
     }
 
-    private EnumMap<Skill, Double> data(UUID id) {
-        return xp.computeIfAbsent(id, k -> { EnumMap<Skill, Double> m = new EnumMap<>(Skill.class); for (Skill s : Skill.values()) m.put(s, 0.0); return m; });
+    private static void write(YamlConfiguration y, Map<UUID, EnumMap<Skill, Double>> xp, String sep) {
+        for (var e : xp.entrySet()) for (var s : e.getValue().entrySet()) if (s.getValue() > 0) y.set(e.getKey() + sep + s.getKey().name(), Math.round(s.getValue() * 10) / 10.0);
+    }
+
+    private Map<UUID, EnumMap<Skill, Double>> xp(String mode) { return InventoryManager.SMP.equals(mode) ? smpXp : skyXp; }
+
+    private EnumMap<Skill, Double> data(UUID id) { return data(id, plugin.store().mode(id)); }
+    private EnumMap<Skill, Double> data(UUID id, String mode) {
+        return xp(mode).computeIfAbsent(id, k -> { EnumMap<Skill, Double> m = new EnumMap<>(Skill.class); for (Skill s : Skill.values()) m.put(s, 0.0); return m; });
     }
 
     /** level L -> L+1 icin gereken XP */
@@ -153,8 +163,9 @@ public final class SkillManager implements Listener, CommandExecutor, TabComplet
 
     public int level(UUID id, Skill s) { return levelOf(data(id).get(s)); }
 
-    public double average(UUID id) {
-        double t = 0; for (Skill s : Skill.values()) t += level(id, s);
+    public double average(UUID id) { return average(id, plugin.store().mode(id)); }
+    public double average(UUID id, String mode) {
+        double t = 0; for (Skill s : Skill.values()) t += levelOf(data(id, mode).get(s));
         return t / Skill.values().length;
     }
 
@@ -273,14 +284,15 @@ public final class SkillManager implements Listener, CommandExecutor, TabComplet
 
     public void open(Player viewer, OfflinePlayer target) {
         Menu h = new Menu();
-        h.inv = Bukkit.createInventory(h, 27, PisanCore.color("&8Skiller: " + target.getName()));
+        String mode = plugin.store().mode(viewer.getUniqueId()); // bakan oyuncunun modundaki seviyeler
+        h.inv = Bukkit.createInventory(h, 27, PisanCore.color("&8" + InventoryManager.modeName(mode) + " Skill: " + target.getName()));
         ItemStack pane = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
         ItemMeta pm = pane.getItemMeta(); pm.setDisplayName(" "); pane.setItemMeta(pm);
         for (int i = 0; i < 27; i++) h.inv.setItem(i, pane);
         int[] slots = {11, 12, 13, 14, 15};
         int i = 0;
         for (Skill s : Skill.values()) {
-            double total = data(target.getUniqueId()).get(s);
+            double total = data(target.getUniqueId(), mode).get(s);
             int lvl = levelOf(total);
             double[] pr = progress(total);
             ItemStack it = new ItemStack(s.icon);
@@ -302,7 +314,7 @@ public final class SkillManager implements Listener, CommandExecutor, TabComplet
         }
         ItemStack avg = new ItemStack(Material.NETHER_STAR);
         ItemMeta am = avg.getItemMeta();
-        am.setDisplayName(PisanCore.color("&dSkill Ortalaması: &f" + fmt(Math.round(average(target.getUniqueId()) * 10) / 10.0)));
+        am.setDisplayName(PisanCore.color("&dSkill Ortalaması: &f" + fmt(Math.round(average(target.getUniqueId(), mode) * 10) / 10.0)));
         am.setLore(List.of(PisanCore.color("&7Her seviye atlayışta &6250 x seviye &7Coin."), PisanCore.color("&7Maksimum seviye: &e" + MAX_LEVEL)));
         avg.setItemMeta(am);
         h.inv.setItem(22, avg);
@@ -324,7 +336,8 @@ public final class SkillManager implements Listener, CommandExecutor, TabComplet
         if (a.length >= 1) {
             OfflinePlayer t = Bukkit.getPlayerExact(a[0]);
             if (t == null) t = Bukkit.getOfflinePlayer(a[0]);
-            if (!xp.containsKey(t.getUniqueId())) { p.sendMessage(pre() + "§cOyuncunun skill verisi yok."); return true; }
+            String m = plugin.store().mode(p.getUniqueId());
+            if (!xp(m).containsKey(t.getUniqueId())) { p.sendMessage(pre() + "§cOyuncunun " + InventoryManager.modeName(m) + " skill verisi yok."); return true; }
             open(p, t);
         } else open(p, p);
         return true;
@@ -337,9 +350,9 @@ public final class SkillManager implements Listener, CommandExecutor, TabComplet
         return out;
     }
 
-    public List<Map.Entry<UUID, Double>> topAverage(int n) {
+    public List<Map.Entry<UUID, Double>> topAverage(String mode, int n) {
         List<Map.Entry<UUID, Double>> l = new ArrayList<>();
-        for (UUID id : xp.keySet()) l.add(Map.entry(id, average(id)));
+        for (UUID id : xp(mode).keySet()) { double a = average(id, mode); if (a > 0) l.add(Map.entry(id, a)); }
         l.sort((x, y) -> Double.compare(y.getValue(), x.getValue()));
         return l.subList(0, Math.min(n, l.size()));
     }
