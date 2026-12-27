@@ -888,7 +888,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
                 : List.of("al", "birak", "baskent", "merkez", "merkezayarla", "renk", "sinir", "yatir", "cek", "davet", "at", "ayril", "bakan", "kral", "sil", "s", "savas", "baris", "teslim", "ittifak", "ittifakboz", "liste", "bilgi"));
         else if (a.length == 2) switch (a[0].toLowerCase(Locale.ROOT)) {
             case "savas", "ittifak", "ittifakboz", "bilgi" -> { for (Kingdom x : all.values()) if (x != k) out.add(x.name); }
-            case "davet" -> { for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName()); }
+            case "davet" -> out.addAll(plugin.peerNames(s));
             case "at", "bakan", "kral" -> { if (k != null) for (UUID m : k.members) out.add(plugin.store().name(m)); }
             case "renk" -> { for (Paint c : PAINTS) out.add(c.name()); }
             default -> { }
