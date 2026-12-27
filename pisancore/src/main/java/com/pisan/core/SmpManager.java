@@ -121,6 +121,16 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
         } catch (RuntimeException ex) { return null; }
     }
 
+    /**
+     * Oyuncunun dunya haritasindaki yeri: Nether'da 8 kati, SMP lobisinde /smp ile donecegi son konum.
+     * End'de ya da hic girmediyse null.
+     */
+    public Location mapSpot(Player p) {
+        Location l = isSmp(p.getWorld()) ? p.getLocation() : last(p);
+        if (l == null || l.getWorld().equals(end)) return null;
+        return l.getWorld().equals(nether) ? new Location(world, l.getX() * 8, l.getY(), l.getZ() * 8, l.getYaw(), 0) : l;
+    }
+
     /** Oyuncuyu SMP dunyasina (son konumuna, yoksa spawn'a) gonderir. */
     public void enter(Player p) {
         if (world == null) { p.sendMessage(pre() + "§cSMP dünyası henüz yüklenmedi."); return; }

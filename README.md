@@ -64,6 +64,8 @@ Ada koruma alanı: 500x500 (protection-range 250).
 ## SMP krallıkları
 Dünya yaklaşık 625 blokluk 1600 bölgeye ayrılır. Harita açıkken bölgeye bak: **sol tık** seçer, ikinci sol tık onaylar
 (boş bölgeyi al / düşmana savaş aç), **F** hedef işareti koyar, **fare tekerleği** yakınlaştırır, **SHIFT** kapatır.
+Yerin yanıp sönen kırmızı ok ve `SEN` yazısıyla gösterilir (koordinatın haritanın üstünde yazar); ekran dışındaysa kenardaki ok yönünü gösterir.
+Nether'da üst dünyadaki karşılığı, SMP lobisinde kaldığın yer işaretlenir. Mavi noktalar krallık üyelerindir.
 
 - Kurma: `/krallik kur <isim> <etiket>`. Para hazineye konur (`yatir`, `cek`). Sadece komşu bölgeler alınır; sınır 5 + üye başına 5.
 - Topraklarda yabancılar blok kıramaz/koyamaz, sandık açamaz. Bölgeler araziye göre 30 dakikada bir vergi getirir.

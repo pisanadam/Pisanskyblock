@@ -31,7 +31,7 @@ import java.util.*;
 
 /**
  * Etkilesimli dunya haritasi (SHIFT + F ya da /harita). Oyuncunun onunde sadece onun gordugu 4x4 haritalik
- * bir duvar acilir; nisangah imlectir: sol tik sec / onayla, F hedef isareti, tekerlek yakinlastirma, SHIFT kapat.
+ * bir duvar acilir; oyuncunun yeri yanip sonen kirmizi okla gosterilir. Nisangah imlectir: sol tik sec / onayla, F hedef isareti, tekerlek yakinlastirma, SHIFT kapat.
  */
 public final class MapViewer implements Listener, CommandExecutor, TabCompleter {
 
@@ -47,6 +47,9 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
         final short[] prov = new short[PX * PX];
         final int[] version = new int[N * N], drawn = new int[N * N];
         int zoom; double cx, cz;
+        Location me;                 // haritadaki yeri, yoksa null
+        int mx = -1000, my = -1000;  // yerinin pikseli
+        boolean pulse;
         int hover = -1, picked = -1; long pickedAt, lastSwing, ignoreSwing;
         boolean dirty = true;
         String bar = "";
@@ -115,8 +118,8 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
         Location b = p.getLocation().getBlock().getLocation();
         if (b.getBlockY() + N + 1 >= b.getWorld().getMaxHeight() || b.getBlockY() < b.getWorld().getMinHeight()) { p.sendMessage(pre() + "§cBurada harita açılamaz."); return; }
         Session s = new Session(p, b, d);
-        int id = km().provinceAt(p.getLocation());
-        if (id >= 0) { s.cx = p.getLocation().getX(); s.cz = p.getLocation().getZ(); }
+        s.me = plugin.smp().mapSpot(p);
+        if (s.me != null) { s.cx = s.me.getX(); s.cz = s.me.getZ(); }
         sessions.put(p.getUniqueId(), s);
 
         // onundeki bloklari sadece bu oyuncu icin gizle
@@ -148,7 +151,7 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
         top.setYaw(yaw(d.getOppositeFace()));
         s.parts.add(b.getWorld().spawn(top, TextDisplay.class, x -> {
             hide(x);
-            x.setText("§6§l⚑ PISAN SMP DÜNYA HARİTASI\n§eSol tık §fseç/onayla  §8|  §eF §fhedef işareti  §8|  §eTekerlek §fyakınlaştır  §8|  §eSHIFT §fkapat");
+            x.setText("§6§l⚑ PISAN SMP DÜNYA HARİTASI\n§eSol tık §fseç/onayla  §8|  §eF §fhedef işareti  §8|  §eTekerlek §fyakınlaştır  §8|  §eSHIFT §fkapat" + where(s));
             x.setLineWidth(600);
             x.setBrightness(new Display.Brightness(15, 15));
             x.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(), new Vector3f(0.55f, 0.55f, 0.55f), new AxisAngle4f()));
@@ -157,6 +160,14 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
         p.setRotation(yaw(d), -5);
         send(s);
         p.playSound(p.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 0.8f);
+    }
+
+    private String where(Session s) {
+        if (s.me == null) return "\n§7Şu an haritadaki dünyada değilsin, yerin gösterilemiyor.";
+        String at = s.me.getBlockX() + ", " + s.me.getBlockZ();
+        World w = s.p.getWorld();
+        return "\n§c▲ SEN §7kırmızı ok §8» §f" + (w.equals(plugin.smp().nether()) ? at + " §7(Nether'dasın, üst dünyadaki karşılığı)"
+                : plugin.smp().isSmp(w) ? at : at + " §7(kaldığın yer, /smp)");
     }
 
     private static void hide(Entity e) { e.setVisibleByDefault(false); e.setPersistent(false); e.setInvulnerable(true); e.setSilent(true); e.setGravity(false); }
@@ -204,6 +215,7 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
             int c = cursor(s), id = c < 0 ? -1 : s.prov[c];
             if (id != s.hover) { touch(s, s.hover, id); s.hover = id; s.bar = null; }
             if (s.dirty || ticks % 50 == 0) rebuild(s);
+            if (ticks % 10 == 0 && s.me != null) { s.pulse = !s.pulse; touchMe(s); }
             send(s);
             if (s.bar == null || ticks % 10 == 0) { s.bar = info(s, id); p.sendActionBar(s.bar); }
         }
@@ -266,6 +278,23 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
         for (int t = 0; t < hit.length; t++) if (hit[t]) s.version[t]++;
     }
 
+    private static final int RING = 15;
+
+    /** Yer isaretinin halkasinin degdigi haritalari yeniler. */
+    private static void touchMe(Session s) {
+        for (int t = 0; t < N * N; t++) {
+            int x = t % N * 128, y = t / N * 128;
+            if (s.mx + RING >= x && s.mx - RING < x + 128 && s.my + RING >= y && s.my - RING < y + 128) s.version[t]++;
+        }
+    }
+
+    /** Yer isaretinin yanip sonen halkasi; halka degilse -1. */
+    private static int ring(Session s, int x, int y) {
+        int dx = x - s.mx, dy = y - s.my, d = dx * dx + dy * dy;
+        if (d > RING * RING || d < (RING - 3) * (RING - 3)) return -1;
+        return s.pulse ? 0xff0000 : 0xffffff;
+    }
+
     private void send(Session s) { for (int t = 0; t < N * N; t++) if (s.version[t] != s.drawn[t]) s.p.sendMap(views[t]); }
 
     @SuppressWarnings("deprecation")
@@ -277,7 +306,8 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
         for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++) {
             int i = (oy + y) * PX + ox + x, c = s.rgb[i], id = s.prov[i];
             if (id >= 0 && (id == s.hover || id == s.picked)) c = blend(c, id == s.picked ? 0xffe000 : 0xffffff, 0.4);
-            canvas.setPixel(x, y, index(c));
+            int r = ring(s, ox + x, oy + y);
+            canvas.setPixel(x, y, index(r < 0 ? c : r));
         }
     }
 
@@ -335,9 +365,21 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
             text(s, s.zoom == 0 ? o.tag : o.name, px, py + 6);
         }
         for (Player o : Bukkit.getOnlinePlayers()) {
-            if (!o.getWorld().getName().equals(SmpManager.WORLD) || (o != s.p && (me == null || !me.members.contains(o.getUniqueId())))) continue;
+            if (!o.getWorld().getName().equals(SmpManager.WORLD) || o == s.p || me == null || !me.members.contains(o.getUniqueId())) continue;
             int px = (int) ((o.getLocation().getX() - x0) / b), py = (int) ((o.getLocation().getZ() - z0) / b);
-            diamond(s, px, py, 3, 0xffffff); diamond(s, px, py, 2, o == s.p ? 0xff0000 : 0x0060ff);
+            diamond(s, px, py, 3, 0xffffff); diamond(s, px, py, 2, 0x0060ff);
+        }
+        if (s.me != null) {
+            s.mx = (int) Math.floor((s.me.getX() - x0) / b); s.my = (int) Math.floor((s.me.getZ() - z0) / b);
+            BlockFace d = s.dir;
+            int px = Math.max(RING + 2, Math.min(PX - RING - 3, s.mx)), py = Math.max(RING + 2, Math.min(PX - RING - 3, s.my));
+            if (s.mx < 0 || s.my < 0 || s.mx >= PX || s.my >= PX) { // yakinlastirinca ekran disinda: kenarda yonunu goster, halka yok
+                int ox = s.mx - px, oy = s.my - py;
+                d = Math.abs(ox) > Math.abs(oy) ? (ox > 0 ? BlockFace.EAST : BlockFace.WEST) : oy > 0 ? BlockFace.SOUTH : BlockFace.NORTH;
+                s.mx = s.my = -1000;
+            } else { px = s.mx; py = s.my; }
+            arrow(s, px, py, d, 10, 0xffffff); arrow(s, px, py, d, 8, 0xe00000);
+            text(s, "SEN", Math.max(12, Math.min(PX - 12, px)), py + RING + 10 < PX ? py + RING + 2 : py - RING - 9);
         }
         for (int i = 0; i < s.rgb.length; i++) if (s.rgb[i] != before[i] || s.prov[i] != beforeProv[i]) {
             int t = i / PX / 128 * N + i % PX / 128;
@@ -350,6 +392,17 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
 
     private static void diamond(Session s, int cx, int cy, int r, int c) {
         for (int y = -r; y <= r; y++) for (int x = -r + Math.abs(y); x <= r - Math.abs(y); x++) set(s, cx + x, cy + y, c);
+    }
+
+    /** Baktigi yone donuk ok; r yari boy. */
+    private static void arrow(Session s, int cx, int cy, BlockFace d, int r, int c) {
+        for (int f = -r; f <= r; f++) {                 // f: ucta r, kuyrukta -r
+            int half = (r - f) / 2, notch = f < -r / 2 ? -r / 2 - f : 0;
+            for (int w = -half; w <= half; w++) {
+                if (Math.abs(w) < notch) continue;
+                set(s, cx + d.getModX() * f - d.getModZ() * w, cy + d.getModZ() * f + d.getModX() * w, c);
+            }
+        }
     }
 
     /** Dis cizgili, yatay ortali yazi. Harita yazi tipinde Turkce harf olmadigi icin sadelestirilir. */
@@ -436,9 +489,9 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
         if (a.length > 0 && a[0].equalsIgnoreCase("png") && p.hasPermission("pisancore.admin")) {
             Session s = of(p);
             boolean tmp = s == null;
-            if (tmp) { s = new Session(p, p.getLocation(), BlockFace.NORTH); rebuild(s); }
+            if (tmp) { s = new Session(p, p.getLocation(), BlockFace.NORTH); s.me = plugin.smp().mapSpot(p); rebuild(s); }
             BufferedImage img = new BufferedImage(PX, PX, BufferedImage.TYPE_INT_RGB);
-            img.setRGB(0, 0, PX, PX, s.rgb, 0, PX);
+            for (int y = 0; y < PX; y++) for (int x = 0; x < PX; x++) { int r = ring(s, x, y); img.setRGB(x, y, r < 0 ? s.rgb[y * PX + x] : r); }
             File f = new File(plugin.getDataFolder(), "harita.png");
             try { ImageIO.write(img, "png", f); p.sendMessage(pre() + "§aKaydedildi: §f" + f.getPath()); } catch (IOException ex) { p.sendMessage(pre() + "§c" + ex.getMessage()); }
             return true;
