@@ -152,6 +152,8 @@ public final class PisanBots extends JavaPlugin implements Listener {
     }
 
     /** Su saatte kac bot oynasin. */
+    /** Turkiye saati (deneme icin -Dpisanbots.kaydir=dakika ile kaydirilabilir). */
+    static ZonedDateTime clock() { return ZonedDateTime.now(TZ).plusMinutes(Integer.getInteger("pisanbots.kaydir", 0)); }
     int target(ZonedDateTime now) {
         int max = Math.min(10, getConfig().getInt("en-fazla", 10)), h = now.getHour();
         if (h == 0) return Math.max(0, (int) Math.ceil(max * (1 - now.getMinute() / 52.0)) - (now.getMinute() > 4 ? 1 : 0));
@@ -164,7 +166,7 @@ public final class PisanBots extends JavaPlugin implements Listener {
         long now = System.currentTimeMillis();
         boolean real = false; for (Player p : Bukkit.getOnlinePlayers()) if (real(p)) real = true;
         if (real) lastReal = now;
-        ZonedDateTime z = ZonedDateTime.now(TZ);
+        ZonedDateTime z = clock();
         boolean open = getConfig().getBoolean("acik", true) && (real || lastReal > 0 && now - lastReal < getConfig().getInt("bos-dakika", 30) * 60_000L);
         int want = open ? target(z) : 0;
         if (z.getHour() == 1 && !online.isEmpty() && !manual) { for (Bot b : new ArrayList<>(online.values())) leave(b); return; }
@@ -176,7 +178,7 @@ public final class PisanBots extends JavaPlugin implements Listener {
         if (online.size() < want && real && z.getHour() != 0) { Persona p = next(z.getHour()); if (p != null) join(p); nextMove = now + 25_000 + rnd.nextInt(online.size() < 3 ? 45_000 : 130_000); }
     }
     private boolean manual;
-    private boolean calm(Bot b) { return b.foe == null && b.angry.isEmpty() && b.until != Long.MAX_VALUE && realm.war(realm.of(b.who.id)) == null || !getConfig().getBoolean("acik", true) || ZonedDateTime.now(TZ).getHour() == 0; }
+    private boolean calm(Bot b) { return b.foe == null && b.angry.isEmpty() && b.until != Long.MAX_VALUE && realm.war(realm.of(b.who.id)) == null || !getConfig().getBoolean("acik", true) || clock().getHour() == 0; }
 
     private Persona next(int hour) {
         double sum = 0; Map<Persona, Double> w = new LinkedHashMap<>(); long now = System.currentTimeMillis();
@@ -237,10 +239,10 @@ public final class PisanBots extends JavaPlugin implements Listener {
             case "ac", "kapat" -> { getConfig().set("acik", k.equals("ac")); saveConfig(); s.sendMessage("Botlar " + (k.equals("ac") ? "açık." : "kapalı, sırayla çıkıyorlar.")); }
             case "gir" -> { manual = a.length > 2; if (p == null || join(p) == null) s.sendMessage("Olmadı (isim yanlış ya da zaten oyunda)."); }
             case "cik" -> { if (b != null) leave(b); else if (a.length > 1 && a[1].equals("hepsi")) for (Bot x : new ArrayList<>(online.values())) leave(x); }
-            case "is" -> { if (b != null) b.life.force = a.length > 2 ? a[2] : null; }
+            case "is" -> { if (b != null) { b.life.force = a.length > 2 ? a[2] : null; b.cut = true; } }
             case "ayrinti" -> { debug = !debug; s.sendMessage("ayrıntı: " + debug); }
             default -> {
-                s.sendMessage("Oyunda " + online.size() + "/" + target(ZonedDateTime.now(TZ)) + ", " + (getConfig().getBoolean("acik", true) ? "açık" : "kapalı") + String.format(", tik ort %.2f ms en çok %.1f ms (yol %.2f ms)", tickNanos / 1e6 / Math.max(1, ticks), worst / 1e6, Nav.nanos / 1e6 / Math.max(1, ticks)));
+                s.sendMessage("Oyunda " + online.size() + "/" + target(clock()) + ", " + (getConfig().getBoolean("acik", true) ? "açık" : "kapalı") + String.format(", tik ort %.2f ms en çok %.1f ms (yol %.2f ms)", tickNanos / 1e6 / Math.max(1, ticks), worst / 1e6, Nav.nanos / 1e6 / Math.max(1, ticks)));
                 tickNanos = ticks = worst = 0; Nav.nanos = 0;
                 for (Bot x : online.values()) s.sendMessage(" " + x.name() + " [" + x.doing + "] " + x.body.getBlockX() + "," + x.body.getBlockY() + "," + x.body.getBlockZ() + " can=" + (int) x.body.getHealth() + " aclik=" + x.body.getFoodData().getFoodLevel() + " coin=" + (int) realm.coins(x.who.id) + (debug ? " nav=" + x.nav.debug() + " " + inv(x) : ""));
             }

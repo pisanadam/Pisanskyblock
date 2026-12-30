@@ -50,7 +50,7 @@ benimki duruyor daha; helal; kaç coin verdi; ben unuttum görevleri; bana zor g
 [an.katildi]
 {krallik} krallığına katıldım; {kral} sağ ol davet için; artık {krallik} üyesiyim; {krallik} için oynuyorum; {kral} evimi yakına kuruyorum
 [tepki.katildi]
-hoş geldin; hayırlı olsun; bir asker daha; güçlendiniz; yanlış seçim, şaka
+hoş geldin; hayırlı olsun; bir asker daha; güçlendiniz
 
 [davet]
 at davet kabul et; daveti attım /krallik kabul yaz; olur gel, attım; sana da yer var gel {isim}; {krallik} seni bekliyordu, davet geldi mi; tamam atıyorum, SMP'de /krallik kabul

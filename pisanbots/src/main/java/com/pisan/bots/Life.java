@@ -54,13 +54,14 @@ final class Life {
     void live() {
         enter();
         while (true) {
-            chores();
-            String f = force; Job j = f == null ? pick() : forced(f);
+            try { chores(); } catch (Bot.GiveUp g) { b.plugin.debug(b, "duzen: " + g.getMessage()); }
+            String f = want = force; force = null; Job j = f == null ? pick() : forced(f);
             b.doing = j.name;
             long t = System.currentTimeMillis();
+            b.cut = false; b.working = true;
             try { j.run.run(); if (System.currentTimeMillis() - t < 4000) cool.put(j.name, System.currentTimeMillis() + 60_000); }
-            catch (Bot.GiveUp g) { cool.put(j.name, System.currentTimeMillis() + 90_000 + rnd.nextInt(120_000)); b.plugin.debug(b, j.name + " birakildi: " + g.getMessage()); }
-            plan = null; wood = null; nav.stop(); me.stopUsingItem();
+            catch (Bot.GiveUp g) { if (!g.cut) cool.put(j.name, System.currentTimeMillis() + 90_000 + rnd.nextInt(120_000)); b.plugin.debug(b, j.name + " birakildi: " + g.getMessage()); }
+            b.working = false; plan = null; wood = null; nav.stop(); me.stopUsingItem();
             b.sleep(10 + rnd.nextInt(50));
         }
     }
@@ -101,12 +102,12 @@ final class Life {
         return l.get(l.size() - 1);
     }
     private Job forced(String f) {
-        return new Job(f, 1, switch (f) { case "maden" -> this::mineTrip; case "odun" -> () -> chopSome(24); case "tarla" -> this::farmWork; case "balik" -> this::fish; case "av" -> this::hunt; case "gezi" -> this::explore; case "ziyaret" -> this::visit; case "krallik" -> this::politics; case "dinlen" -> this::rest; case "uyku" -> this::sleepNight; default -> this::buildJob; });
+        return new Job(f, 1, switch (f) { case "maden" -> this::mineTrip; case "odun" -> () -> chopSome(24); case "tarla" -> this::farmWork; case "balik" -> this::fish; case "av" -> this::hunt; case "gezi" -> this::explore; case "ziyaret" -> this::visit; case "krallik", "savasac" -> this::politics; case "dinlen" -> this::rest; case "uyku" -> this::sleepNight; default -> this::buildJob; });
     }
     private void add(List<Job> l, String n, double w, Runnable r) { l.add(new Job(n, w, r)); }
     private boolean cooling(String n) { return cool.getOrDefault(n, 0L) > System.currentTimeMillis(); }
     /** Yonetici komutu: siradaki is bu olsun. */
-    volatile String force;
+    volatile String force; private String want;
 
     // ======================= temel hareketler =======================
     private boolean smp() { return b.player().getWorld().getName().equals("pisan_smp"); }
@@ -791,7 +792,7 @@ final class Life {
         Memory.Work w = null; for (Memory.Work x : mem.works) if (!x.done() && here(x)) w = x;
         if (w == null) {
             if (logs() < 12) chopSome(28);
-            String kind = force != null && Plans.ALL.contains(force) ? force : choose(); long seed = rnd.nextLong() >>> 16; String wood = woodHere();
+            String kind = want != null && Plans.ALL.contains(want) ? want : choose(); long seed = rnd.nextLong() >>> 16; String wood = woodHere();
             Realm.K k = kingdom();
             Plans p = b.until(() -> Plans.make(kind, seed, who.taste, wood, k == null ? null : k.tag()));
             BlockPos s = null; for (int r = 40; r <= 100 && s == null; r += 20) s = site(p.w, p.d, 7, r);
@@ -826,7 +827,7 @@ final class Life {
             else if (r < 0) { // bulunamadi: elde edilebilir bir seyle degistir ve unutma
                 Material alt = Plans.fallback(c.m, wood);
                 if (alt == null && (woodPart(c.m) || log(c.m))) { // bu agactan yok: cevrede ne varsa onunla devam
-                    String old = wood; wood = null; try { chopSome(logs() + 10); } catch (Bot.GiveUp g) { } String nw = woodHere(); wood = old;
+                    String old = wood; wood = null; try { chopSome(logs() + 10); } catch (Bot.GiveUp g) { if (g.cut) throw g; } String nw = woodHere(); wood = old;
                     if (!nw.equals(old)) { for (String part : new String[]{"PLANKS", "LOG", "STAIRS", "SLAB", "FENCE", "FENCE_GATE", "DOOR", "LEAVES"}) { Material x = Material.matchMaterial(old + "_" + part), y = Material.matchMaterial(nw + "_" + part); if (x != null && y != null) sub.put(x, y); } alt = sub.get(c.m); wood = nw; }
                 }
                 if (alt == null && !woodPart(c.m) && !log(c.m) && c.m != Material.COBBLESTONE) alt = Material.AIR; // olmazsa olmaz degil
@@ -983,7 +984,7 @@ final class Life {
                     return craft.make(m, 1);
                 }
             }
-        } catch (Bot.GiveUp g) { return hands.count(m) > 0; }
+        } catch (Bot.GiveUp g) { if (g.cut) throw g; return hands.count(m) > 0; }
         finally { plan = keep; scaffold.addAll(sc); }
     }
     private static boolean woodPart(Material m) { String s = m.name(); return Tag.PLANKS.isTagged(m) || Tag.WOODEN_SLABS.isTagged(m) || Tag.WOODEN_STAIRS.isTagged(m) || Tag.WOODEN_DOORS.isTagged(m) || Tag.WOODEN_FENCES.isTagged(m) || s.endsWith("_FENCE_GATE"); }
@@ -1114,13 +1115,14 @@ final class Life {
         if (k.members().size() < 10) for (Bot o : b.plugin.bots()) if (o != b && !o.who.king() && realm.of(o.who.id) == null && (o.who.circle.equals(who.circle) || o.mem.bond(who.name) > 6) && o.life.smp()) { cmd("krallik davet " + o.name()); b.sleep(60); break; }
         if (k.officers().isEmpty() && k.members().size() > 2) for (UUID u : k.members()) { Persona p = b.plugin.persona(u); if (p != null && !u.equals(who.id)) { cmd("krallik bakan " + p.name); b.sleep(30); break; } }
         k = kingdom(); if (k == null) return;
-        if (k.treasury() > realm.claimCost(k) * 1.6 && k.land().size() < 6) { // komsu bolge al
+        boolean must = "savasac".equals(b.doing); // yonetici istedi
+        if (!must && k.treasury() > realm.claimCost(k) * 1.6 && k.land().size() < 6) { // komsu bolge al
             List<Integer> c = new ArrayList<>(); for (int l : k.land()) for (int n : realm.map().neighbours(l)) if (realm.owner(n) == null && !realm.km().isSpawn(n) && realm.map().terrain(n) != com.pisan.core.WorldMap.Terrain.DENIZ) c.add(n);
             if (!c.isEmpty()) { int id = c.get(rnd.nextInt(c.size())); if (travel(realm.cx(id), realm.cz(id), 60, 420) || b.plugin.province(b) == id) { cmd("krallik al"); b.sleep(20); if (realm.owner(id) != null) mem.event("bolge", realm.map().name(id)); } goHome(); return; }
         }
         // savas: yalniz bot kralliklarina, hazine yetiyorsa, kralin huyuna gore
-        if (k.treasury() > 6500 && rnd.nextDouble() < 0.35 * who.like("savas")) for (Realm.K e : realm.all()) {
-            if (e.name().equals(k.name()) || e.allies().contains(k.name().toLowerCase(Locale.ROOT)) || !b.plugin.allBots(e) || !b.plugin.anyOnline(e) || e.shield() > System.currentTimeMillis() || realm.war(e) != null || !borders(k, e, 4)) continue;
+        if (k.treasury() > 6500 && (must || rnd.nextDouble() < 0.35 * who.like("savas"))) for (Realm.K e : realm.all()) {
+            if (e.name().equals(k.name()) || e.allies().contains(k.name().toLowerCase(Locale.ROOT)) || !b.plugin.allBots(e) || !b.plugin.anyOnline(e) || e.shield() > System.currentTimeMillis() || realm.war(e) != null || !must && !borders(k, e, 8)) continue;
             b.plugin.talk.moment(b, "savasilan:" + e.name()); b.sleep(60); cmd("krallik savas " + e.name()); return;
         }
         if (rnd.nextDouble() < 0.12 * (2 - who.like("savas"))) for (Realm.K e : realm.all()) if (!e.name().equals(k.name()) && b.plugin.allBots(e) && b.plugin.anyOnline(e) && k.allies().size() < 2 && realm.war(e) == null) { cmd("krallik ittifak " + e.name()); return; }
@@ -1151,15 +1153,18 @@ final class Life {
         if (target < 0) { rest(); return; }
         int id = target;
         if (b.plugin.province(b) != id) { travel(realm.cx(id) + rnd.nextInt(80) - 40, realm.cz(id) + rnd.nextInt(80) - 40, 25, 240); if (b.plugin.province(b) != id) return; }
+        if (!surfaceUp()) goHome();
         long end = System.currentTimeMillis() + 150_000;
         while (System.currentTimeMillis() < end && realm.war(kingdom()) != null) {
             Player foe = b.until(() -> { Player best = null; double d = 1e9; for (ServerPlayer p : me.level().players()) if (p != me && enemy(p) && p.isAlive() && p.distanceTo(me) < d && p.distanceTo(me) < 90) { d = p.distanceTo(me); best = p; } return Optional.ofNullable(best); }).orElse(null);
-            if (foe != null) go(Nav.near(foe.blockPosition(), 6), false, true, 12); else { lookAround(40); if (rnd.nextInt(3) == 0) go(Nav.near(b.at().offset(rnd.nextInt(21) - 10, 0, rnd.nextInt(21) - 10), 4), false, false, 10); }
+            if (foe != null) { if (!go(Nav.near(foe.blockPosition(), 6), false, true, 12) && !surfaceUp()) goHome(); } else { lookAround(40); if (rnd.nextInt(3) == 0) go(Nav.near(b.at().offset(rnd.nextInt(21) - 10, 0, rnd.nextInt(21) - 10), 4), false, false, 10); }
         }
     }
 
     /** Bu oyuncu su an dusmanim mi: ikimizin kralligi savasta, ya da az once bana vurdu. */
     boolean enemy(Player p) {
+        org.bukkit.entity.HumanEntity bp = p.getBukkitEntity(); if (!bp.getWorld().getName().startsWith("pisan_smp")) return false; // lobide dovus yok
+        if (bp.getWorld().getName().equals("pisan_smp") && (realm.km().isSpawn(realm.province(bp.getLocation())) || realm.km().isSpawn(realm.province(b.player().getLocation())))) return false;
         Long t = b.angry.get(p.getUUID());
         if (t != null && t > System.currentTimeMillis()) return true;
         Realm.K k = kingdom(); if (k == null) return false;
@@ -1194,7 +1199,8 @@ final class Life {
         LivingEntity k = me.getLastHurtByMob();
         mem.event("oldu", k instanceof Player p ? p.getScoreboardName() : k == null ? "" : b.plugin.talk.mob(k));
         mem.add("olum", 1);
-        b.plugin.talk.moment(b, k instanceof Player ? "oldurdu:" + ((Player) k).getScoreboardName() : "oldu");
+        Bot kb = k instanceof Player ? b.plugin.bot(k.getUUID()) : null;
+        if (kb != null && rnd.nextInt(3) > 0) b.plugin.talk.moment(kb, "oldurdu:" + who.name); else b.plugin.talk.moment(b, "oldu");
         nav.stop();
     }
 

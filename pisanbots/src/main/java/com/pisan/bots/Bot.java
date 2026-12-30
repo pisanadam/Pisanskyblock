@@ -25,7 +25,9 @@ final class Bot {
 
     static final class Quit extends RuntimeException { Quit() { super(null, null, false, false); } }
     /** Isten vazgecildi (yol yok, malzeme yok...). */
-    static final class GiveUp extends RuntimeException { GiveUp(String m) { super(m, null, false, false); } }
+    static final class GiveUp extends RuntimeException { final boolean cut; GiveUp(String m) { this(m, false); } GiveUp(String m, boolean cut) { super(m, null, false, false); this.cut = cut; } }
+    /** Surmekte olan isi keser (savas cikti, yonetici is verdi). */
+    volatile boolean cut, working;
 
     final PisanBots plugin;
     final Persona who;
@@ -73,6 +75,7 @@ final class Bot {
     <T> T until(Supplier<T> s) {
         if (Thread.currentThread() != thread) return s.get();
         if (quit) throw new Quit();
+        if (cut && working) { cut = false; throw new GiveUp("kesildi", true); }
         error = null;
         poll = (Supplier<Object>) (Supplier<?>) s;
         toMain.release();
@@ -103,6 +106,7 @@ final class Bot {
             return;
         }
         deadFor = 0;
+        if (body.tickCount % 100 == 0 && working && !doing.equals("savas") && settled() && plugin.realm.war(plugin.realm.of(who.id)) != null) cut = true;
         if (nav.view.level != body.level()) nav.view = new Cells.View(body.level());
         if (reflex()) return;
         step();
