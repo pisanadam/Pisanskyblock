@@ -47,6 +47,7 @@ Ada koruma alanı: 500x500 (protection-range 250).
 | `/menu` (`/hub`) | Mod seçimi (Skyblock / SMP) |
 | `/smp` | SMP dünyasına gir (kaldığın yer, ilk seferde SMP spawn) |
 | `/lobi` (`/spawn`) | Bulunduğun modun lobisine ışınlan (`/skylobi`, `/smplobi`). Lobideki kasalara sol tık: anahtarla aç, sağ tık: içerik ve şanslar |
+| `/pisankazma` (`/kazma`) | Pisan Kazma: baktığın yüzde 3x3 = 9 blok kırar, 10.000 Coin'e 1 saat (tekrar alınca süresi uzar). SHIFT ile tek blok. Ayar: `pisan-kazma` |
 | `/bal`, `/pay <oyuncu> <miktar>`, `/baltop [sky\|smp]` | Coin. **Skyblock ve SMP cüzdanları ayrı**; market, pazar ve ödüller bulunduğun modun cüzdanını kullanır |
 | `/harita` veya **SHIFT + F** | SMP dünya haritası (1600 bölge) |
 | `/rehber` | SMP yönlendirmesi: sıradaki adımlar (ödül, ev, 5.000 Coin, krallık, ilk toprak). SMP'ye girişte ve 10 dakikada bir sohbete de yazılır; `/rehber kapat`, `/rehber ac` |

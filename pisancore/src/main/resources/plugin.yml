@@ -127,6 +127,9 @@ commands:
   harita:
     aliases: [dunya, worldmap]
     description: SMP dunya haritasi (SHIFT + F)
+  pisankazma:
+    aliases: [kazma, pisanpickaxe]
+    description: 3x3 kiran Pisan Kazma kirala
   pisancore:
     description: Admin komutu (reload)
     permission: pisancore.admin

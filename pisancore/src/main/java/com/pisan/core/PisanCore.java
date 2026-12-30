@@ -37,6 +37,7 @@ public final class PisanCore extends JavaPlugin {
     private KingdomManager kingdoms;
     private WorldMap worldMap;
     private MapViewer mapViewer;
+    private PickaxeManager pickaxe;
 
     @Override
     public void onEnable() {
@@ -179,6 +180,10 @@ public final class PisanCore extends JavaPlugin {
         reg(guide, "rehber");
         guide.start();
 
+        pickaxe = new PickaxeManager(this);
+        reg(pickaxe, "pisankazma");
+        pickaxe.start();
+
         EcoCommands eco = new EcoCommands(this, store);
         for (String c : new String[]{"bal", "pay", "baltop", "eco", "pisancore"}) {
             getCommand(c).setExecutor(eco);
@@ -254,6 +259,7 @@ public final class PisanCore extends JavaPlugin {
     public WorldMap worldMap() { return worldMap; }
     public MapViewer mapViewer() { return mapViewer; }
     public FriendManager friends() { return friends; }
+    public PickaxeManager pickaxe() { return pickaxe; }
     public DailyReward daily() { return daily; }
     public HomeManager homes() { return homes; }
     public LobbyManager lobby() { return lobby; }

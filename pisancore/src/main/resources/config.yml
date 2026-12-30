@@ -19,6 +19,11 @@ economy:
   starting-balance: 500.0        # Skyblock cuzdani
   smp-starting-balance: 1000.0   # SMP cuzdani (ayri para)
 
+# Pisan Kazma (/pisankazma): 3x3 kiran, sureli kiralik kazma
+pisan-kazma:
+  price: 10000
+  minutes: 60
+
 # SMP kralliklari (/krallik) ve dunya haritasi (/harita, SHIFT+F). Dunya 1600 bolgeye ayrilir.
 kingdoms:
   create-cost: 5000
