@@ -1,0 +1,9 @@
+name: PisanBots
+version: 1.0.0
+main: com.pisan.bots.PisanBots
+api-version: '1.21'
+depend: [PisanCore]
+commands:
+  pisanbot:
+    description: Admin
+    permission: pisancore.admin

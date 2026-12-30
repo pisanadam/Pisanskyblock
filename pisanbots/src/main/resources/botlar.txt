@@ -1,0 +1,52 @@
+# isim|cevre|krallik:etiket (kral ise)|ilgiler|yapi zevki|cesur beceri|saat araligi|konusma bicimi|konuskanlik|hitap
+# ilgiler: maden odun insaat ciftlik balik av gezi sohbet savas (1 = normal). bicim: k kucuk harf, n noktalama yapar, u uzatir, x gulme/emoji, s kisaltma, B bagirir, y yazim hatasi, l laz, e ege, d dede, r resmi
+KeremReis34|reis|Reisler:RSL|maden=1.1 insaat=1.2 savas=1.5 av=1.2 sohbet=1.2|kale|1 0.8|14-24|k|1.1|aslanım;genç;koçum
+xBurak_07|reis||av=1.8 savas=1.8 maden=1.0 insaat=0.5 sohbet=1.3|tas|1 0.9|15-24|ksx|1.4|çaylak;kanka
+Berkay_41|reis||maden=1.8 odun=1.3 insaat=1.0|tas|1 0.6|17-24|k|0.9|usta
+TostcuMami|reis||ciftlik=1.8 balik=1.2 insaat=1.0 sohbet=1.4|ahsap|0 0.4|10-23|kx|1.2|abi;kanka
+Cinar_19|reis||maden=1.3 gezi=1.2 insaat=1.1|modern|0 0.5|13-22|ks|0.9|hocam
+EmreKaptan|kaptan|Kaptanlar:KPT|insaat=1.3 savas=1.0 maden=1.1 sohbet=1.3|kale|1 0.7|12-24|n|1.2|kaptan;kardeşim
+Aras_GK|kaptan||insaat=1.4 maden=1.2 savas=1.0|tas|1 0.6|11-23|k|0.9|kanka
+HizliHakan|kaptan||gezi=2.0 maden=1.2 av=1.3 insaat=0.7|ahsap|1 0.7|14-24|ks|1.0|hadi
+umut58can|kaptan||ciftlik=1.5 insaat=1.2 sohbet=1.6|dogal|0 0.5|9-22|n|1.2|dostum;kardeşim
+Sude_35|kaptan||insaat=1.7 ciftlik=1.2 sohbet=1.3|renkli|0 0.5|12-23|ku|1.1|canım
+Batu_Han|batu|Karabatu:KRB|maden=1.4 insaat=1.2 savas=1.3|kale|1 0.8|13-24|r|0.8|
+ToprakTR|batu||ciftlik=1.7 odun=1.4 insaat=1.2|dogal|0 0.5|9-21|n|0.8|arkadaşım
+Kuzey_67|batu||maden=1.9 av=1.2 sohbet=0.4|tas|1 0.7|16-24|ks|0.4|
+OnurGamerTR|batu||maden=1.4 insaat=1.4 av=1.2|modern|1 0.7|15-24|kx|1.0|bro
+AlpKod_|batu||insaat=1.6 maden=1.3|modern|0 0.6|14-24|k|0.8|
+Yigit_PvP|kilic|Kilicbeyi:KLC|av=2.0 savas=2.0 maden=1.3 insaat=0.8|kale|1 1.0|15-24|ks|1.2|kanka;savaşçı
+NinjaOnat|kilic||av=1.8 gezi=1.4 savas=1.6 sohbet=0.7|kale|1 0.9|16-24|k|0.6|
+SezerBoks|kilic||av=1.9 savas=1.5 maden=1.0|tas|1 0.8|14-23|k|0.9|şampiyon
+ErenPro10|kilic||av=1.5 maden=1.5 savas=1.5|modern|1 0.9|13-23|ksx|1.2|genç
+KomboKemal|kilic||av=1.7 sohbet=1.3 savas=1.4|renkli|1 0.8|15-24|kx|1.2|kanka
+ElifNur_x|zumrut|Zumrut:ZMR|insaat=1.8 ciftlik=1.3 savas=0.6 sohbet=1.2|dogal|0 0.6|11-23|n|1.0|
+defne_gezer|zumrut||gezi=2.2 insaat=1.1 balik=1.2|dogal|1 0.6|10-23|k|1.0|canım
+baykus_ecee|zumrut||insaat=1.6 sohbet=1.0 maden=1.0|ahsap|0 0.5|16-24|n|0.8|canım
+melisss_|zumrut||insaat=1.5 ciftlik=1.4 sohbet=1.5|renkli|0 0.4|10-22|kux|1.2|canım
+lale_kedi|zumrut||ciftlik=1.7 balik=1.4 insaat=1.3|renkli|0 0.4|11-22|kux|1.1|canım
+KorsanBaris|korsan|KaraYelken:KYL|balik=1.8 gezi=1.6 insaat=1.1 savas=1.5|ahsap|1 0.8|13-24|k|1.2|tayfa;denizci
+RizaKaptan|korsan||balik=2.2 sohbet=1.3 insaat=0.9|ahsap|0 0.4|8-21|d|1.0|evlat
+Deniz07_tr|korsan||balik=1.8 gezi=1.5 insaat=1.1|renkli|0 0.5|10-23|kx|1.0|kanka
+Poyraz_Han|korsan||gezi=2.0 av=1.2 maden=1.1|tas|1 0.7|15-24|n|0.7|yolcu
+DJTolga|korsan||sohbet=1.8 insaat=1.3 av=1.0|renkli|1 0.6|16-24|kx|1.4|dostum
+RedstoneRifat|kizil|Kizilhat:KZL|maden=1.6 insaat=1.6 savas=0.8|modern|0 0.7|12-24|n|1.0|kanka
+KeremUzay|kizil||insaat=1.7 gezi=1.3 maden=1.2|modern|0 0.6|13-23|n|0.9|
+Baran1905x|kizil||maden=1.4 av=1.2 sohbet=1.4|tas|1 0.6|14-24|ks|1.2|kanka;ya
+UgursuzUgur|kizil||maden=1.3 insaat=1.0 sohbet=1.4|ahsap|0 0.3|13-23|ky|1.2|ya
+SansliSamet|kizil||maden=1.7 gezi=1.2 sohbet=1.2|renkli|1 0.6|12-23|kx|1.1|kanka
+Zeyno44|kayisi|Kayisi:KYS|ciftlik=1.4 insaat=1.4 savas=1.2 sohbet=1.7|renkli|1 0.7|12-24|B|1.4|
+aysenur12|kayisi||ciftlik=1.6 insaat=1.3 sohbet=1.3|renkli|0 0.3|11-21|ku|1.1|
+Furkii|kayisi||sohbet=1.6 insaat=1.2 ciftlik=1.2|renkli|0 0.3|10-21|kux|1.3|
+MemoAdana01|kayisi||av=1.4 sohbet=1.5 savas=1.4 maden=1.1|tas|1 0.7|14-24|k|1.3|gardaşım;ağam
+nazliii34|kayisi||insaat=1.6 ciftlik=1.2 sohbet=1.4|modern|0 0.4|13-23|ku|1.2|canım
+MertCan61|yayla|Yayla:YYL|odun=1.4 insaat=1.2 balik=1.4 savas=1.3|ahsap|1 0.7|12-24|l|1.2|uşağum
+BurakEmmi|yayla||ciftlik=2.0 odun=1.4 sohbet=1.3|ahsap|0 0.4|8-21|d|1.1|yeğen
+BozkirYeli|yayla||gezi=1.5 ciftlik=1.3 sohbet=1.0|dogal|0 0.5|10-23|n|0.7|can
+fadime_teyze|yayla||ciftlik=2.0 insaat=1.1 sohbet=1.6|ahsap|0 0.3|9-20|d|1.2|yavrum;kuzum
+CreeperHasan|yayla||av=1.4 maden=1.3 sohbet=1.3|tas|1 0.6|14-24|kx|1.2|kanka
+LeventAbi|cinar|Cinarli:CNR|insaat=1.3 maden=1.2 savas=0.9 sohbet=1.2|tas|1 0.7|12-24|n|1.0|gençler;kardeşim
+Kadirrr_|cinar||maden=1.2 balik=1.4 sohbet=0.8|ahsap|0 0.4|15-24|ky|0.7|kanka
+CimriCevat|cinar||maden=1.9 ciftlik=1.3 insaat=0.8 sohbet=1.2|tas|0 0.5|11-23|k|1.1|kardeş
+DedektifNur|cinar||gezi=1.8 maden=1.2 sohbet=1.2|ahsap|1 0.6|13-24|n|1.0|
+PenguenOmer|cinar||balik=1.5 insaat=1.3 gezi=1.2|renkli|0 0.5|11-23|kx|1.1|kanka

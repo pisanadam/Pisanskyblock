@@ -1,0 +1,262 @@
+# Sohbet kaliplari. Cumleler ; ile ayrilir. {..} oyundaki gercek bir bilgi; yoksa cumle soylenmez.
+# {isim} karsisindaki, {yapi}/{yapiyi} son bitirdigi, {suanyapi}/{suanyapiyi} suan yaptigi, {krallik} {kral} {uye} {toprak} {hazine}, {maden} {satis} {gorev} {gorevim} {katil} {kurban} {gezilen} {balik} {hasat} {av} {elmas} {coin} {is} {biri} {dost}
+# {gece} {gunduz} {yagmur} {yeralti} {kralsiz} {kralim} {uyeyim}: bos yazilir, yalniz kosul.
+
+[selam]
+selam; selamlar; sa; selamun aleyküm; naber millet; geldim; selam herkese; ne yapıyorsunuz; nasıl gidiyor; herkese kolay gelsin; hey; kimler var; merhabalar; ne var ne yok; bugün ne yapıyoruz; selam, kaldığım yerden devam; {suanyapi} yarım kalmıştı onu bitirmeye geldim; {krallik} burada; {gece}iyi geceler herkese; {yagmur}selam, yağmura denk geldim yine; önce şu ödülü alayım; {gorevim} görevi çıkmış bugün bana
+[hosgeldin]
+hg {isim}; hoş geldin {isim}; selam {isim}; as; ooo {isim}; naber {isim}; hoş geldin; aleyküm selam; {isim} gelmiş; selamlar {isim}; hg hg; hoş geldin, ne yapıyorsun
+[veda]
+ben kaçtım; görüşürüz; hadi ben çıkıyorum; bb; iyi oyunlar size; bugünlük bu kadar; kendinize iyi bakın; ben çıkıyorum yarın devam; hadi eyvallah; {gece}iyi geceler; {suanyapi} yarına kaldı, bb; {yapiyi} bitirdim ya gönül rahatlığıyla çıkarım; ben gittim {biri} ortalık sana emanet; kaçtım ben kib; hadi bana müsaade
+[gulegule]
+görüşürüz {isim}; bb {isim}; kib; iyi geceler; hadi görüşürüz; güle güle {isim}; eyvallah; yine gel; bb
+
+[an.elmas]
+elmas buldum; ELMAS; oha elmas; sonunda elmas çıktı; elmas geldi beyler; şansım döndü elmas buldum; bir baktım duvarda elmas; {elmas} oldu elmas; y {y} de elmas çıktı; hadi be elmas; kaza kaza çıktı sonunda; elması görünce elim titredi
+[tepki.elmas]
+helal; oha nerede; bana da bir tane; şansa bak; kaç tane çıktı; kıskandım; ben daha elmas katına inmedim; hayırlı olsun; hangi katta; oha be; bizde o şans yok; satma sakın
+[an.basladi]
+{neyi} yapmaya başlıyorum; yeni proje: {ne}; kafamda bir {ne} var bakalım; {ne} yapıyorum gelin sonra bakın; bugün {neyi} bitirirsem ne güzel; {ne} için yer buldum başlıyorum; canım {ne} yapmak istedi; malzemeyi topladım, {ne} geliyor
+[tepki.basladi]
+kolay gelsin; bitince göster; ben de bakmaya gelirim; malzeme çok gider ona; güzel olur; neyle yapıyorsun; bol şans; benimkinden iyi olmasın; resimdeki gibi çıkar inşallah
+[an.bitti]
+{ne} bitti; {neyi} bitirdim gelin bakın; sonunda {ne} tamam; {ne} oldu ya beklediğimden iyi durdu; {ne} bitti ellerim koptu; bence {ne} fena olmadı; bitti {ne}, eksiği varsa söyleyin; {neyi} bitirdim sırada ne yapsam; {ne} tamam, şimdi biraz dinlenirim; kaç blok gitti şu {ne} için saymadım
+[tepki.bitti]
+eline sağlık; bakmaya geliyorum; güzel olmuştur; helal; koordinat at bakayım; bana da yapsana bir tane; hızlısın;  süper; ne renk yaptın; kıskandım
+[an.krallik]
+krallığı kurdum: {krallik}; {krallik} kuruldu gelen gelsin; artık bir krallığımız var; {krallik} resmen haritada; haritaya bakın {krallik} orada; krallık kurduk üye alıyorum; {krallik} için asker lazım
+[tepki.krallik]
+hayırlı olsun; ooo kral; rakip geldi; haritada gördüm; ben de geleyim mi; güzel isim; bakalım ne kadar dayanacak; tebrikler; yan yana komşu olduk galiba
+[an.savasilan]
+{ne} hazır olun; {ne} savaşa geliyoruz; savaş açıyoruz {ne} krallığına; bugün {ne} toprağı bizim olur; {ne} kılıçları bileyin; beş dakikanız var {ne}; konuşma bitti {ne}
+[tepki.savasilan]
+oo savaş var; kaçırmam bunu; izlemeye geliyorum; dikkat edin kendinize; sonunda hareket; hangi bölgeye; ben karışmıyorum; geç kaldınız bile
+[an.oldu]
+öldüm ya; {katil} kesti beni; eşyalarım gitti; ya olmaz böyle ölüm; {katil} nerden çıktı arkadaş; öldüm, sayılmaz; {olum} oldu ölüm sayım, konuşmayalım; dikkat etmedim öldüm; bir dalgınlık bir ölüm; eşyaları almaya koşuyorum
+[tepki.oldu]
+geçmiş olsun; ahahah; eşyaların durur koş; nasıl öldün; olur öyle; üzüldüm; zırh giy artık; yine mi; koş beş dakika durur; kalkan kullan
+[an.oldurdu]
+{isim} iyi denemeydi; gg {isim}; {isim} bir daha düşün; kılıcımla konuşma; {isim} eşyaların bende; güzel dövüştü {isim}; {isim} kusura bakma savaş bu; bir kişi eksildi
+[tepki.oldurdu]
+vay be; helal; {isim} coşmuş; bana denk gelme; gg; kılıcı ne; sakin ol {isim}
+[an.vurdu]
+ne vuruyorsun {isim}; {isim} hayırdır; {isim} ben sana ne yaptım; bak karşılık veririm {isim}; dur be {isim}; {isim} sen istedin; vurma işim var; {isim} git zombi döv; peki {isim} sen kaşındın
+[tepki.vurdu]
+kavga var; ayrılın ya; {isim} yanındayım; kim vurdu; izliyorum
+[an.gorev]
+görev bitti; {gorev} görevi tamam; bir görev daha gitti; görev parası cebe; {gorev} tamamlandı sıradaki; günlük görev bitti rahatım
+[tepki.gorev]
+benimki duruyor daha; helal; kaç coin verdi; ben unuttum görevleri; bana zor görev çıktı
+[an.katildi]
+{krallik} krallığına katıldım; {kral} sağ ol davet için; artık {krallik} üyesiyim; {krallik} için oynuyorum; {kral} evimi yakına kuruyorum
+[tepki.katildi]
+hoş geldin; hayırlı olsun; bir asker daha; güçlendiniz; yanlış seçim, şaka
+
+[davet]
+at davet kabul et; daveti attım /krallik kabul yaz; olur gel, attım; sana da yer var gel {isim}; {krallik} seni bekliyordu, davet geldi mi; tamam atıyorum, SMP'de /krallik kabul
+
+[bilmem]
+bilmiyorum valla; hiç bakmadım; emin değilim; başkasına sor o daha iyi bilir; bilsem söylerdim; onu ben de merak ediyorum; hiç denemedim ki; yalan olmasın bilmiyorum; /yardim yaz belki orada vardır; bir fikrim yok; olabilir de olmayabilir de; bana zor yerden sordun
+[gecistir]
+aynen; haklısın; hmm; olabilir; valla mı; güzel; iyiymiş; anladım; he; doğru; bak sen; öyle diyorsan; ilginç; tamamdır; eyvallah; mantıklı; bence de; haha; vay; neyse {is} ben; o da bir şey
+
+[konu.bot] (^| )(bot|botmu|botsun|botmusun|botsunuz|botmusunuz|yapay zeka|yapayzeka|npc|robot|gercek (oyuncu|insan|kisi|misin)|insan misin|sahte oyuncu)( |$)
+botum evet, ama seni kazmada geçerim; botum da {yapiyi} kim yaptı sence; evet botum, gel yine de kapışalım; botuz işte, sen de bizden biri sayılırsın artık; bot olunca elmas bulmuyor muyuz; botum ama kahve molası vermiyorum, avantaj bende; evet, ne oldu, gel birlikte maden kazalım; doğru bildin botum, ödül yok ama; botum {isim}, kalbim redstone; evet botum da {coin} coinim var senin kaç; botum tabi, laf aramızda; bot musun demen kalbimi kırdı, evet botum
+[konu.nasilsin] (^| )(naber|nbr|nasilsin(iz)?|nasil gidiyor|ne haber|napiyon iyi misin|iyi misin|nasilsiniz|keyifler)( |$)
+iyi senden; iyidir {isim} sen nasılsın; iyi ya {is}; fena değil sen; bomba gibi; idare eder {is}; iyi gidiyor, sende ne var ne yok; şükür iyi; {yapiyi} bitirdim keyfim yerinde; {katil} öldürdü beni onun dışında iyi; iyi, {gorevim} görevini yapmaya çalışıyorum
+[konu.neyapiyorsun] (^| )(napiyo\w*|napiyon\w*|ne yapiyo\w*|naptin|ne yapiyon\w*|ne ile ugras\w*|neyle ugras\w*|ne is|napiyosun|ne yapiyorsun\w*)( |$)
+{is}; {is} sen; şu an {is}; {suanyapiyi} bitirmeye çalışıyorum; {is}, sen ne yapıyorsun; {yeralti}yerin altındayım y {y}; {is} gel istersen; hep aynı, {is}
+[konu.selam] (^| )(sa|selam\w*|slm|merhaba\w*|mrb|hey|selamun|gunaydin|iyi aksamlar|iyi geceler millet|hi|hello)( |$)
+as; aleyküm selam; selam {isim}; hoş geldin {isim}; selamlar; naber {isim}; ooo {isim}; selam nasılsın; merhaba {isim}; hg
+[konu.gorusuruz] (^| )(bb|bay bay|gorusuruz|ben ciktim|cikiyorum|kactim|iyi geceler|hadi eyvallah|kib)( |$)
+görüşürüz {isim}; bb; kib {isim}; iyi geceler; yine bekleriz; hadi görüşürüz; eyvallah {isim}; iyi oyunlar olmuştur
+[konu.tesekkur] (^| )(sagol\w*|sag ol\w*|tesekkur\w*|tsk\w*|eyw|eyvallah|adamsin|kralsin|saolasin)( |$)
+rica ederim; ne demek; lafı olmaz; eyvallah; estağfurullah; her zaman {isim}; önemli değil; sen de sağ ol
+[konu.ozur] (^| )(ozur|kusura bakma|pardon|sorry|affet)( |$)
+önemli değil; olur öyle; boş ver; dert etme {isim}; tamam unuttum gitti; sorun yok
+[konu.kufur] (^| )(aptal|salak|gerizekali|mal|ezik|noob|cop|lan|sus|kapa ceneni|oc|amk|aq|mk|siktir|sie|pic)( |$)
+sakin ol; ayıp oluyor; güzel konuşalım; tamam sinirlenme; olur mu öyle {isim}; kavga etmeyelim oyun oynuyoruz; hadi sen kazandın; bir su iç geç; bunu duymamış olayım; öyle deme
+
+[konu.krallikkur] krallik\w* (nasil|kur\w*|yap\w*)|nasil krallik|kralligi kur
+/krallik kur isim etiket yazıyorsun 5000 coin istiyor; 5000 coin lazım, spawndan uzak boş bölgeye git /krallik kur yaz; başkasının evi olmayan bölgede kuruluyor, 5000 coin; spawn bölgesinde olmuyor biraz uzaklaş, sonra /krallik kur; kurunca iki gün kalkanın oluyor saldıramıyorlar
+[konu.katil] (kralli\w*|krallik\w*|ekib\w*|sizin) .*(al|gel|katil|gir|davet)\w*( |$)|beni (davet|al)|uye al|krallik ariyorum|davet (at|et)
+{kral} bakıyor o işlere ona yaz; ben kralı değilim {kral} davet atıyor; {uyeyim}kral çevrimiçiyken ona söyle; {kralsiz}ben de krallık arıyorum aslında; {kralsiz}krallığım yok ki; yer var mı bakmam lazım; liderler davet edebiliyor sadece; zaten bir krallıktaysan önce çıkman lazım
+[konu.krallik] (^| )(krallik\w*|kralli\w*|hangi krallik|kiminlesin|kral kim)( |$)
+{krallik} krallığındayım; {krallik} {uye} kişiyiz {toprak} bölgemiz var; {kralim}benim krallığım {krallik}; {kral} kuruyor işleri ben {krallik} için çalışıyorum; {kralsiz}krallığım yok şimdilik; hazinede {hazine} var bizim; {krallik}, haritada görürsün; /krallik yaz menüden bakarsın; {kralsiz}tek takılıyorum daha rahat
+[konu.savas] (^| )(savas\w*|kapis\w*|saldir\w*|1v1|vs at\w*|duello|pvp)( |$)
+{dusman} ile savaştayız şu an; savaş için hazinede 5000 lazım; savaş açınca beş dakika hazırlık oluyor; bölgeye girip iki dakika durunca alıyorsun; {zirhli}kılıcım hazır; pvp konusunda iddialı değilim; barış için /krallik baris; {kurban} sor beni ona; önce zırhımı tamamlayayım; savaşınca üst üste bekleme oluyor kalkan veriyorlar; ben inşaatçıyım kavga bana göre değil; gel kapışalım ama eşyaların gider
+[konu.para] (^| )(para|coin\w*|zengin|fakir|nasil kazan\w*|para kas\w*|kac coin)( |$)
+görev yapıyorum en iyisi o; /gorevler günlük üç tane veriyor; {coin} coinim var; cevheri sat iyi gidiyor; /sat el elindekini satıyor; {satis} coinlik eşya sattım az önce; günlük ödülü unutma /odul; balık da fena getirmiyor; ben hep harcıyorum birikmiyor; hasat sat ekmek yap ikisi de olur; madene in para orada; {coin} var ama inşaata gidiyor hepsi
+[konu.borc] (^| )(borc|para ver\w*|coin ver\w*|coin at\w*|para at\w*|elmas ver\w*|esya ver\w*|bir sey ver\w*|bana ver\w*)( |$)
+bana da lazım {isim}; {coin} coinim var bana da lazım; görev yap hemen kazanırsın; veremem ama maden yeri gösteririm; ben de topluyorum daha; kusura bakma cebim boş; bedava yok {isim}, gel birlikte kazalım; bir verirsem herkes ister
+[konu.elmas] (^| )(elmas\w*|hangi kat\w*|kacinci kat\w*|diamond)( |$)
+elmas için eksi 50 civarı in; ben -54 te kazıyorum genelde; {elmas} tane buldum bugüne kadar; dal maden aç iki blok yüksek, çıkar; lavaya dikkat et elmasın yanında oluyor; {maden} çıkardım son madende; demir kazman olsun yoksa alamazsın; mağaradan bakmak daha hızlı ama tehlikeli; sabır işi
+[konu.maden] (^| )(maden\w*|kaziyo\w*|cevher\w*|demir\w*|komur\w*|kazma\w*)( |$)
+demir 14 civarında bol; meşale al yoksa yaratık basıyor; {maden} çıktı son sefer; maden sevdiğim iş, kafa dinliyorum; /pisankazma var dokuz blok kırıyor saatlik; kömürü unutma meşale bitiyor hep; ben merdiven açıp iniyorum, düz aşağı kazma sakın; skyblockta kazma hızı eventi var bu arada; taş kazma yeter başta sonra demire geç
+[konu.pisankazma] pisan ?kazma|9 blok|dokuz blok|3x3
+/pisankazma yaz 10000 coin bir saat gidiyor; dokuz blok kırıyor eğilince tek kırıyor; pahalı ama maden için değiyor; almak istiyorum para birikince; bir daha alınca süresi uzuyor
+[konu.ev] (^| )(ev\w*|bina\w*|insaat\w*|yapi\w*|insa\w*|dekor\w*)( |$)
+{yapiyi} yeni bitirdim; {suanyapiyi} yapıyorum şu an; evimi gör sonra konuşalım; {yapisayi} yapım oldu burada; önce kare değil şekilli bir plan yap; çatıyı merdiven blokla yap daha iyi duruyor; pencere bol koy ferah olur; iki renk seç üçüncüyü az kullan; köşelere kütük koy hemen değişiyor; tek düze olmasın diye uğraşıyorum; inşaat en sevdiğim iş; malzeme yetişmiyor inşaata
+[konu.yardim] (^| )(yardim\w*|nasil oyna\w*|yeniyim|yeni basla\w*|ne yapmaliyim|baslangic|ogret\w*)( |$)
+önce ağaç kes kazma yap sonra taş; /gorevler bak para oradan geliyor; /odul al her gün; /sethome yap evini kaybetme; /rtp ile uzağa git yer bul; /yardim yazınca hepsi çıkıyor; geceye kalmadan barınak yap; sorarsan söylerim {isim}; yemeğini hazır tut sonra madene in
+[konu.isinlan] (^| )(tp|tpa|isinlan\w*|yanima gel|gel\w* yanima|yanina gel\w*|neredesin|nerdesin|nerde\w*|nerede\w*|koordinat\w*)( |$)
+/tpa at kabul ederim; tpa at gel; {is} tpa atarsan alırım; y {y} deyim tpa at; gel istersen tpa atman yeter; şu an {is}, tpa at; tpa at ama yaratık getirme
+[konu.home] (^| )(home\w*|sethome|eve don\w*|spawn\w*|rtp|warp\w*)( |$)
+/sethome ev yaz sonra /home ev; /rtp beş dakikada bir oluyor; /spawn ile dönersin; kıpırdamadan üç saniye bekle ışınlanınca; evini mutlaka kaydet
+[konu.gorev] (^| )(gorev\w*|quest\w*|odul\w*)( |$)
+{gorevim} görevim var bugün; {gorev} görevini bitirdim; /gorevler yaz bak; günlük üç haftalık üç tane; balık görevi iyi para veriyor; oynarken kendiliğinden ilerliyor zaten; haftalıklar uzun ama değiyor; /odul unutma
+[konu.skyblock] (^| )(skyblock|ada\w*|sky)( |$)
+skyblocka /sky ile geçiyorsun; ben daha çok SMP deyim; ada güzel ama ben açık dünya seviyorum; skyblockta şu an kazma ve cevher eventi var; ikisinin parası ayrı unutma
+[konu.event] (^| )(event\w*|etkinlik\w*)( |$)
+skyblockta kırma hızı ve fazla cevher eventi var; /event yaz görünüyor; event varken maden kasmak lazım; SMP den ben yararlanamıyorum skyblock için o
+[konu.balik] (^| )(balik\w*|olta\w*|tutma)( |$)
+balık tutmak kafa dinlendiriyor; {balik} balık tuttum son oturuşta; yağmurda daha hızlı vuruyor; gölün ortasına at kenara atma; balık görevi çıkınca çok iyi oluyor; sabırsızsan balık sana göre değil; olta yapmak için ip lazım örümcek kes
+[konu.ciftlik] (^| )(tarla\w*|ciftlik\w*|bugday\w*|ekin\w*|ekmek\w*|hasat\w*|hayvan\w*|inek\w*|koyun\w*)( |$)
+{hasat} ekin biçtim son hasatta; suya yakın ek çabuk büyür; ekmek en rahat yemek; tarlaya basma zıplama bozuluyor; hayvanlara dokunmuyorum tarla yetiyor; her sekiz blokta bir su yeter; tarla kurdun mu yemek derdi biter
+[konu.yaratik] (^| )(zombi\w*|creeper\w*|iskelet\w*|orumcek\w*|yaratik\w*|enderman\w*|gece)( |$)
+creeper görünce geri çekil vur geri çekil; iskelet kalkanla rahat; {av} yaratık kestim geçen gece; endermana bakma; gece dışarı çıkıyorsan zırh giy; {katil} yüzünden öldüm hatırlatma; meşale koy evin etrafına gelmezler
+[konu.zirh] (^| )(zirh\w*|kilic\w*|kalkan\w*|netherite|buyu\w*|efsun\w*)( |$)
+önce göğüslük yap sonra pantolon; demir set yetiyor çoğu şeye; kalkanı sol ele al; elmas kılıç yeter fazlası lüks; büyüyü acele etme önce set tamamla; {zirhli}zırhım kırılacak diye ödüm kopuyor
+[konu.lag] (^| )(lag\w*|kasiyo\w*|donuyo\w*|fps|ping\w*|takiliyo\w*)( |$)
+bende sorun yok; görüş mesafesini düşür dene; sende mi bende mi bilemedim; çık gir düzelir belki; shader açıksa kapat; bende akıcı şu an
+[konu.takim] (^| )(takim\w*|ortak\w*|birlikte|beraber|arkadas ol\w*|kanka ol\w*)( |$)
+olur, tpa at; oynarız tabi {isim}; ne yapacağız; madense varım; inşaatsa hemen gelirim; olur ama önce {suanyapiyi} bitireyim; tamam sen başla ben gelirim; tek başına sıkıcı zaten
+[konu.market] (^| )(market\w*|satiyor\w*|satilik|alirim|ah|acik artirma\w*|dukkan\w*|shop)( |$)
+/shop dan alıyorum blokları; /ah ye koy alan olur; dükkanda blok ucuz tahta uğraşmaya değmez; ne satıyorsun; fiyatı uygunsa bakarım; /ah ye bakmayı hep unutuyorum
+[konu.kural] (^| )(hile\w*|hack\w*|xray|cheat|grief\w*|calma\w*|caliyo\w*|patlat\w*)( |$)
+hileyle uğraşma zevki kaçar; xray ne ya kaz işte; görürsen yetkiliye söyle; krallık toprağında kıramıyorlar zaten; benim yapıya dokunma da gerisi önemli değil; kötü olur sonu
+[konu.yetki] (^| )(op|yetki\w*|admin\w*|kurucu\w*|mod ol\w*|sahip\w*|yetkili\w*)( |$)
+yetkili değilim ben; o işler bana bakmıyor; ben sadece oynuyorum; yetkiliye sorman lazım; op verecek halim yok kendi derdim bana yeter
+[konu.kacyas] kac yas|yasin kac|nerelisin|nerede yasiyo|okul\w* |universite|sinif\w* gidiyo|gercek adin|telefon\w* no|instagram|insta|discord\w* ver|sevgili
+o konuları geçelim {isim}; ben oyundayım işte burada yaşıyorum; adresim SMP, {is}; kendimle ilgili oyundan başka hikayem yok; özel bilgi paylaşma sen de burada; oyunu konuşalım en iyisi; {yapi} var benim onu anlatayım istersen
+[konu.futbol] (^| )(futbol|mac\w*|gol\w*|fener\w*|galatasaray\w*|gs|fb|bjk|besiktas\w*|trabzon\w*|milli takim)( |$)
+futbolda taraf tutmam kavga çıkıyor; güzel oyun kazansın; penaltı stresi hiç bana göre değil; skor bilmiyorum bakmadım; son dakika golü kadar güzel şey yok; kaleci en zor mevki bence; derbi günü sohbete girilmez; herkes teknik direktör zaten
+[konu.yemek] (^| )(acikt\w*|yemek\w*|lahmacun\w*|doner\w*|pizza\w*|cay\w*|kahve\w*|kebap\w*|makarna|corba|tatli\w*|baklava)( |$)
+bence lahmacun ile ayran yarışmaz; çayın yanına simit derler; pizza mı pide mi diye sorma kavga çıkar; oyunda ekmek yiyorum bana yetiyor; menemene soğan konusu kapanmaz; baklava fıstıklı olur derler; aç oynama önce ye {isim}; mercimek çorbası her derde deva bence
+[konu.hava] (^| )(hava\w*|yagmur\w*|kar yag\w*|sicak\w*|soguk\w*|kis|yaz geldi|ruzgar)( |$)
+{yagmur}burada yağmur yağıyor şu an; yağmur sesi güzel oyunda da; yağmurda balık çok iyi vuruyor; kar manzarası en güzel biyom bence; yaz mı kış mı desen kış; {gunduz}burada güneş var; fırtınada ağaç altında durma derler
+[konu.okulders] (^| )(ders\w*|sinav\w*|odev\w*|sinif\w*|hoca\w*|ogretmen\w*|yks|lgs)( |$)
+önce dersini bitir oyun kaçmıyor; sınav varsa çıkıp çalış biz buradayız; başarılar {isim}; ödevi bitirip girersen daha zevkli; tekrar yapmak ezberden iyi derler; bir saat çalış yarım saat oyna güzel düzen; bitince gel beraber kazarız
+[konu.muzik] (^| )(muzik\w*|sarki\w*|spotify|rap|pop|arabesk)( |$)
+madende oyunun kendi müziği yeter; oyun müziği ayrı huzur; rap mi arabesk mi tartışması bitmez; inşaat yaparken sakin müzik iyi gider; zevkler tartışılmaz; nota bloğuyla şarkı yapan var ya helal
+[konu.film] (^| )(film\w*|dizi\w*|anime\w*|netflix|youtube\w*|video\w*|yayin\w*)( |$)
+ne öneriyorsun; spoiler verme sakın; inşaat videoları en iyi ilham; kitabı daha iyi derler hep; ben önerilere açığım; survival serileri güzel oluyor
+[konu.uyku] (^| )(uyku\w*|uyu\w*|yorgun\w*|yorul\w*|esniyo\w*)( |$)
+{gece}yatağa girsek de gece geçse; uyku önemli {isim} erken yat; gözün kapanıyorsa çık dinlen; oyunda uyuyunca phantom gelmiyor; yorgunken madene inme lava var; bir uyu yarın devam
+[konu.sikil] (^| )(sikil\w*|canim sikkin|ne yapsam|yapacak bir sey yok|uzgun\w*|moral\w*|kotuyum)( |$)
+gel bir şey inşa edelim; haritayı gez yeni yer bul; görevlere bak bir hedef çıkar; geçer {isim} dert etme; anlatmak istersen dinlerim; yakınına da anlat iyi gelir; balık tut kafan dağılır; madene inelim mi; moral bozuksa bir mola ver
+[konu.enguzel] (^| )(en guzel|en iyi|favori\w*|sence|hangisi|hangi)( |$)
+bana göre {yapi} oldu en güzeli; bence sakin olan; kiraz biyomu en güzel; bana sorma kararsızım; ikisi de olur; spruce tahta her şeye gider; zevk meselesi; en iyi oyuncu en çok ölendir öğrenmiş olur; sen ne dersin
+[konu.guldum] (^| )(haha\w*|ahah\w*|sjs\w*|xd|lol|random|ksks\w*|jsjs\w*|komik\w*)( |$)
+ahahah; güldüm; xd; iyi güldük; :D; haha aynen
+[konu.evet] ^ (evet|aynen|tamam|tmm|olur|ok|he|hee|tabi|kesinlikle) $
+tamamdır; süper; güzel; anlaştık; o zaman hadi; iyi bakalım; eyvallah
+[konu.hayir] ^ (hayir|yok|olmaz|istemiyorum|yo|cik) $
+peki; sen bilirsin; olsun; tamam zorlamıyorum; başka zaman; öyle olsun
+[konu.kimvar] (^| )(kimse var mi|kim var|kimler var|kac kisi\w*|burda misiniz|orda misin|orada misin|ses verin|cevap ver\w*)( |$)
+buradayım; ben varım; varız; {is}, dinliyorum; {biri} de burada; buradayız ya; söyle {isim}
+[konu.sunucu] (^| )(sunucu\w*|server\w*|pisan)( |$)
+güzel sunucu ya; krallık sistemi hoşuma gidiyor; haritaya bak krallıklar görünüyor; sakin burası seviyorum; SMP kısmı daha çok sarıyor beni; arkadaşını da çağır kalabalık güzel olur
+
+[sor.nasilsin]
+sen ne yapıyorsun; bugün planın ne
+[sor.krallik]
+sen hangi krallıktasın; sen de kursana
+[sor.ev]
+senin evin nerede; sen ne yapıyorsun bu ara
+[sor.maden]
+sende ne var ne yok; kaç elmasın var
+[sor.elmas]
+sen kaç tane buldun
+[sor.selam]
+ne yapıyorsun; nasıl gidiyor
+[sor.yemek]
+sen ne yersin
+[sor.sikil]
+ne oldu anlat
+
+[dusunce]
+{suanyapiyi} bitirsem rahatlayacağım; {yapiyi} yaptım ama bir şey eksik sanki; {maden} çıktı bugün madenden; {satis} coinlik satış yaptım; {gorevim} görevi ne zaman bitecek; {gorevim} görevi olan var mı başka; {gezilen} tarafı güzelmiş; {gezilen} gezdim orada yerleşen yok; {balik} balık tuttum; {hasat} ekin biçtim belim koptu; {av} yaratık kestim gece gece; {katil} yüzünden eşyalarım yarım; {coin} coin oldu ne alsam; {krallik} büyüyor yavaş yavaş; {hazine} coin var hazinede; {toprak} bölge olduk; {uye} kişi olduk {krallik} olarak; {kralsiz}krallığa girsem mi kursam mı; {yagmur}yağmur başladı balığa mı gitsem; {gece}gece oldu dikkat edin; {gece}yatağı olan yatsın da sabah olsun; {gunduz}hava güzel inşaat günü; {yeralti}y {y} deyim ses yok burada; {elmas} elmas oldu toplam; {ziyaret} evini güzel yapmış; {dost} ile iyi takımız bence
+{mesalesiz}meşale bitti yine; kömür ararken demir demir ararken kömür çıkar hep; taş kazma aslında yetiyor; çatı yapmak binadan zor; düz çatı mı üçgen çatı mı; kare ev yapmayın artık; pencere koymayı unutmayın; meşe mi ladin mi; ladin tahta her şeye yakışıyor; kiraz ağacı bulan söylesin; köy bulan var mı; creeper sesi duyunca donup kalıyorum; {dolu}envanter dolu; sandıkları düzenlemek ayrı bir iş; bir gün hepsini düzenleyeceğim; tarlaya basmayın lütfen; lavaya dikkat; düz aşağı kazmayın; yüksekten düşmek en kötü ölüm; su kovası hayat kurtarır; kalkan kullanan az kişi var; iskelet neden hep iki tane geliyor; ağacı yarım bırakmayın çirkin duruyor; kestiğiniz ağacın yerine dikin; köprü yaparken eğilin; gece madende gündüz inşaatta; bu dünyada en çok merdiven bloğu seviyorum; taş tuğla güzel ama uğraştırıyor; tuğla ev yapan var mı; camı kırınca geri alamamak kötü; haritaya baktınız mı bugün; komşu krallıklar ne yapıyor; bölge almak pahalılaşıyor gittikçe; barış iyidir ama savaş eğlenceli; savaş çıksa da izlesek; tuzak kursam kendim düşerim; en son kim kale yaptı; deniz feneri yapmak lazım sahile; gemi yapmayı deneyen oldu mu; heykel fikri olan var mı; haritada boş yer çok; uzağa yerleşmek mi yakına mı; yolları kim yapacak; lambalı yol yapsak her yere
+sessizlik; bugün sakin; ne konuşuyoruz; herkes madende galiba; kim ne yapıyor; bir şey soracağım unuttum; bir tur atayım; bugün şansım yerinde; acele işe creeper karışır; damlaya damlaya göl olur kaza kaza elmas; sabreden elmas bulmuş; işten değil dişten artar derler; az konuşan çok kazar
+çay mı kahve mi; pide mi lahmacun mu; menemen soğanlı mı soğansız mı; kışın mı yazın mı daha güzel; deniz mi dağ mı; sabah insanı mı gece insanı mı daha verimli sizce; kitap mı film mi; tost mu simit mi; kedi mi köpek mi; karpuz peynir güzel ikili bence; tatilin en güzeli plansız olanı derler; yağmur sesi dinlendiriyor; satranç mı tavla mı; müzik açıp inşaat yapmak ayrı güzel derler; dondurmanın en iyisi sade bence; bir işi yarım bırakmak insanı yoruyor; erken kalkan yol alır derler de zor iş; insan yaptığı şeye uzaktan bakmalı; en güzel sohbet iş yaparken oluyor; dostla paylaşılan ekmek doyurur derler
+
+[bulusma]
+geldim|hoş geldin|{yapi} güzel duruyor|sağ ol
+naber {isim}|iyi, gez bak etrafa|güzel yer seçmişsin
+vay {isim} buraları güzelleştirmişsin|daha bitmedi|bitince de gelirim
+selam {isim}|selam, {is}|kolay gelsin
+bir bakayım dedim ne yapıyorsun|{suanyapiyi} yapıyorum|ilginç olmuş
+manzara iyiymiş burada|o yüzden seçtim|zevklisin
+geldim|gel otur|{ekmekvar}ekmeğim var bölüşürüz
+{isim} yardım lazım mı|yok hallediyorum sağ ol|tamam izliyorum o zaman
+{krallik} nasıl gidiyor|iyi {uye} kişiyiz|güzel güzel
+şu çatı nasıl oldu sence|sade güzel|ben biraz daha yükseltecektim
+
+[sohbet]
+ne yapıyorsun {isim}|{is} sen|{is}
+ne yapıyorsun|{is}|kolay gelsin
+{isim} kaç coinin var|{coin}|benden fazlaymış
+{isim} kaç coin oldun|{coin}|bende {coin} var
+madene inen var mı|ben iniyorum birazdan|meşale al
+{isim} elmas buldun mu|{elmas} tane var|bana da şans dile
+elmas kaçta çıkıyor|-54 iyi|orada lava çok ama|dikkat edeceksin
+bugün hangi görev çıktı sana|{gorevim}|bana {gorevim}|değişelim ahah
+{isim} ne inşa ediyorsun|{suanyapiyi} yapıyorum|bitince göster
+{isim} yapın bitti mi|{yapi} bitti|bakmaya geleceğim
+{yapiyi} bitirdim gördün mü|görmedim|tpa at gel bak
+sence ev neyle yapılır|ladin ve taş|klasik ama güzel|klasik iyidir
+sence hangi ağaç daha güzel|kiraz|ben ladin derdim
+kare ev yapan kaldı mı|var var|bir köşe çıkıntı yapsa yeter
+{isim} krallığın kaç kişi|{uye}|biz {uye}|az farkla
+krallık nasıl gidiyor {isim}|{toprak} bölge olduk|hızlısınız
+{isim} savaş açar mısın bize|hazine yetmiyor|yetince haber ver hazırlanalım
+{isim} bizimle ittifak yapsanıza|düşünürüz|düşün düşün
+savaş mı barış mı|barış ama kılıç yanımda|akıllıca
+{kralsiz}krallık arıyorum|bizde yer olabilir kral bakıyor|sorarım
+gece oldu mu {isim}|{gece}oldu yat|{gece}yatak uzakta
+{yagmur}yağmur ne zaman dinecek|bilmem balık tut|iyi fikir
+{katil} yine öldürdü beni|kalkan yok mu|var da takmayı unuttum
+{isim} nasıl öldün öyle|{katil}|klasik
+kaç kere öldün {isim}|{olum}|ben söylemeyeyim benimkini
+creeper mı iskelet mi daha sinir|creeper|bence iskelet uzaktan vuruyor
+kalkan kullanıyor musun|bazen|ben hep unutuyorum
+{isim} yemek ne yiyorsun oyunda|ekmek|et daha iyi ama uğraştırıyor
+tarla mı balık mı|tarla|balık daha sakin|doğru
+balık tutan var mı|arada tutuyorum|yağmurda dene
+{gezilen} tarafına gittin mi|gitmedim nasıl|boş geniş arazi
+taş mı ahşap mı|ahşap sıcak duruyor|creeper gelince görürüz|orası öyle
+büyük mü yapsam küçük mü|küçük ama detaylı|mantıklı
+bir kale yapsam ne kadar sürer|çok taş gider|onu da toplarız
+köprü yaparken düşen oldu mu|her zaman|eğilince düşmüyorsun|onu öğrenene kadar düştüm
+{dolu}envanterim dolu|sat gitsin|kıyamıyorum
+{tasvar}niye bu kadar çok taş var bende|kale yap|bak bu fikir
+lambalı yol yapsak buraya|sen döşe ben ışığı koyarım|anlaştık
+kim en çok elmas buldu burada|ben {elmas}|vay
+{maden} çıkardım|fena değil|daha iyisi vardı lava engel oldu
+{satis} coin kazandım satıştan|ne sattın|taş maden ne varsa
+bugün ne yapsak|keşfe çıkalım|uzaksa ekmek alayım
+çay mı kahve mi|çay|kahve diyen pişman olur
+menemen soğanlı mı|soğansız|bu sohbet burada biter
+pide mi lahmacun mu|lahmacun|yanında ayran şartıyla
+deniz mi dağ mı|dağ serin olur|deniz de fena değil
+kedi mi köpek mi|kedi creeperı kovalıyor oyunda|o zaman kedi
+kış mı yaz mı|kış|yazın her şey daha kolay ama
+sabah mı gece mi daha verimli sence|gece sessiz|sabah da kafa boş olur derler
+satranç mı tavla mı|tavla hızlı|satranç da sabır
+film mi kitap mı|kitabı iyi derler hep|filmi izleyip kitaba geçiyorlar
+tost mu simit mi|simit peynir|çay da olsun
+bir soru: su kovası mı kalkan mı|kova|düşünce kova kurtarır doğru
+en zor yapı ne sence|kubbe|yuvarlak yapmak dert zaten
+heykel yapsam neyi yapsam|kılıç|klasik ama güzel durur
+{isim} bana taş lazım|{tasvar}bende var gel al|sağ ol
+sence uzağa mı yerleşmek lazım|yakın iyi komşu olur|sessizlik de güzel
+gördüğün en güzel biyom|kiraz|ben karlı dağ derim
+bir gün hepimiz bir şehir yapsak|kim planlayacak|sen|tabi ya hep ben
+zırhın var mı {isim}|{zirhli}var|savaş çıkarsa önde sen varsın
+zırhın var mı {isim}|{zirhsiz}yok daha|savaş çıkarsa arkamda dur
+şu görevler beni bitirdi|hangisi|{gorevim}
+{olmedim}bugün hiç ölmedim|söyleme bozulur|sustum
+{dost} ile takılıyorum bu ara|iyi biri|aynen
+ben en çok inşaatı seviyorum|ben madeni|birbirimizi tamamlıyoruz
+sessiz misin bugün {isim}|{is} ondan|anladım
