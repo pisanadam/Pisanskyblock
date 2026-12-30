@@ -89,6 +89,7 @@ public final class EventManager implements Listener, CommandExecutor, TabComplet
 
     private final PisanCore plugin;
     private final File file;
+    private boolean loaded;
     private static final List<String> MODES = List.of(InventoryManager.SKY, InventoryManager.SMP);
     private final Map<String, EnumMap<Kind, Ev>> active = Map.of(InventoryManager.SKY, new EnumMap<>(Kind.class), InventoryManager.SMP, new EnumMap<>(Kind.class));
     private EnumMap<Kind, Ev> active(Player p) { return active.get(plugin.store().mode(p.getUniqueId())); }
@@ -108,6 +109,7 @@ public final class EventManager implements Listener, CommandExecutor, TabComplet
     // ======================= yasam dongusu =======================
     public void start() {
         load();
+        loaded = true;
         for (Ev h : all()) if (h.kind == Kind.HUNI) writeHopper(h.mode, hopperFor(h.value));
         hookShop();
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
@@ -144,6 +146,7 @@ public final class EventManager implements Listener, CommandExecutor, TabComplet
     }
 
     private void save() {
+        if (!loaded) return; // yuklenmeden kapanirsa kayitli etkinlikleri bos listeyle ezme
         YamlConfiguration y = new YamlConfiguration();
         for (Ev e : all()) {
             String k = e.mode + "." + e.kind.name().toLowerCase(Locale.ROOT);
