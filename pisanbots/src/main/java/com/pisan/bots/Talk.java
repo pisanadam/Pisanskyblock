@@ -270,7 +270,7 @@ final class Talk {
         if (s == null) return;
         long at = say(b, s, 12 + rnd.nextInt(35) + later, to);
         b.mem.bond(p.getName(), rnd.nextInt(3) == 0 ? 1 : 0);
-        String q = key != null && rnd.nextInt(10) < 3 ? pick("sor" + key.substring(4), b, f) : null; // karsi soru
+        String q = key != null && at - tick < 130 && rnd.nextInt(10) < 3 ? pick("sor" + key.substring(4), b, f) : null; // karsi soru
         if (q != null) say(b, q, 25, to);
     }
     /** Gercek oyuncu girdi: selam verirler. */

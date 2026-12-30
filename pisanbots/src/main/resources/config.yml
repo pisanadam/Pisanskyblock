@@ -5,6 +5,6 @@ en-fazla: 10
 # Son gercek oyuncu ciktiktan kac dakika sonra botlar da ciksin
 bos-dakika: 30
 # Krallik kuracak 10 bota bir kereligine verilen kurulus parasi (SMP Coin). 0 = verme
-kral-destek: 4500
+kral-destek: 0
 # Konsola botlarin ne yaptigini yaz
 ayrinti: false

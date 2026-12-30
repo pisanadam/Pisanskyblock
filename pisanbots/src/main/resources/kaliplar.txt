@@ -74,7 +74,7 @@ görüşürüz {isim}; bb; kib {isim}; iyi geceler; yine bekleriz; hadi görüş
 rica ederim; ne demek; lafı olmaz; eyvallah; estağfurullah; her zaman {isim}; önemli değil; sen de sağ ol
 [konu.ozur] (^| )(ozur|kusura bakma|pardon|sorry|affet)( |$)
 önemli değil; olur öyle; boş ver; dert etme {isim}; tamam unuttum gitti; sorun yok
-[konu.kufur] (^| )(aptal|salak|gerizekali|mal|ezik|noob|cop|lan|sus|kapa ceneni|oc|amk|aq|mk|siktir|sie|pic)( |$)
+[konu.kufur] (^| )(aptal\w*|salak\w*|gerizekali\w*|mal|malsin|ezik\w*|noob\w*|cop|lan|sus|kapa ceneni|oc|amk|aq|mk|siktir|sie|pic)( |$)
 sakin ol; ayıp oluyor; güzel konuşalım; tamam sinirlenme; olur mu öyle {isim}; kavga etmeyelim oyun oynuyoruz; hadi sen kazandın; bir su iç geç; bunu duymamış olayım; öyle deme
 
 [konu.krallikkur] krallik\w* (nasil|kur\w*|yap\w*)|nasil krallik|kralligi kur
@@ -90,7 +90,7 @@ görev yapıyorum en iyisi o; /gorevler günlük üç tane veriyor; {coin} coini
 [konu.borc] (^| )(borc|para ver\w*|coin ver\w*|coin at\w*|para at\w*|elmas ver\w*|esya ver\w*|bir sey ver\w*|bana ver\w*)( |$)
 bana da lazım {isim}; {coin} coinim var bana da lazım; görev yap hemen kazanırsın; veremem ama maden yeri gösteririm; ben de topluyorum daha; kusura bakma cebim boş; bedava yok {isim}, gel birlikte kazalım; bir verirsem herkes ister
 [konu.elmas] (^| )(elmas\w*|hangi kat\w*|kacinci kat\w*|diamond)( |$)
-elmas için eksi 50 civarı in; ben -54 te kazıyorum genelde; {elmas} tane buldum bugüne kadar; dal maden aç iki blok yüksek, çıkar; lavaya dikkat et elmasın yanında oluyor; {maden} çıkardım son madende; demir kazman olsun yoksa alamazsın; mağaradan bakmak daha hızlı ama tehlikeli; sabır işi
+elmas için eksi 50 civarı in; -54 civarı en iyisi; {elmas} tane buldum bugüne kadar; dal maden aç iki blok yüksek, çıkar; lavaya dikkat et elmasın yanında oluyor; {maden} çıkardım son madende; demir kazman olsun yoksa alamazsın; mağaradan bakmak daha hızlı ama tehlikeli; sabır işi
 [konu.maden] (^| )(maden\w*|kaziyo\w*|cevher\w*|demir\w*|komur\w*|kazma\w*)( |$)
 demir 14 civarında bol; meşale al yoksa yaratık basıyor; {maden} çıktı son sefer; maden sevdiğim iş, kafa dinliyorum; /pisankazma var dokuz blok kırıyor saatlik; kömürü unutma meşale bitiyor hep; ben merdiven açıp iniyorum, düz aşağı kazma sakın; skyblockta kazma hızı eventi var bu arada; taş kazma yeter başta sonra demire geç
 [konu.pisankazma] pisan ?kazma|9 blok|dokuz blok|3x3

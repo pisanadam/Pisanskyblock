@@ -43,6 +43,7 @@ final class Plans {
             case "kampalani" -> p.camp(); case "kapi" -> p.gate(); case "sur" -> p.walls(); case "kale" -> p.castle(); case "gemi" -> p.ship();
             case "anit" -> p.obelisk(); case "lamba" -> p.lamps(); case "arma" -> p.banner(tag == null || tag.isEmpty() ? "PSN" : tag); case "ambar" -> p.barn(); default -> p.fountain();
         }
+        p.gatherable(kind.equals("arma"));
         p.bounds();
         return p;
     }
@@ -466,6 +467,50 @@ final class Plans {
         for (int y = 0; y < 6; y++) { StringBuilder s = new StringBuilder().append(bg); for (char c : tag.toCharArray()) { String g = FONT.getOrDefault(c, FONT.get('X')); for (int x = 0; x < 5; x++) s.append(y == 0 || y == 5 ? bg : g.charAt((y - 1) * 5 + x) == '1' ? ink : bg); s.append(bg); } rows[y] = s.toString(); }
         art(rows, t);
     }
+
+    // ======================= toplanabilir malzeme =======================
+    /** Tasarimdaki her blogu, oyuncunun kendi kesip kazip uretebilecegi bir bloga cevirir. Renkler: beyaz diyorit, pembemsi granit, gri andezit, ahsap. */
+    private void gatherable(boolean sign) {
+        Map<Material, Material> to = new LinkedHashMap<>(); Map<Material, Integer> n = new HashMap<>();
+        if (sign) { int k = 0; Map<Material, Integer> c = needs(); List<Material> l = new ArrayList<>(c.keySet()); l.sort(Comparator.comparingInt(x -> -c.get(x))); for (Material x : l) to.put(x, k++ == 0 ? COBBLESTONE : k == 2 ? w("PLANKS") : w("LOG")); }
+        else for (Cell c : cells.values()) to.computeIfAbsent(c.m, this::natural);
+        for (Cell c : cells.values()) n.merge(to.getOrDefault(c.m, c.m), 1, Integer::sum);
+        for (var e : to.entrySet()) { // cok isteyen pahali malzeme yerine kolay olani
+            Material x = e.getValue(); int k = n.getOrDefault(x, 0); String s = x.name();
+            int cap = s.startsWith("STONE") || s.equals("SMOOTH_STONE") ? 96 : s.startsWith("POLISHED") || s.equals("ANDESITE") || s.equals("DIORITE") || s.equals("GRANITE") ? 80 : s.endsWith("_WOOL") ? 10 : s.equals("GLASS") ? 18 : s.endsWith("_LEAVES") ? 160 : 1 << 20;
+            if (k > cap) e.setValue(x == GLASS ? GLASS_PANE : fallback(x, wood));
+        }
+        for (var e : new ArrayList<>(cells.entrySet())) { Cell c = e.getValue(); Material m = to.getOrDefault(c.m, c.m); if (m != c.m) e.setValue(new Cell(c.x, c.y, c.z, m, c.face, c.top, c.yaw, c.late)); }
+    }
+    private Material natural(Material m) {
+        String s = m.name();
+        if (m == AIR || m == STRUCTURE_VOID || m == FARMLAND || m == WHEAT || m == WATER) return m;
+        for (String t : new String[]{"SPRUCE", "DARK_OAK", "OAK", "BIRCH", "STRIPPED"}) if (s.startsWith(t + "_") && !s.startsWith(wood + "_")) { String part = s.replace("STRIPPED_", ""); for (String q : new String[]{"PLANKS", "LOG", "STAIRS", "SLAB", "FENCE_GATE", "FENCE", "DOOR", "LEAVES"}) if (part.endsWith("_" + q)) return t.equals("STRIPPED") ? w("PLANKS") : w(q); }
+        if (s.endsWith("_BED")) return WHITE_BED;
+        if (s.endsWith("GLASS_PANE")) return GLASS_PANE; if (s.endsWith("GLASS")) return GLASS;
+        if (s.endsWith("_WOOL")) return s.startsWith("RED") || s.startsWith("ORANGE") || s.startsWith("PINK") ? RED_WOOL : s.startsWith("YELLOW") || s.startsWith("LIME") ? YELLOW_WOOL : s.startsWith("BLUE") || s.startsWith("CYAN") || s.startsWith("PURPLE") ? BLUE_WOOL : s.startsWith("WHITE") ? WHITE_WOOL : w("PLANKS");
+        if (s.endsWith("_CONCRETE") || s.endsWith("_TERRACOTTA")) return s.startsWith("WHITE") || s.startsWith("LIGHT_GRAY") || s.startsWith("LIGHT_BLUE") ? POLISHED_DIORITE : s.startsWith("RED") || s.startsWith("ORANGE") || s.startsWith("PINK") || s.startsWith("PURPLE") ? POLISHED_GRANITE : s.startsWith("BLACK") || s.startsWith("GRAY") ? COBBLESTONE : s.startsWith("BLUE") || s.startsWith("CYAN") ? POLISHED_ANDESITE : s.startsWith("BROWN") ? w("LOG") : w("PLANKS");
+        if (s.endsWith("_STAIRS") && !s.startsWith(wood)) return s.startsWith("STONE_BRICK") ? STONE_BRICK_STAIRS : s.contains("BRICK_") && !s.contains("DEEP") ? w("STAIRS") : COBBLESTONE_STAIRS;
+        if (s.endsWith("_SLAB") && !s.startsWith(wood)) return s.startsWith("STONE_BRICK") ? STONE_BRICK_SLAB : s.contains("BRICK_") && !s.contains("DEEP") ? w("SLAB") : COBBLESTONE_SLAB;
+        return switch (m) {
+            case CRACKED_STONE_BRICKS, MOSSY_STONE_BRICKS, CHISELED_STONE_BRICKS -> STONE_BRICKS;
+            case MOSSY_COBBLESTONE, DEEPSLATE_BRICKS, DEEPSLATE_TILES, SANDSTONE, SMOOTH_SANDSTONE, CUT_SANDSTONE, SNOW_BLOCK -> COBBLESTONE;
+            case SMOOTH_STONE, COPPER_BLOCK, IRON_BLOCK -> POLISHED_ANDESITE; case QUARTZ_PILLAR -> POLISHED_DIORITE; case BRICKS, GOLD_BLOCK -> POLISHED_GRANITE; case MUD_BRICKS, MOSS_BLOCK -> w("PLANKS");
+            case GLOWSTONE, SEA_LANTERN -> LANTERN; case BOOKSHELF, ANVIL, HAY_BLOCK -> BARREL; case FLOWER_POT -> TORCH; default -> m;
+        };
+    }
+    /** Bulunamayan malzemenin yerine ne konur; null: yerine konacak sey yok, AIR: bos birak. */
+    static Material fallback(Material m, String wood) {
+        String s = m.name();
+        if (m == STONE_BRICK_STAIRS) return COBBLESTONE_STAIRS; if (m == STONE_BRICK_SLAB) return COBBLESTONE_SLAB;
+        if (s.endsWith("_BED") || Set.of(POPPY, DANDELION, AZURE_BLUET, OXEYE_DAISY, CORNFLOWER, ALLIUM, RED_TULIP, PINK_TULIP, FERN, WATER, CAMPFIRE).contains(m)) return AIR;
+        if (s.endsWith("_WOOL") || m == POLISHED_DIORITE || m == POLISHED_GRANITE || m == DIORITE || m == GRANITE || m == BARREL) return material(wood + "_PLANKS");
+        if (m == GLASS || m == GLASS_PANE || s.endsWith("_LEAVES")) return material(wood + "_FENCE");
+        if (m == LANTERN) return TORCH;
+        if (m == STONE || m == STONE_BRICKS || m == POLISHED_ANDESITE || m == ANDESITE || m == GRAVEL || m == COARSE_DIRT) return COBBLESTONE;
+        return null;
+    }
+    private static Material material(String n) { Material m = Material.matchMaterial(n); return m == null ? OAK_PLANKS : m; }
 
     /** Malzeme listesi (ozel hucreler haric). */
     Map<Material, Integer> needs() { Map<Material, Integer> n = new LinkedHashMap<>(); for (Cell c : cells.values()) if (c.m != AIR && c.m != STRUCTURE_VOID && c.m != FARMLAND && c.m != WHEAT && c.m != WATER) n.merge(c.m, 1, Integer::sum); return n; }

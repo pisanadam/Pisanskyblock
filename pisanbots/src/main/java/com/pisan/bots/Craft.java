@@ -78,7 +78,7 @@ final class Craft {
         return true;
     }
     /** Ara urun olarak uretmeye deger esyalar (blok-kulce donusumleri dolasip durmasin). */
-    private static boolean worth(Material m) { return m == Material.STICK || Tag.PLANKS.isTagged(m) || Tag.WOODEN_SLABS.isTagged(m) || m == Material.PAPER || m == Material.IRON_NUGGET || m == Material.TORCH || Tag.WOOL.isTagged(m) || m == Material.STONE_BRICKS || m == Material.BOOK; }
+    private static boolean worth(Material m) { return m == Material.STICK || Tag.PLANKS.isTagged(m) || Tag.WOODEN_SLABS.isTagged(m) || m == Material.PAPER || m == Material.IRON_NUGGET || m == Material.TORCH || Tag.WOOL.isTagged(m) || m == Material.STONE_BRICKS || m == Material.WHITE_WOOL || m.name().endsWith("_DYE") || m == Material.IRON_NUGGET || m.name().startsWith("POLISHED_"); }
     private static List<Material> options(RecipeChoice c) {
         if (c instanceof RecipeChoice.MaterialChoice x) return x.getChoices();
         if (c instanceof RecipeChoice.ExactChoice x) { List<Material> l = new ArrayList<>(); for (ItemStack i : x.getChoices()) l.add(i.getType()); return l; }

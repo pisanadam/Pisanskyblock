@@ -145,7 +145,7 @@ final class Bot {
 
     // ======================= refleksler =======================
     LivingEntity foe; private int foeFor, blocked; private double foeDist; private final Map<Integer, Integer> ignore = new HashMap<>();
-    private boolean fighting, eating;
+    private boolean fighting, eating, surfacing;
     private int strafe = 1;
     /** Bu oyuncu dusman mi (savas ya da kendini savunma). */
     final Map<UUID, Long> angry = new HashMap<>();
@@ -160,6 +160,14 @@ final class Bot {
         eating = false;
         int food = body.getFoodData().getFoodLevel();
         if (!near && !body.isInWater() && (food <= 14 || food < 20 && hp() < 0.65) && now % 10 == 0 && hands.eat()) { eating = true; nav.hands.stop(); return true; }
+
+        // bogulma: suda nefes azaldiysa yukari; kum/cakil altinda kaldiysa kendini kazip cikarir
+        if (body.isUnderWater() && body.getAirSupply() < 110) surfacing = true;
+        if (surfacing) {
+            if (!body.isUnderWater()) { if (body.getAirSupply() > 200) surfacing = false; if (surfacing && body.isInWater()) { body.jump = true; return true; } }
+            else { body.jump = true; BlockPos up = BlockPos.containing(body.getEyePosition()).above(); if ((nav.view.cell(up) & (Cells.PASS | Cells.WATER)) == 0) hands.dig(up); return true; }
+        }
+        if (body.isInWall()) { hands.dig(BlockPos.containing(body.getEyePosition())); return true; }
 
         if (now % 6 == 0) scan();
         if (foe == null) { fighting = false; return false; }

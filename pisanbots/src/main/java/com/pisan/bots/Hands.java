@@ -103,10 +103,12 @@ final class Hands {
     // ======================= kirma =======================
     enum R { RUN, DONE, FAIL }
 
+    private BlockPos target;
     R dig(BlockPos p) {
+        if (!p.equals(target)) { target = p.immutable(); fails = 0; }
         BlockState s = Cells.at(me.level(), p);
         if (s.isAir() || !s.getFluidState().isEmpty() && s.canBeReplaced()) { stop(); return R.DONE; }
-        if (!reach(p)) { stop(); return R.FAIL; }
+        if (!reach(p)) { stop(); err = "uzak"; return R.FAIL; }
         if (cool > 0) return R.RUN;
         me.look(aim(p));
         if (!p.equals(digging) || digState != s) {
@@ -118,20 +120,21 @@ final class Hands {
             me.getBukkitEntity().swingMainHand();
             BlockState now = Cells.at(me.level(), p);
             if (now != s) { digging = null; fails = 0; return now.isAir() ? R.DONE : R.RUN; }
-            if (fails > 6) { fails = 0; stop(); return R.FAIL; } // korumali / geri gelen blok
+            if (fails > 6) { fails = 0; stop(); err = "geri geldi"; return R.FAIL; } // korumali / geri gelen blok
         }
         float d = s.getDestroyProgress(me, me.level(), p);
-        if (d <= 0) { stop(); return R.FAIL; }
+        if (d <= 0) { stop(); err = "kirilmaz"; return R.FAIL; }
         progress += d;
         if (me.tickCount % 5 == 0) me.getBukkitEntity().swingMainHand();
         if (progress < 1) return R.RUN;
         me.gameMode.handleBlockBreakAction(digging, Action.STOP_DESTROY_BLOCK, side(p), me.level().getMaxY(), 0);
         digging = null; cool = 5;
-        if (Cells.at(me.level(), p) == s) return fails > 6 ? R.FAIL : R.RUN;
+        if (Cells.at(me.level(), p) == s) me.gameMode.destroyBlock(p); // sure tikle doldu; sunucu gercek saatle olctugu icin geride kalmis olabilir
+        if (Cells.at(me.level(), p) == s) { err = "sunucu kirmadi" + fails; return fails > 6 ? R.FAIL : R.RUN; }
         fails = 0;
         return R.DONE;
     }
-    private int fails;
+    private int fails; String err = "";
 
     void stop() {
         if (digging != null) { me.gameMode.handleBlockBreakAction(digging, Action.ABORT_DESTROY_BLOCK, Direction.UP, me.level().getMaxY(), 0); digging = null; }

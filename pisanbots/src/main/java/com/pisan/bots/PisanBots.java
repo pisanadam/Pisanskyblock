@@ -107,7 +107,7 @@ public final class PisanBots extends JavaPlugin implements Listener {
     }
     /** Krallik kuracak bota bir kereligine kurulus parasi (ayar: kral-destek). */
     void support(Bot b) {
-        double n = getConfig().getDouble("kral-destek", 4500);
+        double n = getConfig().getDouble("kral-destek", 0);
         if (n <= 0 || b.mem.stat("destek") > 0) return;
         b.mem.add("destek", (long) n); realm.core.store().deposit(b.who.id, "smp", n);
     }
