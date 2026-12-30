@@ -6,16 +6,21 @@ import org.bukkit.boss.BarStyle;
 import org.bukkit.boss.BossBar;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.Ageable;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.command.*;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Enemy;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
@@ -25,7 +30,11 @@ import org.bukkit.potion.PotionEffectType;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Method;
+import java.time.LocalDate;
+import java.time.Period;
+import java.time.ZonedDateTime;
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Sureli sunucu etkinlikleri (op):
@@ -33,6 +42,7 @@ import java.util.*;
  *  /event kazma <seviye> <dk>     -> herkese Haste (hizli kazma)
  *  /event anahtar <carpan> <dk>   -> anahtar dusme sansi carpani
  *  /event gorev <kaz|oldur|hasat> <adet> <dk>  -> tamamlayana ELINDEKI esya odul
+ *  /event maden <hiz> <cevher> <sure>  -> blok kirma hizi + cevher dusurme carpani (sure: 30ay, 30gun, 60dk)
  *  /event durdur <tur|hepsi>     /event  -> aktif etkinlikler
  * Sona sky|smp eklenirse o modda, yazilmazsa komutu yazanin modunda baslar; diger mod gormez ve etkilenmez.
  * Bossbar + sohbet duyurulari; yeniden baslatmada devam eder (events.yml).
@@ -41,24 +51,29 @@ public final class EventManager implements Listener, CommandExecutor, TabComplet
 
     enum Kind {
         SATIS("&6Satış Bonusu", BarColor.YELLOW), KAZMA("&bHızlı Kazma", BarColor.BLUE),
-        ANAHTAR("&dAnahtar Şansı", BarColor.PINK), GOREV("&aGörev", BarColor.GREEN), HUNI("&eHızlı Huni", BarColor.YELLOW);
+        ANAHTAR("&dAnahtar Şansı", BarColor.PINK), GOREV("&aGörev", BarColor.GREEN), HUNI("&eHızlı Huni", BarColor.YELLOW),
+        MADEN("&bMaden Şenliği", BarColor.BLUE);
         final String title; final BarColor color;
         Kind(String t, BarColor c) { title = t; color = c; }
         static Kind of(String s) {
             return switch (s.toLowerCase(Locale.ROOT)) {
                 case "satis", "satış", "sell" -> SATIS; case "kazma", "hiz", "haste" -> KAZMA;
-                case "anahtar", "key" -> ANAHTAR; case "gorev", "görev", "quest" -> GOREV; case "huni", "hopper" -> HUNI; default -> null;
+                case "anahtar", "key" -> ANAHTAR; case "gorev", "görev", "quest" -> GOREV; case "huni", "hopper" -> HUNI;
+                case "maden", "cevher", "kirma" -> MADEN; default -> null;
             };
         }
     }
 
     static final class Ev {
         final Kind kind; final String mode; final double value; final long start, end;
+        double ore = 1; // MADEN: cevher carpani (value = kirma hizi)
         String task; int target; ItemStack reward;
         final Map<UUID, Integer> progress = new HashMap<>();
         final Set<UUID> done = new HashSet<>();
         transient BossBar bar; transient long lastAnnounceMin = -1;
         Ev(Kind k, String m, double v, long s, long e) { kind = k; mode = m; value = v; start = s; end = e; }
+        /** Uzun sureli: bossbar/duyuru yok, giriste bilgi verilir. */
+        boolean quiet() { return kind == Kind.HUNI || kind == Kind.MADEN && end - start > 86400000L; }
     }
 
     private static final Set<Material> MINE = EnumSet.noneOf(Material.class);
@@ -101,6 +116,7 @@ public final class EventManager implements Listener, CommandExecutor, TabComplet
     public void shutdown() {
         save();
         for (Ev e : all()) if (e.bar != null) e.bar.removeAll();
+        for (Player p : Bukkit.getOnlinePlayers()) breakSpeed(p, 1);
     }
 
     private void load() {
@@ -118,6 +134,7 @@ public final class EventManager implements Listener, CommandExecutor, TabComplet
             if (kind == null || s == null) continue;
             if (s.getLong("end") <= System.currentTimeMillis()) { if (kind == Kind.HUNI) writeHopper(mode, null); continue; }
             Ev e = new Ev(kind, mode, s.getDouble("value"), s.getLong("start"), s.getLong("end"));
+            e.ore = s.getDouble("ore", 1);
             e.task = s.getString("task"); e.target = s.getInt("target"); e.reward = s.getItemStack("reward");
             ConfigurationSection pr = s.getConfigurationSection("progress");
             if (pr != null) for (String u : pr.getKeys(false)) e.progress.put(UUID.fromString(u), pr.getInt(u));
@@ -131,6 +148,7 @@ public final class EventManager implements Listener, CommandExecutor, TabComplet
         for (Ev e : all()) {
             String k = e.mode + "." + e.kind.name().toLowerCase(Locale.ROOT);
             y.set(k + ".value", e.value); y.set(k + ".start", e.start); y.set(k + ".end", e.end);
+            if (e.kind == Kind.MADEN) y.set(k + ".ore", e.ore);
             if (e.kind == Kind.GOREV) {
                 y.set(k + ".task", e.task); y.set(k + ".target", e.target); y.set(k + ".reward", e.reward);
                 for (var p : e.progress.entrySet()) y.set(k + ".progress." + p.getKey(), p.getValue());
@@ -141,7 +159,7 @@ public final class EventManager implements Listener, CommandExecutor, TabComplet
     }
 
     // ======================= metinler =======================
-    private static String num(double d) { return d == Math.floor(d) ? String.valueOf((long) d) : String.format(Locale.ROOT, "%.1f", d); }
+    private static String num(double d) { return d == Math.floor(d) ? String.valueOf((long) d) : String.format(Locale.ROOT, "%.2f", d).replaceAll("0+$", ""); }
 
     private String describe(Ev e) {
         return switch (e.kind) {
@@ -150,6 +168,7 @@ public final class EventManager implements Listener, CommandExecutor, TabComplet
             case ANAHTAR -> "Anahtar düşme şansı &f" + num(e.value) + " kat";
             case GOREV -> taskText(e) + " &7» Ödül: &f" + rewardName(e.reward);
             case HUNI -> "Huniler &f" + num(e.value) + "x &7hızlı eşya taşıyor";
+            case MADEN -> "Kırma hızı &f" + num(e.value) + "x&7, cevher düşürme &f" + num(e.ore) + "x&7";
         };
     }
 
@@ -167,6 +186,11 @@ public final class EventManager implements Listener, CommandExecutor, TabComplet
 
     private static String left(long ms) {
         long s = Math.max(0, ms / 1000);
+        if (s >= 60 * 86400) {
+            LocalDate now = LocalDate.now();
+            Period d = Period.between(now, now.plusDays(s / 86400));
+            return d.toTotalMonths() + " ay" + (d.getDays() > 0 ? " " + d.getDays() + " gün" : "");
+        }
         if (s >= 86400) return (s / 86400) + " gün " + ((s % 86400) / 3600) + " sa";
         if (s >= 3600) return (s / 3600) + " sa " + ((s % 3600) / 60) + " dk";
         return s >= 60 ? (s / 60) + " dk " + (s % 60) + " sn" : s + " sn";
@@ -187,7 +211,7 @@ public final class EventManager implements Listener, CommandExecutor, TabComplet
                 active.get(e.mode).remove(e.kind); changed = true;
                 continue;
             }
-            if (e.kind == Kind.HUNI) continue; // uzun sureli: bossbar/duyuru yok, giriste bilgi verilir
+            if (e.quiet()) continue;
             if (e.bar == null) e.bar = Bukkit.createBossBar("", e.kind.color, BarStyle.SEGMENTED_10);
             double frac = (double) (e.end - now) / Math.max(1, e.end - e.start);
             e.bar.setProgress(Math.max(0, Math.min(1, frac)));
@@ -206,7 +230,84 @@ public final class EventManager implements Listener, CommandExecutor, TabComplet
                 broadcast(e.mode, e.kind.title + " &7» " + describe(e) + " &8| &eKalan: " + (minLeft + 1) + " dk");
             }
         }
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            Ev e = miningEvent(p);
+            breakSpeed(p, e == null ? 1 : e.value);
+        }
         if (changed) save();
+    }
+
+    // ======================= maden (kirma hizi + cevher) =======================
+    /** Oyuncunun su an bulundugu moddaki maden etkinligi; mod lobisinde null. */
+    private Ev miningEvent(Player p) {
+        EnumMap<Kind, Ev> m = active.get(plugin.separator().group(p));
+        return m == null ? null : m.get(Kind.MADEN);
+    }
+
+    /**
+     * Kirma hizi carpani (1 = normal). Hiz istemcide de hesaplandigi icin 1.20.5+ oyuncuya block_break_speed ozelligi,
+     * bu ozelligi bilmeyen eski istemciye en yakin Acele (Haste) seviyesi verilir (seviye basina +%20).
+     */
+    private void breakSpeed(Player p, double mult) {
+        AttributeInstance at = p.getAttribute(Attribute.BLOCK_BREAK_SPEED);
+        if (at == null) return;
+        NamespacedKey key = new NamespacedKey(plugin, "event_break_speed");
+        boolean legacy = mult != 1 && protocol(p) < 766;
+        double want = legacy ? 0 : mult - 1;
+        AttributeModifier cur = at.getModifier(key);
+        if (cur == null ? want != 0 : cur.getAmount() != want) {
+            if (cur != null) at.removeModifier(key);
+            if (want != 0) at.addTransientModifier(new AttributeModifier(key, want, AttributeModifier.Operation.MULTIPLY_SCALAR_1));
+        }
+        int haste = legacy ? (int) Math.round((mult - 1) / 0.2) : 0;
+        if (haste > 0) p.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, 60, haste - 1, true, false, true));
+    }
+
+    /** Oyuncunun gercek istemci protokolu (ViaVersion); ViaVersion yoksa guncel sayilir. */
+    private static int protocol(Player p) {
+        try {
+            Plugin via = Bukkit.getPluginManager().getPlugin("ViaVersion");
+            if (via == null) return Integer.MAX_VALUE;
+            ClassLoader cl = via.getClass().getClassLoader();
+            Object api = Class.forName("com.viaversion.viaversion.api.Via", true, cl).getMethod("getAPI").invoke(null);
+            int v = (int) Class.forName("com.viaversion.viaversion.api.ViaAPI", true, cl).getMethod("getPlayerVersion", UUID.class).invoke(api, p.getUniqueId());
+            return v <= 0 ? Integer.MAX_VALUE : v;
+        } catch (Throwable t) { return Integer.MAX_VALUE; }
+    }
+
+    /**
+     * Cevher carpani: 1.5x = her esya icin ortalama %50 fazla (kesirli kisim sansla). Skill cift dusurmesinden sonra calisir.
+     * Blogun kendisi dusuyorsa (Ipeksi Dokunus, antik kalinti) bonus yok: koy-kir ile sonsuz cogaltilirdi.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onOreDrop(BlockDropItemEvent e) {
+        Material block = e.getBlockState().getType();
+        if (!block.name().endsWith("_ORE")) return;
+        Ev ev = miningEvent(e.getPlayer());
+        if (ev == null || ev.ore <= 1) return;
+        for (Item it : e.getItems()) {
+            ItemStack st = it.getItemStack();
+            if (st.getType() == block) continue;
+            double extra = st.getAmount() * (ev.ore - 1);
+            int add = (int) extra + (ThreadLocalRandom.current().nextDouble() < extra - (int) extra ? 1 : 0);
+            if (add <= 0) continue;
+            st.setAmount(Math.min(st.getMaxStackSize(), st.getAmount() + add));
+            it.setItemStack(st);
+        }
+    }
+
+    /** "30ay", "30gun", "12saat", "60dk"; birimsiz sayi gun sayilir. Bitis zamani (ms), gecersizse NumberFormatException. */
+    private static long endOf(String s, long now) {
+        String t = s.toLowerCase(Locale.ROOT).replace(',', '.'), n = t.replaceAll("[^0-9.]+$", ""), unit = t.substring(n.length());
+        double v = Double.parseDouble(n);
+        if (v <= 0) throw new NumberFormatException(s);
+        return switch (unit) {
+            case "ay" -> ZonedDateTime.now().plusMonths(Integer.parseInt(n)).toInstant().toEpochMilli();
+            case "", "gun", "gün", "g" -> now + (long) (v * 86400000L);
+            case "saat", "sa" -> now + (long) (v * 3600000L);
+            case "dk" -> now + (long) (v * 60000L);
+            default -> throw new NumberFormatException(s);
+        };
     }
 
     // ======================= huni (spigot.yml) =======================
@@ -355,6 +456,12 @@ public final class EventManager implements Listener, CommandExecutor, TabComplet
                 boolean ok = writeHopper(mode, c);
                 s.sendMessage(pre() + (ok ? "§aspigot.yml güncellendi: hopper-transfer=" + c[0] + ", hopper-amount=" + c[1]
                         + ". §eSunucu yeniden başlayınca aktif olur." : "§cspigot.yml yazılamadı!"));
+            } else if (k == Kind.MADEN) {
+                if (a.length < 4) { help(s); return true; }
+                double v = Double.parseDouble(a[1].replace(",", ".")), ore = Double.parseDouble(a[2].replace(",", "."));
+                if (!(v >= 1 && v <= 5 && ore >= 1 && ore <= 10)) { help(s); return true; }
+                e = new Ev(k, mode, v, now, endOf(a[3], now));
+                e.ore = ore;
             } else if (k == Kind.GOREV) {
                 if (a.length < 4) { help(s); return true; }
                 String task = switch (a[1].toLowerCase(Locale.ROOT)) { case "kaz", "maden" -> "kaz"; case "oldur", "öldür", "kill" -> "oldur"; case "hasat", "tarim" -> "hasat"; default -> null; };
@@ -407,6 +514,7 @@ public final class EventManager implements Listener, CommandExecutor, TabComplet
         s.sendMessage(" §e/event anahtar <çarpan> <dakika> §7- ör: /event anahtar 3 15");
         s.sendMessage(" §e/event gorev <kaz|oldur|hasat> <adet> <dakika> §7- ödül: elindeki eşya");
         s.sendMessage(" §e/event huni <kat 2-16> <gün> §7- ör: /event huni 16 30 (yeniden başlatınca aktif)");
+        s.sendMessage(" §e/event maden <kırma hızı 1-5> <cevher 1-10> <süre> §7- ör: /event maden 1.75 1.5 30gun §8(ay, gun, saat, dk)");
         s.sendMessage(" §e/event durdur <tür|hepsi> §7- etkinliği bitir");
         s.sendMessage(" §7Sona §fsky §7veya §fsmp §7ekle: hangi modda olacağı (yazmazsan bulunduğun mod)");
         s.sendMessage(" §e/event §7- aktif etkinlikler");
@@ -416,10 +524,11 @@ public final class EventManager implements Listener, CommandExecutor, TabComplet
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         if (!s.hasPermission("pisancore.admin")) return List.of();
         List<String> out = new ArrayList<>();
-        if (a.length == 1) out.addAll(List.of("satis", "kazma", "anahtar", "gorev", "huni", "durdur"));
+        if (a.length == 1) out.addAll(List.of("satis", "kazma", "anahtar", "gorev", "huni", "maden", "durdur"));
         else if (a.length == 2 && a[0].equalsIgnoreCase("gorev")) out.addAll(List.of("kaz", "oldur", "hasat"));
-        else if (a.length == 2 && a[0].equalsIgnoreCase("durdur")) out.addAll(List.of("hepsi", "satis", "kazma", "anahtar", "gorev", "huni"));
+        else if (a.length == 2 && a[0].equalsIgnoreCase("durdur")) out.addAll(List.of("hepsi", "satis", "kazma", "anahtar", "gorev", "huni", "maden"));
         else if (a.length == 2 && a[0].equalsIgnoreCase("huni")) out.addAll(List.of("2", "4", "8", "16"));
+        else if (a[0].equalsIgnoreCase("maden") && a.length <= 4) out.addAll(a.length == 2 ? List.of("1.5", "1.75", "2") : a.length == 3 ? List.of("1.5", "2") : List.of("1ay", "30gun", "60dk"));
         else if (a.length == 2) out.addAll(List.of("2", "3"));
         else if (a.length == 3 && a[0].equalsIgnoreCase("gorev")) out.addAll(List.of("100", "500", "1000"));
         else if (a.length == 3 || a.length == 4 && a[0].equalsIgnoreCase("gorev")) out.addAll(List.of("15", "30", "60"));
