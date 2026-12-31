@@ -28,8 +28,6 @@ import java.util.*;
  */
 public final class PickaxeManager implements Listener, CommandExecutor, TabCompleter {
 
-    private static final class Menu implements InventoryHolder { Inventory inv; @Override public Inventory getInventory() { return inv; } }
-
     private final PisanCore plugin;
     private final NamespacedKey until;
     private final Set<UUID> busy = new HashSet<>(); // komsu bloklar kirilirken olay tekrar buraya duser
@@ -75,7 +73,7 @@ public final class PickaxeManager implements Listener, CommandExecutor, TabCompl
     }
 
     // ======================= satin alma =======================
-    private void buy(Player p) {
+    void buy(Player p) {
         UUID id = p.getUniqueId();
         if (plugin.lobbyWorld(p.getWorld())) { p.sendMessage(pre() + "§cPisan Kazma'yı lobide alamazsın, önce adana ya da SMP'ye git."); return; }
         PlayerInventory inv = p.getInventory();
@@ -99,24 +97,11 @@ public final class PickaxeManager implements Listener, CommandExecutor, TabCompl
         p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1f);
     }
 
-    private void open(Player p) {
-        Menu h = new Menu();
-        h.inv = Bukkit.createInventory(h, 27, plugin.pack().title(p, "kazma", "&5Pisan Kazma"));
-        h.inv.setItem(13, plugin.pack().icon(p, Util.icon(Material.NETHERITE_PICKAXE, "&d&lPisan Kazma", "&7Baktığın yüzde &f3x3 = 9 blok &7kırar.", "&7Eğilirken (SHIFT) tek blok kırar.", "",
-                "&7Süre: &f" + minutes() + " dakika", "&7Ücret: &6" + PisanCore.fmt(price()) + " Coin", "&7Bakiyen: &6" + PisanCore.fmt(Math.floor(plugin.store().get(p.getUniqueId()))) + " Coin", "",
-                "&eTıkla ve al", "&8Sende varsa süresi uzar."), "pisan_kazma"));
-        p.openInventory(h.inv);
+    /** /pisan menusundeki ikon. */
+    ItemStack icon(Player p) {
+        return plugin.pack().icon(p, Util.icon(Material.NETHERITE_PICKAXE, "&d&lPisan Kazma", "&7Baktığın yüzde &f3x3 = 9 blok &7kırar.", "&7Eğilirken (SHIFT) tek blok kırar.", "",
+                "&7Süre: &f" + minutes() + " dakika", "&7Ücret: &6" + PisanCore.fmt(price()) + " Coin", "", "&eTıkla ve al", "&8Sende varsa süresi uzar."), "pisan_kazma");
     }
-
-    @EventHandler
-    public void onMenu(InventoryClickEvent e) {
-        if (!(e.getInventory().getHolder() instanceof Menu)) return;
-        e.setCancelled(true);
-        if (e.getRawSlot() == 13 && e.getWhoClicked() instanceof Player p) { p.closeInventory(); buy(p); }
-    }
-
-    @EventHandler
-    public void onDrag(InventoryDragEvent e) { if (e.getInventory().getHolder() instanceof Menu) e.setCancelled(true); }
 
     // ======================= sure =======================
     private void tick() {
@@ -151,18 +136,23 @@ public final class PickaxeManager implements Listener, CommandExecutor, TabCompl
         if (t <= System.currentTimeMillis()) { e.setCancelled(true); return; } // bir sonraki saniyede silinir
         Block mid = e.getBlock();
         if (p.isSneaking() || p.getGameMode() != GameMode.SURVIVAL || !Tag.MINEABLE_PICKAXE.isTagged(mid.getType())) return;
+        busy.add(p.getUniqueId());
+        try { for (Block x : around(p, mid, Tag.MINEABLE_PICKAXE)) p.breakBlock(x); } finally { busy.remove(p.getUniqueId()); }
+    }
+
+    /** Kazilan yuzdeki 8 komsu blok (ortadaki haric). */
+    static List<Block> around(Player p, Block mid, Tag<Material> tag) {
+        if (!tag.isTagged(mid.getType())) return List.of();
+        List<Block> l = new ArrayList<>();
         BlockFace face = face(p, mid);
         float max = Math.max(5f, mid.getType().getHardness()); // tas kazarken obsidyen/kalinti gibi cok sert bloklar gitmesin
-        busy.add(p.getUniqueId());
-        try {
-            for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
-                if (a == 0 && b == 0) continue;
-                Block x = face.getModY() != 0 ? mid.getRelative(a, 0, b) : face.getModX() != 0 ? mid.getRelative(0, a, b) : mid.getRelative(a, b, 0);
-                float h = x.getType().getHardness();
-                if (h < 0 || h > max || !Tag.MINEABLE_PICKAXE.isTagged(x.getType()) || x.getState(false) instanceof TileState) continue; // firin, spawner, huni... kirilmaz
-                p.breakBlock(x);
-            }
-        } finally { busy.remove(p.getUniqueId()); }
+        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
+            if (a == 0 && b == 0) continue;
+            Block x = face.getModY() != 0 ? mid.getRelative(a, 0, b) : face.getModX() != 0 ? mid.getRelative(0, a, b) : mid.getRelative(a, b, 0);
+            float h = x.getType().getHardness();
+            if (h >= 0 && h <= max && tag.isTagged(x.getType()) && !(x.getState(false) instanceof TileState)) l.add(x); // firin, spawner, huni... kirilmaz
+        }
+        return l;
     }
 
     /** Oyuncunun kazdigi yuz: baktigi isinin bloga girdigi taraf, isin baska bloga carparsa bakis yonu. */
@@ -189,7 +179,7 @@ public final class PickaxeManager implements Listener, CommandExecutor, TabCompl
     @Override
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
         if (!(s instanceof Player p)) { s.sendMessage("Sadece oyuncular."); return true; }
-        if (a.length > 0 && (a[0].equalsIgnoreCase("al") || a[0].equalsIgnoreCase("satinal"))) buy(p); else open(p);
+        if (a.length > 0 && (a[0].equalsIgnoreCase("al") || a[0].equalsIgnoreCase("satinal"))) buy(p); else plugin.gear().open(p);
         return true;
     }
 

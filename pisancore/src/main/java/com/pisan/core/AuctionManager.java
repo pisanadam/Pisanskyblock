@@ -142,7 +142,7 @@ public final class AuctionManager implements Listener, CommandExecutor, TabCompl
     private boolean blocked(ItemStack it) {
         if (it == null) return false;
         List<String> mats = plugin.getConfig().getStringList("auction.blocked-materials");
-        if (mats.contains(it.getType().name()) || plugin.pickaxe().is(it)) return true; // sureli kiralik kazma satilamaz
+        if (mats.contains(it.getType().name()) || plugin.pickaxe().is(it) || plugin.gear().timed(it)) return true; // sureli kiralik esya satilamaz
         ItemMeta meta = it.getItemMeta();
         if (meta instanceof BlockStateMeta bsm && bsm.hasBlockState() && bsm.getBlockState() instanceof org.bukkit.block.Container c)
             for (ItemStack in : c.getInventory().getContents()) if (blocked(in)) return true;

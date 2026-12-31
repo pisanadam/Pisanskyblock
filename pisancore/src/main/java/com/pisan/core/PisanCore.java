@@ -39,6 +39,7 @@ public final class PisanCore extends JavaPlugin {
     private MapViewer mapViewer;
     private BossLands bossLands;
     private PickaxeManager pickaxe;
+    private GearManager gear;
     private PackManager pack;
     private CrateShow crateShow;
     private CosmeticManager cosmetics;
@@ -192,6 +193,9 @@ public final class PisanCore extends JavaPlugin {
         pickaxe = new PickaxeManager(this);
         reg(pickaxe, "pisankazma");
         pickaxe.start();
+        gear = new GearManager(this);
+        reg(gear, "pisan");
+        gear.start();
 
         reg(pack, "3d"); // sohbet rozeti icin ModeSeparator'dan sonra
         pack.start();
@@ -283,6 +287,8 @@ public final class PisanCore extends JavaPlugin {
     public MapViewer mapViewer() { return mapViewer; }
     public FriendManager friends() { return friends; }
     public PickaxeManager pickaxe() { return pickaxe; }
+    public GearManager gear() { return gear; }
+    public CosmeticManager cosmetics() { return cosmetics; }
     PackManager pack() { return pack; }
     CrateShow crateShow() { return crateShow; }
     MinionManager minions() { return minions; }

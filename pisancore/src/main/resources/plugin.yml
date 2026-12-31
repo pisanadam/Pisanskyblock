@@ -127,6 +127,9 @@ commands:
   harita:
     aliases: [dunya, worldmap]
     description: SMP dunya haritasi (SHIFT + F)
+  pisan:
+    aliases: [pisanset, pisanseti, ozelesya]
+    description: Pisan seti (ozel zirh, silah ve aletler)
   pisankazma:
     aliases: [kazma, pisanpickaxe]
     description: 3x3 kiran Pisan Kazma kirala

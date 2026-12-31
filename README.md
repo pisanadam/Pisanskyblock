@@ -49,6 +49,7 @@ Ada koruma alanı: 500x500 (protection-range 250).
 | `/smp` | SMP dünyasına gir (kaldığın yer, ilk seferde SMP spawn) |
 | `/lobi` (`/spawn`) | Bulunduğun modun lobisine ışınlan (`/skylobi`, `/smplobi`). Lobideki kasalara sol tık: anahtarla aç, sağ tık: içerik ve şanslar |
 | `/pisankazma` (`/kazma`) | Pisan Kazma: baktığın yüzde 3x3 = 9 blok kırar, 10.000 Coin'e 1 saat (tekrar alınca süresi uzar). SHIFT ile tek blok. Ayar: `pisan-kazma` |
+| `/pisan` | Pisan seti: özel güçlü zırh (4 parça), kılıç, yay, balta, kürek, çapa (1 saatlik, tekrar alınca uzar) ve silinmeyen, ölünce düşmeyen Sonsuz Pisan Kazma. Ayar: `pisan-set` (`minutes: 0` = hepsi kalıcı) |
 | `/3d` | 3B kaynak paketini yükler (girişte bir kez sorulur, zorunlu değil) |
 | `/aksesuar` (`/kanat`, `/sapka`) | Şapka, maske, kanat: yalnız görünüş. Rütbe şapkaları ve kral tacı ücretsiz, kral tacı kendiliğinden takılır |
 | `/evcil` (`/pet`) | Seni takip eden evcil hayvanlar |
@@ -118,7 +119,7 @@ Bütün modeller, dokular, menü arka planları ve sesler `pisanpack/*.py` ile �
 
 ## Admin komutları
 `/mobilya ver <id> [oyuncu]`, `/3d goster [model]` (model galerisi),
-`/kasa ver <oyuncu> <kasa> [adet] [sky|smp]`, `/minyon ver <oyuncu> <tür> [seviye] [adet]`, `/event satis|kazma|anahtar <değer> <dk>`, `/event gorev <kaz|oldur|hasat> <adet> <dk>` (ödül: eldeki eşya), `/event huni <kat> <gün>` (spigot.yml, yeniden başlatınca), `/event maden <kırma hızı> <cevher çarpanı> <süre>` (ör. `/event maden 1.75 1.5 30gun sky`; süre: `ay`, `gun`, `saat`, `dk`), `/event durdur` (sona `sky` veya `smp` eklenebilir, yazılmazsa bulunduğun mod), `/boss baslat|durdur|yenidenkur [sky|smp]`, `/bosslar kur|cagir|bitir|yaratik <element>`, `/rutbe ver <oyuncu> <rutbe> [sky|smp]`, `/lobi spawnayarla` (bulunduğun lobi alanı), `/lobi yenidenkur [sky|smp|hub]`, `/lobi kasaayarla <kasa>`, `/smp spawnayarla|spawn|bilgi`, `/eco give|take|set <oyuncu> <miktar> [sky|smp]`, `/harita png`, `/pisancore reload`
+`/kasa ver <oyuncu> <kasa> [adet] [sky|smp]`, `/minyon ver <oyuncu> <tür> [seviye] [adet]`, `/event satis|kazma|anahtar <değer> <dk>`, `/event gorev <kaz|oldur|hasat> <adet> <dk>` (ödül: eldeki eşya), `/event huni <kat> <gün>` (spigot.yml, yeniden başlatınca), `/event maden <kırma hızı> <cevher çarpanı> <süre>` (ör. `/event maden 1.75 1.5 30gun sky`; süre: `ay`, `gun`, `saat`, `dk`), `/event durdur` (sona `sky` veya `smp` eklenebilir, yazılmazsa bulunduğun mod), `/boss baslat|durdur|yenidenkur [sky|smp]`, `/bosslar kur|cagir|bitir|yaratik <element>`, `/pisan ver <oyuncu> <set|kask|kilic|sonsuz...>`, `/rutbe ver <oyuncu> <rutbe> [sky|smp]`, `/lobi spawnayarla` (bulunduğun lobi alanı), `/lobi yenidenkur [sky|smp|hub]`, `/lobi kasaayarla <kasa>`, `/smp spawnayarla|spawn|bilgi`, `/eco give|take|set <oyuncu> <miktar> [sky|smp]`, `/harita png`, `/pisancore reload`
 
 ## PisanCore derleme
 ```

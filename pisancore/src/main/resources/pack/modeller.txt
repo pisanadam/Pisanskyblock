@@ -298,3 +298,13 @@ ikon_element_ates 7296 paper 1
 ikon_element_buz 7297 paper 1
 ikon_element_toprak 7298 paper 1
 ikon_element_firtina 7299 paper 1
+pisan_sonsuz 7300 netherite_pickaxe 1
+pisan_kilic 7301 netherite_sword 1
+pisan_balta 7302 netherite_axe 1
+pisan_kurek 7303 netherite_shovel 1
+pisan_capa 7304 netherite_hoe 1
+pisan_yay 7305 bow 1
+pisan_kask 7306 netherite_helmet 1
+pisan_gogusluk 7307 netherite_chestplate 1
+pisan_pantolon 7308 netherite_leggings 1
+pisan_bot 7309 netherite_boots 1

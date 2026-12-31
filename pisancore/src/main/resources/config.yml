@@ -24,6 +24,23 @@ pisan-kazma:
   price: 10000
   minutes: 60
 
+# Pisan seti (/pisan): ozel gucleri olan zirh, silah ve aletler. minutes: 0 = hepsi kalici olur.
+pisan-set:
+  minutes: 60
+  wave-damage: 8        # Pisan Kilic'in sag tik dalgasi
+  prices:
+    set: 30000          # 4 parca zirh birden
+    kask: 8000
+    gogusluk: 12000
+    pantolon: 10000
+    bot: 8000
+    kilic: 10000
+    yay: 10000
+    balta: 6000
+    kurek: 5000
+    capa: 5000
+    sonsuz: 500000      # Sonsuz Pisan Kazma: tek blok, hep kalici
+
 # 3B kaynak paketi (pisanpack/). Zorunlu degil: yuklemeyen oyuncu normal gorunumu gorur. url bos ise jar icindeki adres kullanilir.
 texture-pack:
   enabled: true

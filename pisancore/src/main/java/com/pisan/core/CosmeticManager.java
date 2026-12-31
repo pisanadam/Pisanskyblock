@@ -147,6 +147,9 @@ public final class CosmeticManager implements Listener, CommandExecutor, TabComp
         return pack().enabled() && !p.isDead() && p.getGameMode() != GameMode.SPECTATOR && !p.hasPotionEffect(PotionEffectType.INVISIBILITY) && !p.getWorld().getName().equals(DuelManager.WORLD);
     }
 
+    /** Kafasinda gorunen bir aksesuar var mi. */
+    boolean hatOn(Player p) { return hats.containsKey(p.getUniqueId()); }
+
     private void update(Player p) {
         UUID id = p.getUniqueId();
         boolean ok = shown(p);
