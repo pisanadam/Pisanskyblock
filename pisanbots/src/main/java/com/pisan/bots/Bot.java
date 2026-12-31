@@ -101,7 +101,7 @@ final class Bot {
             if (deadFor == 0) { life.died(); deadFor = 1; }
             if (++deadFor > 30 + (who.name.hashCode() & 31)) {
                 deadFor = 0;
-                body.getBukkitEntity().spigot().respawn();
+                body.getBukkitEntity().spigot().respawn(); cut = true; // elindeki isi birak, duruma gore yeniden karar ver
             }
             return;
         }

@@ -67,7 +67,7 @@ public final class PisanCore extends JavaPlugin {
         lobby = new LobbyManager(this, menu);
         Bukkit.getPluginManager().registerEvents(lobby, this);
         for (String c : new String[]{"lobi", "menu", "skylobi", "smplobi"}) { getCommand(c).setExecutor(lobby); getCommand(c).setTabCompleter(lobby); }
-        Bukkit.getScheduler().runTask(this, () -> { smp.init(); lobby.init(); });
+        Bukkit.getScheduler().runTask(this, () -> { smp.init(); lobby.init(); if (homes != null) homes.load(); /* evler SMP dunyasi yuklendikten sonra okunur */ });
 
         duel = new DuelManager(this);
         getCommand("duel").setExecutor(duel);

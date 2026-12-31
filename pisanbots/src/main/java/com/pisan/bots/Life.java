@@ -61,7 +61,7 @@ final class Life {
             b.cut = false; b.working = true;
             try { j.run.run(); if (System.currentTimeMillis() - t < 4000) cool.put(j.name, System.currentTimeMillis() + 60_000); }
             catch (Bot.GiveUp g) { if (!g.cut) cool.put(j.name, System.currentTimeMillis() + 90_000 + rnd.nextInt(120_000)); b.plugin.debug(b, j.name + " birakildi: " + g.getMessage()); }
-            b.working = false; plan = null; wood = null; nav.stop(); me.stopUsingItem();
+            b.working = false; plan = null; wood = null; b.main(() -> { nav.stop(); me.stopUsingItem(); });
             b.sleep(10 + rnd.nextInt(50));
         }
     }
@@ -72,11 +72,18 @@ final class Life {
         long now = System.currentTimeMillis();
         Realm.K k = kingdom(); Realm.W war = realm.war(k);
         if (war != null) return new Job("savas", 1, () -> war(k, war));
+        if (mem.home && rnd.nextInt(3) == 0) { // evim baska kralligin sinirinda kaldiysa orada artik blok koyamam: tasinirim
+            Realm.K o = realm.owner(realm.province(new Location(Bukkit.getWorld("pisan_smp"), mem.hx, mem.hy, mem.hz)));
+            if (o != null && !o.members().contains(who.id)) return new Job("tasinma", 1, () -> { cmd("delhome ev"); b.main(() -> { mem.home = false; mem.works.clear(); mem.save(); }); b.sleep(40); });
+        }
         if (mem.home && dist(mem.hx, mem.hz) > 350 && !cooling("don")) return new Job("don", 1, this::goHome);
+        boolean bare = night() && !armoured(); // gece zirhsiz: disarida gezilmez
+        Location sp = b.plugin.spawn;
+        if (bare && smp() && (sp != null && dist(sp.getX(), sp.getZ()) < 45 || mem.home && dist(mem.hx, mem.hz) < 30) && hands.count(m -> m.name().endsWith("_PICKAXE")) == 0) return new Job("dinlen", 1, this::rest); // sabahi spawnda ya da evde bekler
         if (hands.count(m -> m.name().endsWith("_PICKAXE")) == 0 || hands.count(m -> m.name().endsWith("_AXE")) == 0) return new Job("alet", 1, this::tools);
-        if (deadAt > now - 230_000 && smp() && dist(deadX, deadZ) < 260 && b.player().getWorld().getName().equals("pisan_smp")) return new Job("esya", 1, this::recover);
+        if (deadAt > now - 230_000 && (!bare || dist(deadX, deadZ) < 25) && smp() && dist(deadX, deadZ) < 260 && b.player().getWorld().getName().equals("pisan_smp")) return new Job("esya", 1, this::recover);
         if (me.getFoodData().getFoodLevel() < 12 && foodStock() < 3) return new Job("yemek", 1, this::getFood);
-        if (night() && !armoured() && !mem.home) return new Job("maden", 1, this::mineTrip);
+        if (bare && !mem.home) return new Job("maden", 1, this::mineTrip);
         if (!mem.home) return new Job("yurt", 1, this::settle);
         List<Job> l = new ArrayList<>();
         Map<String, Double> q = new HashMap<>();
@@ -94,6 +101,7 @@ final class Life {
         add(l, "krallik", 1.4 * (who.king() || k != null && k.leads(who.id) ? 2 : k != null ? 0.7 : 0), this::politics);
         add(l, "dinlen", 0.35 * who.like("sohbet") + (night ? 0.5 : 0), this::rest);
         if (night && !cooling("uyku")) add(l, "uyku", 0.7, this::sleepNight);
+        if (bare) l.removeIf(j -> Set.of("odun", "tarla", "balik", "av", "gezi", "ziyaret").contains(j.name) || j.name.equals("insaat") && rnd.nextInt(4) > 0);
         l.removeIf(j -> cooling(j.name) || j.w <= 0);
         if (l.isEmpty()) return new Job("dinlen", 1, this::rest);
         double sum = 0; for (Job j : l) sum += j.w;
@@ -102,7 +110,7 @@ final class Life {
         return l.get(l.size() - 1);
     }
     private Job forced(String f) {
-        return new Job(f, 1, switch (f) { case "maden" -> this::mineTrip; case "odun" -> () -> chopSome(24); case "tarla" -> this::farmWork; case "balik" -> this::fish; case "av" -> this::hunt; case "gezi" -> this::explore; case "ziyaret" -> this::visit; case "krallik", "savasac" -> this::politics; case "dinlen" -> this::rest; case "uyku" -> this::sleepNight; default -> this::buildJob; });
+        return new Job(f, 1, switch (f) { case "maden" -> this::mineTrip; case "odun" -> () -> chopSome(24); case "tarla" -> this::farmWork; case "balik" -> this::fish; case "av" -> this::hunt; case "gezi" -> this::explore; case "ziyaret" -> this::visit; case "krallik", "savasac" -> this::politics; case "dinlen" -> this::rest; case "don" -> this::goHome; case "uyku" -> this::sleepNight; default -> this::buildJob; });
     }
     private void add(List<Job> l, String n, double w, Runnable r) { l.add(new Job(n, w, r)); }
     private boolean cooling(String n) { return cool.getOrDefault(n, 0L) > System.currentTimeMillis(); }
@@ -207,10 +215,14 @@ final class Life {
             b.main(nav::stop);
             if (me.isInWater()) go(Nav.away(b.at(), 4), false, false, 5);
             cmd("home ev");
-            for (int t = 0; t < 14; t++) { b.sleep(10); if (dist(mem.hx, mem.hz) < 6) { b.sleep(10); return true; } }
+            for (int t = 0; t < 14; t++) { b.sleep(10); if (dist(mem.hx, mem.hz) < 6) { b.sleep(10); return true; } if (noHome) break; }
+            if (noHome) break;
             b.sleep(60 + rnd.nextInt(80));
         }
-        return travel(mem.hx, mem.hz, 5, 400);
+        if (night() && !armoured()) { rest0(); return false; } // gece zirhsiz uzun yola cikilmaz
+        if (!travel(mem.hx, mem.hz, 5, 400)) return false;
+        if (noHome) { noHome = false; cmd("sethome ev"); }
+        return true;
     }
 
     /** Kazabilir miyim: baskasinin topragi, yapilarimiz ve gercek oyuncularin insaat cevresi haric. */
@@ -235,7 +247,7 @@ final class Life {
     }
     private boolean sees(BlockPos p) {
         if (me.distanceToSqr(Vec3.atCenterOf(p)) < 5) return true;
-        var h = me.level().clip(new net.minecraft.world.level.ClipContext(me.getEyePosition(), Vec3.atCenterOf(p), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, me));
+        var h = b.until(() -> me.level().clip(new net.minecraft.world.level.ClipContext(me.getEyePosition(), Vec3.atCenterOf(p), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, me)));
         return h.getType() == net.minecraft.world.phys.HitResult.Type.MISS || h.getBlockPos().equals(p);
     }
 
@@ -306,7 +318,7 @@ final class Life {
             for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
                 BlockPos n = p.offset(dx, dy, dz);
                 if (Math.abs(n.getX() - base.getX()) > 5 || Math.abs(n.getZ() - base.getZ()) > 5 || !seen.add(n)) continue;
-                BlockState s = nav.view.state(n); if (s != null && Cells.log(s)) q.add(n);
+                BlockState s = nav.view.state(n); if (s != null && Cells.log(s) && (plan != null || b.plugin.worksAt(n.getX(), n.getY(), n.getZ()) == null)) q.add(n);
             }
         }
         logs.sort(Comparator.comparingInt(p -> p.getY()));
@@ -755,7 +767,7 @@ final class Life {
             if (!ok || b.plugin.overlaps(x - 2, z - 2, w + 4, d + 4)) continue;
             l.setX(x + w / 2.0); l.setZ(z + d / 2.0); int pr = realm.province(l); if (mem.home && pr != prov && kingdom() != null) continue;
             Realm.K o = realm.owner(pr); if (o != null && !o.members().contains(who.id)) continue;
-            double sc = (hi - lo) * 3 + trees * 7 + r * 0.12 + rnd.nextDouble() * 2;
+            double sc = (hi - lo) * 3 + trees * 7 + r * 0.12 + rnd.nextDouble() * 2 + (kingdom() == null && !who.king() && !realm.km().isSpawn(pr) ? 40 : 0);
             if (sc < bs) { Collections.sort(hs); bs = sc; best = new BlockPos(x, hs.get(hs.size() / 2) - 1, z); }
         }
         return best;
@@ -832,6 +844,7 @@ final class Life {
                 }
                 if (alt == null && !woodPart(c.m) && !log(c.m) && c.m != Material.COBBLESTONE) alt = Material.AIR; // olmazsa olmaz degil
                 if (++noStuff > 18 || alt == null || alt == c.m) { if (noStuff > 3) throw give("malzeme yok: " + c.m); fails.merge(c, 1, Integer::sum); continue; }
+                if (alt == Material.TORCH && c.face == Direction.DOWN) alt = Material.AIR; // tavandan mesale sarkmaz
                 b.plugin.debug(b, c.m + " yerine " + alt); sub.put(c.m, alt); all = swapped(p, sub); need = all; fails.clear();
                 StringBuilder ws = new StringBuilder(wt[0]); for (int i = 1; i < wt.length; i++) if (!wt[i].startsWith("~")) ws.append(":").append(wt[i]); for (var e : sub.entrySet()) ws.append(":~").append(e.getKey()).append(">").append(e.getValue());
                 b.main(() -> { for (int i = 0; i < mem.works.size(); i++) { Memory.Work o = mem.works.get(i); if (o.seed() == w.seed()) mem.works.set(i, new Memory.Work(o.kind(), o.x(), o.y(), o.z(), o.w(), o.d(), o.seed(), ws.toString(), o.done(), o.at())); } mem.save(); });
@@ -1072,6 +1085,9 @@ final class Life {
     }
     private void rest() {
         if (mem.home && dist(mem.hx, mem.hz) < 200 && dist(mem.hx, mem.hz) > 15) goHome();
+        rest0();
+    }
+    private void rest0() {
         long end = System.currentTimeMillis() + 20_000 + rnd.nextInt(70_000);
         while (System.currentTimeMillis() < end) { idle(50); if (rnd.nextInt(4) == 0) { BlockPos a = b.at(); go(Nav.near(a.offset(rnd.nextInt(13) - 6, 0, rnd.nextInt(13) - 6), 2.5), false, false, 8); } }
     }
@@ -1117,7 +1133,7 @@ final class Life {
         k = kingdom(); if (k == null) return;
         boolean must = "savasac".equals(b.doing); // yonetici istedi
         if (!must && k.treasury() > realm.claimCost(k) * 1.6 && k.land().size() < 6) { // komsu bolge al
-            List<Integer> c = new ArrayList<>(); for (int l : k.land()) for (int n : realm.map().neighbours(l)) if (realm.owner(n) == null && !realm.km().isSpawn(n) && realm.map().terrain(n) != com.pisan.core.WorldMap.Terrain.DENIZ) c.add(n);
+            List<Integer> c = new ArrayList<>(); for (int l : k.land()) for (int n : realm.map().neighbours(l)) if (realm.owner(n) == null && !realm.km().isSpawn(n) && !realm.homes(n) && realm.map().terrain(n) != com.pisan.core.WorldMap.Terrain.DENIZ) c.add(n);
             if (!c.isEmpty()) { int id = c.get(rnd.nextInt(c.size())); if (travel(realm.cx(id), realm.cz(id), 60, 420) || b.plugin.province(b) == id) { cmd("krallik al"); b.sleep(20); if (realm.owner(id) != null) mem.event("bolge", realm.map().name(id)); } goHome(); return; }
         }
         // savas: yalniz bot kralliklarina, hazine yetiyorsa, kralin huyuna gore
@@ -1205,7 +1221,9 @@ final class Life {
     }
 
     // ======================= sunucudan gelen satirlar (ana is parcacigi) =======================
+    private volatile boolean noHome; // sunucuda ev kaydi yok: eve varinca yeniden kaydeder
     void saw(String s) {
+        if (s.contains("evin yok")) noHome = true;
         if (s.contains("krallığına davet etti") && kingdom() == null) {
             boolean ok = !who.king() && rnd.nextInt(10) < 9; b.plugin.later(60 + rnd.nextInt(120), () -> { if (!b.body.gone()) { b.player().performCommand(ok ? "krallik kabul" : "krallik red"); if (ok) { Realm.K k = kingdom(); if (k != null) { mem.event("katildi", k.name()); mem.home = false; b.player().performCommand("delhome ev"); b.plugin.talk.moment(b, "katildi"); } } } });
         } else if (s.contains("sana ışınlanmak istiyor") || s.contains("seni yanına çağırıyor")) {

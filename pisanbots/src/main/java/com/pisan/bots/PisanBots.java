@@ -244,7 +244,7 @@ public final class PisanBots extends JavaPlugin implements Listener {
             default -> {
                 s.sendMessage("Oyunda " + online.size() + "/" + target(clock()) + ", " + (getConfig().getBoolean("acik", true) ? "açık" : "kapalı") + String.format(", tik ort %.2f ms en çok %.1f ms (yol %.2f ms)", tickNanos / 1e6 / Math.max(1, ticks), worst / 1e6, Nav.nanos / 1e6 / Math.max(1, ticks)));
                 tickNanos = ticks = worst = 0; Nav.nanos = 0;
-                for (Bot x : online.values()) s.sendMessage(" " + x.name() + " [" + x.doing + "] " + x.body.getBlockX() + "," + x.body.getBlockY() + "," + x.body.getBlockZ() + " can=" + (int) x.body.getHealth() + " aclik=" + x.body.getFoodData().getFoodLevel() + " coin=" + (int) realm.coins(x.who.id) + (debug ? " nav=" + x.nav.debug() + " " + inv(x) : ""));
+                for (Bot x : online.values()) s.sendMessage(" " + x.name() + " [" + x.doing + "] b" + province(x) + (realm.owner(province(x)) == null ? "" : ":" + realm.owner(province(x)).name()) + " " + x.body.getBlockX() + "," + x.body.getBlockY() + "," + x.body.getBlockZ() + " can=" + (int) x.body.getHealth() + " aclik=" + x.body.getFoodData().getFoodLevel() + " coin=" + (int) realm.coins(x.who.id) + (debug ? " nav=" + x.nav.debug() + " " + inv(x) : ""));
             }
         }
         return true;
