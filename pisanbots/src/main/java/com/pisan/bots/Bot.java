@@ -165,7 +165,7 @@ final class Bot {
     // ======================= refleksler =======================
     LivingEntity foe; private int foeFor, blocked; private double foeDist; private final Map<Integer, Integer> ignore = new HashMap<>();
     private boolean fighting, eating, surfacing;
-    private int strafe = 1;
+    private int strafe = 1, healFor;
     /** Bu oyuncu dusman mi (savas ya da kendini savunma). */
     final Map<UUID, Long> angry = new HashMap<>();
 
@@ -175,7 +175,9 @@ final class Bot {
         int now = body.tickCount;
         // yemek
         boolean near = foe != null && foe.distanceTo(body) < 7;
-        if (body.isUsingItem()) { if (near && hp() > 0.5 && !eating) body.stopUsingItem(); else return true; }
+        boolean guard = body.isUsingItem() && body.getUsedItemHand() == net.minecraft.world.InteractionHand.OFF_HAND;
+        if (guard) { if (foe == null || !foe.isAlive()) body.stopUsingItem(); }
+        else if (body.isUsingItem()) { if (near && hp() > 0.5 && !eating) body.stopUsingItem(); else return true; }
         eating = false;
         int food = body.getFoodData().getFoodLevel();
         if (!near && !body.isInWater() && (food <= 14 || food < 20 && hp() < 0.65) && now % 10 == 0 && hands.eat()) { eating = true; nav.hands.stop(); return true; }
@@ -189,7 +191,13 @@ final class Bot {
         if (body.isInWall()) { hands.dig(BlockPos.containing(body.getEyePosition())); return true; }
 
         if (now % 6 == 0) scan();
-        if (foe == null) { fighting = false; return false; }
+        if (foe == null) {
+            fighting = false;
+            // cani azken ise devam etmez, biraz toparlanir
+            if (hp() < 0.45 && food > 17 && !body.isInWater() && !body.isOnFire() && body.getLastHurtByMobTimestamp() < now - 60 && healFor < 400) { healFor++; nav.hands.stop(); return true; }
+            if (hp() > 0.7) healFor = 0;
+            return false;
+        }
         if (!foe.isAlive() || foe.level() != body.level() || foe.distanceTo(body) > (foe instanceof Player ? 24 : 14)) {
             if (!foe.isAlive() && foe.getLastHurtByMob() == body) { mem.add(foe instanceof Player ? "oyuncu" : "yaratik", 1); if (foe instanceof Player p) { mem.event("oldurdu", p.getScoreboardName()); mem.bond(p.getScoreboardName(), -2); } }
             foe = null; fighting = false; return false;
@@ -211,6 +219,7 @@ final class Bot {
                 bad = true;
             } else if (l.getType() == net.minecraft.world.entity.EntityTypes.ENDERMAN) bad = l == hit;
             else bad = l instanceof Enemy && (d < 8.5 || l == hit);
+            if (bad && body.isInWater() && l instanceof net.minecraft.world.entity.monster.zombie.Drowned && d > 3) continue; // suda bogulanla ugrasmaz, yuzup gider
             if (!bad || !body.hasLineOfSight(l)) continue;
             if (l != hit && d > 5 && (l instanceof net.minecraft.world.entity.monster.RangedAttackMob || l instanceof Creeper) && body.getArmorValue() < 8) continue; // zirhsizken bulasmaz
             if (d < bd) { bd = d; best = l; }
@@ -218,12 +227,34 @@ final class Bot {
         if (best != foe) { foe = best; foeFor = 0; blocked = 0; foeDist = 1e9; }
     }
 
+    /** Kalkan: iskelet yayini gererken ve creeper patlarken kalkani kaldirip ona doner; ok gecince indirir. */
+    private boolean shield(double d) {
+        boolean has = body.getOffhandItem().is(net.minecraft.world.item.Items.SHIELD) && !body.getCooldowns().isOnCooldown(body.getOffhandItem());
+        boolean draw = foe instanceof net.minecraft.world.entity.monster.RangedAttackMob && d > 2.2 && (foe.isUsingItem() && foe.getTicksUsingItem() > 7 || arrow());
+        boolean boom = foe instanceof Creeper c && d < 6 && (c.getSwellDir() > 0 || c.isIgnited());
+        boolean up = body.isUsingItem() && body.getUsedItemHand() == net.minecraft.world.InteractionHand.OFF_HAND;
+        if (!has || !draw && !boom) { if (up) body.stopUsingItem(); return false; }
+        body.look(foe.getEyePosition());
+        if (!up) { nav.hands.stop(); body.gameMode.useItem(body, body.level(), body.getOffhandItem(), net.minecraft.world.InteractionHand.OFF_HAND); }
+        double dx = body.getX() - foe.getX(), dz = body.getZ() - foe.getZ(), h = Math.max(0.01, Math.sqrt(dx * dx + dz * dz)); int k = boom ? 1 : -1;
+        Vec3 a = flat(dx / h * k, dz / h * k); if (a != null) { body.goX = a.x; body.goZ = a.z; } // creeperdan geri, iskelete dogru
+        if (boom && d > 5) { body.stopUsingItem(); return false; }
+        return true;
+    }
+    /** Bana dogru gelen ok var mi. */
+    private boolean arrow() {
+        for (Entity e : body.level().getEntities(body, body.getBoundingBox().inflate(9), x -> x instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow))
+            if (e.getDeltaMovement().lengthSqr() > 0.25 && e.getDeltaMovement().dot(body.position().subtract(e.position())) > 0) return true;
+        return false;
+    }
+
     private boolean fight() {
         double d = foe.distanceTo(body);
         boolean armed = Hands.swordRank(best()) >= 4;
         boolean pvp = foe instanceof Player;
-        boolean flee = !pvp ? (hp() < 0.3 || !armed && hp() < 0.55 && !who.brave) : hp() < 0.28 && !who.brave;
+        boolean flee = !pvp ? (hp() < 0.35 || !armed && hp() < 0.55 && !who.brave) : hp() < 0.28 && !who.brave;
         if (foe instanceof Creeper c && c.getSwellDir() > 0 && d < 5) flee = true;
+        if (!pvp && shield(d)) return true;
         if (!fighting) { fighting = true; nav.hands.stop(); hands.weapon(); strafe = ThreadLocalRandom.current().nextBoolean() ? 1 : -1; }
         foeFor++;
         if (foeFor > 20 * (pvp ? 90 : 18)) { ignore.put(foe.getId(), body.tickCount + 300); foe = null; return false; }

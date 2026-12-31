@@ -81,6 +81,8 @@ final class Plans {
     private void put(int x, int y, int z, Material m) { put(x, y, z, m, null, false, Float.NaN, 0); }
     private void put(int x, int y, int z, Material m, Direction face, boolean top, float yaw, int late) { cells.put(key(x, y, z), new Cell(x, y, z, m, face, top, yaw, late)); }
     private void air(int x, int y, int z) { put(x, y, z, AIR); }
+    /** Plandaki ilk hali (malzeme degisse bile). */
+    Cell first(int x, int y, int z) { return get(x, y, z); }
     private Cell get(int x, int y, int z) { return cells.get(key(x, y, z)); }
     private boolean solid(int x, int y, int z) { Cell c = get(x, y, z); return c != null && c.m != AIR && c.m.isSolid(); }
     private void light(int x, int y, int z, Direction hang) {

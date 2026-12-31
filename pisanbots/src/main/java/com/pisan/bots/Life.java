@@ -135,7 +135,7 @@ final class Life {
         int iron = hands.count(Material.IRON_INGOT) + hands.count(Material.RAW_IRON);
         add(l, "maden", (2.2 * who.like("maden") + q.getOrDefault("KAZ", 0.0) + q.getOrDefault("CEVHER", 0.0) + (geared() ? 0 : 3) + (hands.rented() ? 6 : 0)) * (night ? 1.5 : 1), this::mineTrip);
         add(l, "odun", (0.8 * who.like("odun") + q.getOrDefault("ODUN", 0.0) + (logs() < 16 ? 0.8 : 0)) * (night ? 0.4 : 1), () -> chopSome(24 + rnd.nextInt(40)));
-        add(l, "insaat", (work("ev") == null ? 6 : 2.4 * who.like("insaat")) * (night ? 0.5 : 1), this::buildJob);
+        add(l, "insaat", (work("ev") == null ? 9 : 2.4 * who.like("insaat")) * (night ? 0.6 : 1), this::buildJob);
         add(l, "tarla", (0.9 * who.like("ciftlik") + q.getOrDefault("HASAT", 0.0)) * (work("ciftlik") == null ? 0 : 1), this::farmWork);
         add(l, "balik", 0.5 * who.like("balik") + q.getOrDefault("BALIK", 0.0), this::fish);
         add(l, "av", (night ? 1.3 : 0.4) * who.like("av") + q.getOrDefault("OLDUR", 0.0) * (night ? 1.5 : 0.3), this::hunt);
@@ -443,6 +443,7 @@ final class Life {
         if (realm.coins(who.id) < 700) return;
         for (String t : List.of("PICKAXE", "SWORD", "AXE")) if (tier(t) < 3) buy(Material.valueOf("IRON_" + t), 1);
         if (tier("SHOVEL") < 2) buy(Material.STONE_SHOVEL, 1);
+        if (b.player().getInventory().getItemInOffHand().getType().isAir() && (hands.count(Material.SHIELD) > 0 || buy(Material.SHIELD, 1))) b.main(() -> { var v = b.player().getInventory(); int s = hands.find(i -> i.getType() == Material.SHIELD); if (s >= 0) { v.setItemInOffHand(v.getItem(s)); v.setItem(s, null); } });
         String[] part = {"BOOTS", "LEGGINGS", "CHESTPLATE", "HELMET"}; var inv = b.player().getInventory();
         for (int i = 3; i >= 0; i--) {
             int slot = 36 + i; ItemStack cur = inv.getItem(slot); if (cur != null && !cur.getType().isAir()) continue;
@@ -903,22 +904,24 @@ final class Life {
         try { settle0(); noSite = 0; } catch (Bot.GiveUp g) { if (!g.cut || b.stuck) noSite++; throw g; }
     }
     private void settle0() {
+        BlockPos first = null;
         // cevresinden biri yerlesmisse onun yanina; kralligi olan kendi bolgesini secer
         Realm.K k = kingdom();
         if (k != null && k.center() != null) { cmd("krallik merkez"); b.sleep(100); }
-        else if (noSite >= 2 && rtp(true)) {
+        else if (noSite >= 1 && rtp(true)) {
             b.sleep(40); int id = b.plugin.province(b); if (realm.owner(id) != null || who.king() && (realm.km().isSpawn(id) || realm.homes(id))) throw give("burasi baskasinin");
         }
         else if (who.king()) {
             int id = b.plugin.freeProvince(b); if (id < 0) throw give("bos bolge yok");
-            if (!travel(realm.cx(id), realm.cz(id), 90, 900) && b.plugin.province(b) != id) throw give("bolgeye varilamadi");
-        } else { // kralligi olmayan spawn cevresinde bir yere yerlesir (orasi zaten kimsenin olamaz)
+            if (!travel(realm.cx(id), realm.cz(id), 90, 420) && b.plugin.province(b) != id) throw give("bolgeye varilamadi");
+        } else if (Math.hypot(me.getX() - b.plugin.spawn.getX(), me.getZ() - b.plugin.spawn.getZ()) > 70 && realm.owner(b.plugin.province(b)) == null && nav.view.ground(b.at().getX(), b.at().getZ()) <= b.at().getY() + 3 && (first = site(12, 12, 0, 40)) != null) { } // burasi uygunsa bosuna yurumez
+        else { // kralligi olmayan spawn cevresinde bir yere yerlesir (orasi zaten kimsenin olamaz)
             Location sp = b.plugin.spawn; double a = (who.name.hashCode() & 1023) / 1023.0 * 6.28, r = 110 + rnd.nextInt(150);
             if (who.like("gezi") > 1.1 && rnd.nextInt(2) == 0 && rtp()) { // gezgin olan uzaga yerlesir
                 b.sleep(40); int id = b.plugin.province(b); if (realm.owner(id) != null) throw give("burasi baskasinin");
-            } else if (!travel((int) (sp.getX() + Math.cos(a) * r), (int) (sp.getZ() + Math.sin(a) * r), 25, 300)) b.plugin.debug(b, "yerlesim noktasina tam varamadi");
+            } else if (!travel((int) (sp.getX() + Math.cos(a) * r), (int) (sp.getZ() + Math.sin(a) * r), 25, 150)) b.plugin.debug(b, "yerlesim noktasina tam varamadi");
         }
-        BlockPos s = null; for (int i = 0; i < 6 && s == null; i++) { s = site(12, 12, 4, 34 + i * 6); if (s == null) { double a = rnd.nextDouble() * 6.28; travel((int) (me.getX() + Math.cos(a) * 60), (int) (me.getZ() + Math.sin(a) * 60), 8, 45); } }
+        BlockPos s = first; for (int i = 0; i < 6 && s == null; i++) { s = site(12, 12, 4, 34 + i * 6); if (s == null) { double a = rnd.nextDouble() * 6.28; travel((int) (me.getX() + Math.cos(a) * 60), (int) (me.getZ() + Math.sin(a) * 60), 8, 45); } }
         if (s == null || !near(s.offset(6, 1, 6), 4)) throw give("ev yeri yok");
         if (who.king() && kingdom() == null && realm.km().isSpawn(realm.province(loc()))) throw give("spawn bolgesi");
         b.main(() -> { mem.hx = b.at().getX(); mem.hy = b.at().getY(); mem.hz = b.at().getZ(); mem.home = true; });
@@ -1004,6 +1007,7 @@ final class Life {
             int g = nav.view.ground(origin.getX() + x, origin.getZ() + z); if (g == Integer.MIN_VALUE) continue;
             for (int y = Math.min(g, origin.getY() + 1); y < origin.getY() + 6; y++) { BlockPos q = new BlockPos(origin.getX() + x, y, origin.getZ() + z); BlockState s0 = at(q); if (Cells.log(s0) && at(q.below()).is(BlockTags.DIRT)) { chop(q); break; } }
         }
+        lightUp();
         Map<Material, Material> sub = new HashMap<>(); for (String x : wt) if (x.startsWith("~")) { String[] y = x.substring(1).split(">"); sub.put(Material.valueOf(y[0]), Material.valueOf(y[1])); }
         List<Plans.Cell> all = swapped(p, sub); need = all;
         while (System.currentTimeMillis() < end) {
@@ -1038,6 +1042,20 @@ final class Life {
         b.plugin.talk.moment(b, "bitti:" + w.kind());
     }
 
+    /** Arsanin cevresine mesale diker: karanlikta dibinde yaratik dogmasin. */
+    private void lightUp() {
+        if (hands.count(Material.TORCH) < 16) buy(Material.TORCH, 24);
+        int cx = origin.getX() + plan.w / 2, cz = origin.getZ() + plan.d / 2, rx = plan.w / 2 + 4, rz = plan.d / 2 + 4, bad = 0;
+        for (int ring = 0; ring < 2; ring++) for (int dx = -rx - ring * 7; dx <= rx + ring * 7; dx += 7) for (int dz = -rz - ring * 7; dz <= rz + ring * 7; dz += 7) {
+            if (Math.max(Math.abs(dx) - rx, Math.abs(dz) - rz) < ring * 7 - 6 || ring == 0 && Math.abs(dx) < plan.w / 2 + 1 && Math.abs(dz) < plan.d / 2 + 1) continue;
+            if (hands.count(Material.TORCH) < 3 || bad > 4) return;
+            int x = cx + dx, z = cz + dz, y = nav.view.ground(x, z); if (y == Integer.MIN_VALUE || Math.abs(y - origin.getY()) > 7) continue;
+            BlockPos p = new BlockPos(x, y, z); if (inPlan(p) || !at(p).isAir() || !Cells.natural(at(p.below())) || !mayDig(p) || (nav.view.cell(p.below()) & Cells.FLOOR) == 0) continue;
+            if (me.level().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, p) > 5) continue;
+            if (!go(Nav.reach(p), true, false, 15) || !place(p, Material.TORCH, Direction.UP, false, Float.NaN)) bad++;
+        }
+    }
+
     private List<Plans.Cell> need = List.of();
     private static List<Plans.Cell> swapped(Plans p, Map<Material, Material> sub) {
         List<Plans.Cell> l = new ArrayList<>(p.cells.size());
@@ -1045,9 +1063,18 @@ final class Life {
         return l;
     }
 
+    /** Agac turu disinda ne oldugu: OAK_PLANKS ve JUNGLE_PLANKS ayni sayilir. */
+    private static String woodKind(Material m) {
+        if (!woodPart(m) && !log(m)) return null;
+        return m.name().replace("STRIPPED_", "").replaceFirst("^(OAK|SPRUCE|BIRCH|JUNGLE|ACACIA|DARK_OAK|MANGROVE|CHERRY|PALE_OAK|BAMBOO|CRIMSON|WARPED)_", "");
+    }
     private boolean done(Plans.Cell c) {
         BlockState s = at(origin.offset(c.x, c.y, c.z));
         if (c.m == Material.STRUCTURE_VOID) return true;
+        // malzeme yolda degistiyse once konanlar kalir: kendi duvarini sokup yeniden ormez
+        Material is = org.bukkit.craftbukkit.block.CraftBlockType.minecraftToBukkit(s.getBlock()); Plans.Cell o = plan.first(c.x, c.y, c.z);
+        if (!s.isAir() && o != null && o.m != c.m && is == o.m) return true;
+        if (woodKind(c.m) != null && woodKind(c.m).equals(woodKind(is))) return true;
         if (c.m == Material.AIR) return (Cells.of(s) & Cells.PASS) != 0 && !Cells.log(s);
         if (c.m == Material.WATER) return s.is(Blocks.WATER);
         if (c.m == Material.WHEAT) return s.is(Blocks.WHEAT);
@@ -1415,10 +1442,10 @@ final class Life {
         if (tier("PICKAXE") >= 2) { // yiyecek yoksa ekmek (tarla kurulana kadar)
             if (foodStock() < 3 && !buy(Material.COOKED_BEEF, 8)) buy(Material.BREAD, 8);
         }
-        if (smp() && (!armoured() || tier("SWORD") < 2)) outfit();
+        if (smp() && (!armoured() || tier("SWORD") < 2 || b.player().getInventory().getItemInOffHand().getType().isAir())) outfit();
         gear();
         if (!temp.isEmpty()) pickUp();
-        for (int i = 0; i < 12 && b.hp() < 0.5 && me.getFoodData().getFoodLevel() > 16; i++) b.sleep(20);
+        for (int i = 0; i < 25 && b.hp() < 0.8 && me.getFoodData().getFoodLevel() > 16; i++) b.sleep(20);
     }
 
     private long deadAt; private int deadX, deadY, deadZ;
