@@ -132,6 +132,7 @@ public final class HomeManager implements Listener, CommandExecutor, TabComplete
         ThreadLocalRandom r = ThreadLocalRandom.current();
         int x, z;
         do { x = (int) (r.nextDouble(-half, half)); z = (int) (r.nextDouble(-half, half)); } while (Math.abs(x) < min && Math.abs(z) < min);
+        if (plugin.bossLands() != null && plugin.bossLands().isLand(new Location(w, x, 0, z))) { findSafe(w, p, tries); return; }
         final int fx = x, fz = z;
         w.getChunkAtAsync(fx >> 4, fz >> 4).thenAccept(ch -> {
             Block top = w.getHighestBlockAt(fx, fz);
@@ -154,6 +155,7 @@ public final class HomeManager implements Listener, CommandExecutor, TabComplete
         switch (c) {
             case "sethome" -> {
                 if (!inSmp(p) || p.getWorld().getEnvironment() == World.Environment.THE_END) { p.sendMessage(pre() + "§cEv sadece SMP dünyasına / nether'ına kurulabilir."); return true; }
+                if (plugin.bossLands() != null && plugin.bossLands().isLand(p.getLocation())) { p.sendMessage(pre() + "§cBoss toprağına ev kurulamaz."); return true; }
                 String n = a.length > 0 ? a[0].toLowerCase(Locale.ROOT) : "ev";
                 if (!n.matches("[a-z0-9_]{1,16}")) { p.sendMessage(pre() + "§cEv adı 1-16 harf/rakam olmalı."); return true; }
                 Map<String, Location> m = of(p.getUniqueId());

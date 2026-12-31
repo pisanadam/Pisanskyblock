@@ -60,6 +60,16 @@ final class Rig {
     ItemDisplay any() { return parts.isEmpty() ? null : parts.values().iterator().next(); }
     boolean valid() { for (ItemDisplay d : parts.values()) if (!d.isValid()) return false; return !parts.isEmpty(); }
     void remove() { for (ItemDisplay d : parts.values()) d.remove(); }
+    private org.bukkit.Color tint = org.bukkit.Color.WHITE;
+    /** Modeli boyar (yalniz pakette 'tints' tanimli boss_ / yar_ modelleri); beyaz = kendi rengi. */
+    void tint(org.bukkit.Color c) {
+        if (c.equals(tint)) return;
+        tint = c;
+        for (ItemDisplay d : parts.values()) {
+            var it = d.getItemStack(); var m = it.getItemMeta(); var x = m.getCustomModelDataComponent();
+            x.setColors(List.of(c)); m.setCustomModelDataComponent(x); it.setItemMeta(m); d.setItemStack(it);
+        }
+    }
     void light(int level) { for (ItemDisplay d : parts.values()) d.setBrightness(level < 0 ? null : new Display.Brightness(level, level)); }
     void move(Location l) { for (ItemDisplay d : parts.values()) d.teleport(l); }
     void yaw(float yaw) { for (ItemDisplay d : parts.values()) d.setRotation(yaw, 0); }

@@ -139,6 +139,9 @@ commands:
   mobilya:
     aliases: [furniture, dekor]
     description: 3B mobilya ve krallik esyalari
+  bosslar:
+    aliases: [bosslands, bosstopraklari]
+    description: SMP boss topraklari ve elementi bosslar
   3d:
     aliases: [paket, texturepack, resourcepack]
     description: 3B kaynak paketini yukle

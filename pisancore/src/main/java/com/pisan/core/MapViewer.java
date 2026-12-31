@@ -227,6 +227,8 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
         String t = "§f" + map().name(id) + " §7(" + map().centerX(id) + ", " + map().centerZ(id) + ") §8• §7" + map().terrain(id).title + " §e+" + map().terrain(id).income * (o != null && o.capital == id ? 3 : 1) + " §8• ";
         if (o == null) {
             if (km().isSpawn(id)) return t + "§aSpawn";
+            BossLands.Land l = plugin.bossLands() == null ? null : plugin.bossLands().byProvince(id);
+            if (l != null) return l.el.land() + " §7(" + l.x + ", " + l.z + ") §8• §7Boss: " + l.el.title() + " §8• " + plugin.bossLands().status(l);
             if (k == null) return t + "§7Sahipsiz";
             return t + (s.picked == id ? "§a§lONAY İÇİN TEKRAR TIKLA §6(" : "§7Sahipsiz §6(") + PisanCore.fmt(km().claimCost(k)) + " Coin)";
         }
@@ -355,6 +357,10 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
             if (o != null) c = edge ? WorldMap.scale(o.color().rgb(), 0.55) : blend(c, o.color().rgb(), 0.62);
             if (line && !edge) c = WorldMap.scale(c, 0.8);
             if (km().isSpawn(id)) c = blend(c, 0xffffff, 0.45);
+            BossLands.Land l = plugin.bossLands() == null ? null : plugin.bossLands().byProvince(id);
+            if (l != null) { boolean rim = false; // kendi rengiyle cerceve + capraz tarama
+                for (int n = 0; n < 4; n++) { int nx = x + (n == 0 ? 1 : n == 1 ? -1 : 0), ny = y + (n == 2 ? 1 : n == 3 ? -1 : 0); if (nx >= 0 && ny >= 0 && nx < PX && ny < PX && s.prov[ny * PX + nx] != id) rim = true; }
+                int w = s.zoom == 0 ? 4 : 6; c = rim ? WorldMap.scale(l.el.rgb, .35) : (x + y) % w < w / 2 ? l.el.rgb : WorldMap.scale(l.el.rgb, .5); }
             if (me != null && me.marks.contains(id) && (x + y) % 6 < 2) c = 0xffd400;
             s.rgb[i] = c;
         }
@@ -363,6 +369,13 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
             int px = (int) ((map().centerX(o.capital) - x0) / b), py = (int) ((map().centerZ(o.capital) - z0) / b);
             diamond(s, px, py, 4, 0x000000); diamond(s, px, py, 3, 0xffd700);
             text(s, s.zoom == 0 ? o.tag : o.name, px, py + 6);
+        }
+        if (plugin.bossLands() != null) for (BossLands.Element el : BossLands.Element.values()) {
+            BossLands.Land l = plugin.bossLands().land(el); if (l == null) continue;
+            int px = (int) ((l.x - x0) / b), py = (int) ((l.z - z0) / b);
+            if (s.zoom == 0) { for (int y = 0; y < MINI.length; y++) for (int x = 0; x < 5; x++) if (MINI[y].charAt(x) != '.') set(s, px + x - 2, py + y - 2, MINI[y].charAt(x) == '#' ? 0x101010 : 0xffffff); continue; }
+            skull(s, px, py - 1, l.el.rgb);
+            text(s, l.el.place, px, py + 7);
         }
         for (Player o : Bukkit.getOnlinePlayers()) {
             if (!o.getWorld().getName().equals(SmpManager.WORLD) || o == s.p || me == null || !me.members.contains(o.getUniqueId())) continue;
@@ -392,6 +405,13 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
 
     private static void diamond(Session s, int cx, int cy, int r, int c) {
         for (int y = -r; y <= r; y++) for (int x = -r + Math.abs(y); x <= r - Math.abs(y); x++) set(s, cx + x, cy + y, c);
+    }
+
+    private static final String[] MINI = {".ooo.", "o#o#o", "ooooo", ".o#o."};
+    private static final String[] SKULL = {"..#######..", ".#ooooooo#.", "#ooooooooo#", "#o##ooo##o#", "#o##ooo##o#", "#oooo#oooo#", ".#ooooooo#.", "..#o#o#o#..", "..#######.."};
+    /** Boss topraginin ortasindaki kafatasi. */
+    private static void skull(Session s, int cx, int cy, int rgb) {
+        for (int y = 0; y < SKULL.length; y++) for (int x = 0; x < 11; x++) { char k = SKULL[y].charAt(x); if (k != '.') set(s, cx + x - 5, cy + y - 4, k == '#' ? 0x101010 : blend(rgb, 0xffffff, .75)); }
     }
 
     /** Baktigi yone donuk ok; r yari boy. */

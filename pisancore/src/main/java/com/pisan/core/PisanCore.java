@@ -37,6 +37,7 @@ public final class PisanCore extends JavaPlugin {
     private KingdomManager kingdoms;
     private WorldMap worldMap;
     private MapViewer mapViewer;
+    private BossLands bossLands;
     private PickaxeManager pickaxe;
     private PackManager pack;
     private CrateShow crateShow;
@@ -177,8 +178,10 @@ public final class PisanCore extends JavaPlugin {
         reg(kingdoms, "krallik");
         mapViewer = new MapViewer(this);
         reg(mapViewer, "harita");
+        bossLands = new BossLands(this);
+        reg(bossLands, "bosslar");
         // SMP dunyasi yuklendikten sonra
-        Bukkit.getScheduler().runTaskLater(this, () -> { worldMap.init(smp.world()); kingdoms.start(); mapViewer.start(); }, 20L);
+        Bukkit.getScheduler().runTaskLater(this, () -> { worldMap.init(smp.world()); kingdoms.start(); mapViewer.start(); bossLands.start(); }, 20L);
         separator = new ModeSeparator(this);
         Bukkit.getPluginManager().registerEvents(separator, this);
         separator.start();
@@ -226,6 +229,7 @@ public final class PisanCore extends JavaPlugin {
     @Override
     public void onDisable() {
         if (mapViewer != null) mapViewer.shutdown();
+        if (bossLands != null) bossLands.shutdown();
         if (kingdoms != null) kingdoms.shutdown();
         if (quests != null) quests.save();
         if (smpExtras != null) smpExtras.save();
@@ -272,6 +276,7 @@ public final class PisanCore extends JavaPlugin {
     public CombatManager combat() { return combat; }
     public UpgradeManager upgrades() { return upgrades; }
     public BossManager boss(String mode) { return InventoryManager.SMP.equals(mode) ? bossSmp : boss; }
+    public BossLands bossLands() { return bossLands; }
     public SmpExtras smpExtras() { return smpExtras; }
     public KingdomManager kingdoms() { return kingdoms; }
     public WorldMap worldMap() { return worldMap; }

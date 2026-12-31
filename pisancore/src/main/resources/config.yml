@@ -141,6 +141,26 @@ boss:
       - { coins: 10000, key: kasif }
     participant: { coins: 2000, key: madenci, min-percent: 2 }
 
+# Boss topraklari (/bosslar): SMP haritasinda 4 elementin topragi
+boss-lands:
+  health: 2000             # tek kisi icin; her ek oyuncu health-per-player kadar artirir
+  health-per-player: 0.4
+  damage: 1.0              # saldiri carpani
+  respawn-minutes: 180
+  creatures:               # toprak kenarinda seviye 1, merkeze yaklastikca 5
+    max: 14
+    per-player: 5
+    coins: 8               # x seviye
+    key-chance: 0.8        # yuzde, x seviye; sirasiyla tasci, madenci, demirci, kasif, sovalye anahtari
+    hp-per-level: 0.45
+    damage-per-level: 0.25
+  rewards:
+    coins: 40000           # hasar payina gore bolunur
+    key-draws: 3
+    ejder-percent: 30      # kalani usta anahtari
+    pickaxe-one-in: 30
+    min-percent: 2
+
 # Gunluk giris odulu (/odul): 1..7. gun coin
 daily:
   coins: [1000, 1500, 2000, 3000, 4000, 5000, 7500]

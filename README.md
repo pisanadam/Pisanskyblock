@@ -91,6 +91,24 @@ Yetkili `!` ile başlayan mesajla herkese yazabilir. SMP dosyaları: `clans-smp.
 **SMP End:** Her pazar 20:00 (İstanbul) sıfırlanır; ejderhayı kesenler coin + anahtar, klanı puan alır.
 **Sandık dükkanı (SMP):** Sandığa duvar tabelası as: 1. satır `[Sat]` veya `[Al]`, 2. satır adet, 3. satır fiyat. Eşya = sandıktaki ilk eşya. Dükkan sandığını sadece sahibi açıp kırabilir.
 
+## SMP boss toprakları
+
+`/harita`da element renginde taralı 4 bölge vardır; `/bosslar` (ya da `/bosslar <ates|buz|toprak|firtina>`) durumu gösterir ve arena yolunun başına ışınlar.
+
+| Toprak | Boss | Yaratıklar | Merkez |
+|---|---|---|---|
+| Kor Diyarı (ateş) | Lav Muhafızı | Köz Akrebi, Alev Ruhu | 2826, -2070 |
+| Ebedi Kış (buz) | Buzul Kralı | Buz Kurdu, Kar Devi | -2855, -1373 |
+| Kadim Orman (toprak) | Kadim Kök | Taş Böceği, Mantar Muhafız | 852, 3385 |
+| Fırtına Yaylası (fırtına) | Fırtına Efendisi | Gök Vatozu, Şimşek Koçu | -3436, 1395 |
+
+- Boss, arenaya biri yaklaşınca yerden çıkar; saldırıları önce yerde kırmızı daireyle gösterir. Can kalabalığa göre artar, %30'un altında öfkelenir. Ölünce 3 saat sonra yeniden doğar.
+- Yaratıklar toprağın kenarında 1. seviyedir, merkeze yaklaştıkça 5. seviyeye çıkar: can, hasar ve boy artar. Öldürünce seviye x 8 Coin ve seviye x %0,8 ihtimalle anahtar (sırayla Taşçı, Madenci, Demirci, Kaşif, Şövalye) verir. Bossun çağırdıkları ödül vermez.
+- Ödül: 40.000 Coin (hasar payına göre bölünür), 3 anahtar çekilişi (Usta ya da Ejderha) ve 1/30 ihtimalle Pisan Kazma. Çekilişte çok hasar verenin şansı yüksektir. Ayar: `boss-lands`.
+- Bu bölgelerde blok kırılmaz/konmaz, ev ve krallık kurulmaz, `/rtp` düşmez. Canavara ölen oyuncunun eşyaları gitmez; arenada oyuncular birbirine vuramaz.
+- Biyomlar `world/datapacks/pisan_boss` veri paketinden gelir (plugin yoksa yazar, bir sonraki açılışta yüklenir). Arazi bir kez `/bosslar kur <element>` ile kurulur; `plugins/PisanCore/bosslar.yml`'de `ready` yazmayan toprak kapalıdır.
+- Kod: `BossLands` (toprak, yaratık, ödül), `LandBoss` (dövüş), `BossTerrain` (arazi); modeller `pisanpack/bosslar.py`.
+
 ## 3B kaynak paketi (`pisanpack/`)
 Bütün modeller, dokular, menü arka planları ve sesler `pisanpack/*.py` ile üretilir (Python, Pillow, numpy, ffmpeg):
 
@@ -100,7 +118,7 @@ Bütün modeller, dokular, menü arka planları ve sesler `pisanpack/*.py` ile �
 
 ## Admin komutları
 `/mobilya ver <id> [oyuncu]`, `/3d goster [model]` (model galerisi),
-`/kasa ver <oyuncu> <kasa> [adet] [sky|smp]`, `/minyon ver <oyuncu> <tür> [seviye] [adet]`, `/event satis|kazma|anahtar <değer> <dk>`, `/event gorev <kaz|oldur|hasat> <adet> <dk>` (ödül: eldeki eşya), `/event huni <kat> <gün>` (spigot.yml, yeniden başlatınca), `/event maden <kırma hızı> <cevher çarpanı> <süre>` (ör. `/event maden 1.75 1.5 30gun sky`; süre: `ay`, `gun`, `saat`, `dk`), `/event durdur` (sona `sky` veya `smp` eklenebilir, yazılmazsa bulunduğun mod), `/boss baslat|durdur|yenidenkur [sky|smp]`, `/rutbe ver <oyuncu> <rutbe> [sky|smp]`, `/lobi spawnayarla` (bulunduğun lobi alanı), `/lobi yenidenkur [sky|smp|hub]`, `/lobi kasaayarla <kasa>`, `/smp spawnayarla|spawn|bilgi`, `/eco give|take|set <oyuncu> <miktar> [sky|smp]`, `/harita png`, `/pisancore reload`
+`/kasa ver <oyuncu> <kasa> [adet] [sky|smp]`, `/minyon ver <oyuncu> <tür> [seviye] [adet]`, `/event satis|kazma|anahtar <değer> <dk>`, `/event gorev <kaz|oldur|hasat> <adet> <dk>` (ödül: eldeki eşya), `/event huni <kat> <gün>` (spigot.yml, yeniden başlatınca), `/event maden <kırma hızı> <cevher çarpanı> <süre>` (ör. `/event maden 1.75 1.5 30gun sky`; süre: `ay`, `gun`, `saat`, `dk`), `/event durdur` (sona `sky` veya `smp` eklenebilir, yazılmazsa bulunduğun mod), `/boss baslat|durdur|yenidenkur [sky|smp]`, `/bosslar kur|cagir|bitir|yaratik <element>`, `/rutbe ver <oyuncu> <rutbe> [sky|smp]`, `/lobi spawnayarla` (bulunduğun lobi alanı), `/lobi yenidenkur [sky|smp|hub]`, `/lobi kasaayarla <kasa>`, `/smp spawnayarla|spawn|bilgi`, `/eco give|take|set <oyuncu> <miktar> [sky|smp]`, `/harita png`, `/pisancore reload`
 
 ## PisanCore derleme
 ```

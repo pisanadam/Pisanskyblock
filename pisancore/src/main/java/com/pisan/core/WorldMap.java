@@ -46,6 +46,7 @@ public final class WorldMap {
     public int centerZ(int id) { return cz[id]; }
     public Set<Integer> neighbours(int id) { return near.get(id); }
     public String name(int id) { return names[id]; }
+    void rename(int id, String n) { names[id] = n; }
     public Terrain terrain(int id) { Terrain t = terrain[id]; return t == null ? Terrain.OVA : t; }
 
     public void init(World w) {
@@ -91,6 +92,19 @@ public final class WorldMap {
                 if (d < bd) { bd = d; best = id; }
             }
         return best;
+    }
+
+    /** Noktanin, icinde bulundugu bolgenin sinirina yaklasik uzakligi (blok). */
+    public double edge(int x, int z) {
+        int gx = (int) ((x + HALF) / CELL), gz = (int) ((z + HALF) / CELL);
+        double a = Double.MAX_VALUE, b = Double.MAX_VALUE; int ia = -1, ib = -1;
+        for (int j = Math.max(0, gz - 2); j <= Math.min(GRID - 1, gz + 2); j++)
+            for (int i = Math.max(0, gx - 2); i <= Math.min(GRID - 1, gx + 2); i++) {
+                int id = j * GRID + i; double dx = sx[id] - x, dz = sz[id] - z, d = dx * dx + dz * dz;
+                if (d < a) { b = a; ib = ia; a = d; ia = id; } else if (d < b) { b = d; ib = id; }
+            }
+        if (ia < 0 || ib < 0) return 0;
+        return (b - a) / (2 * Math.hypot(sx[ia] - sx[ib], sz[ia] - sz[ib])); // orta dikmeye uzaklik
     }
 
     private void names(long seed) {

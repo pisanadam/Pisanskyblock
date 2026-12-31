@@ -274,7 +274,8 @@ final class Life {
         if (plan != null && origin != null && inPlan(p)) return true;
         if (scaffold.contains(p)) return true;
         if (b.plugin.worksAt(p.getX(), p.getY(), p.getZ()) != null) return false;
-        Realm.K o = realm.owner(realm.province(new Location(b.player().getWorld(), p.getX(), p.getY(), p.getZ())));
+        int pr = realm.province(new Location(b.player().getWorld(), p.getX(), p.getY(), p.getZ())); if (realm.boss(pr)) return false;
+        Realm.K o = realm.owner(pr);
         return o == null || o.members().contains(who.id);
     }
     private boolean inPlan(BlockPos p) { return p.getX() >= origin.getX() - 1 && p.getZ() >= origin.getZ() - 1 && p.getX() <= origin.getX() + plan.w && p.getZ() <= origin.getZ() + plan.d && p.getY() >= origin.getY() - 4 && p.getY() <= origin.getY() + plan.h + 1; }
@@ -909,16 +910,16 @@ final class Life {
         Realm.K k = kingdom();
         if (k != null && k.center() != null) { cmd("krallik merkez"); b.sleep(100); }
         else if (noSite >= 1 && rtp(true)) {
-            b.sleep(40); int id = b.plugin.province(b); if (realm.owner(id) != null || who.king() && (realm.km().isSpawn(id) || realm.homes(id))) throw give("burasi baskasinin");
+            b.sleep(40); int id = b.plugin.province(b); if (realm.owner(id) != null || realm.boss(id) || who.king() && (realm.km().isSpawn(id) || realm.homes(id))) throw give("burasi baskasinin");
         }
         else if (who.king()) {
             int id = b.plugin.freeProvince(b); if (id < 0) throw give("bos bolge yok");
             if (!travel(realm.cx(id), realm.cz(id), 90, 420) && b.plugin.province(b) != id) throw give("bolgeye varilamadi");
-        } else if (Math.hypot(me.getX() - b.plugin.spawn.getX(), me.getZ() - b.plugin.spawn.getZ()) > 70 && realm.owner(b.plugin.province(b)) == null && nav.view.ground(b.at().getX(), b.at().getZ()) <= b.at().getY() + 3 && (first = site(12, 12, 0, 40)) != null) { } // burasi uygunsa bosuna yurumez
+        } else if (Math.hypot(me.getX() - b.plugin.spawn.getX(), me.getZ() - b.plugin.spawn.getZ()) > 70 && realm.owner(b.plugin.province(b)) == null && !realm.boss(b.plugin.province(b)) && nav.view.ground(b.at().getX(), b.at().getZ()) <= b.at().getY() + 3 && (first = site(12, 12, 0, 40)) != null) { } // burasi uygunsa bosuna yurumez
         else { // kralligi olmayan spawn cevresinde bir yere yerlesir (orasi zaten kimsenin olamaz)
             Location sp = b.plugin.spawn; double a = (who.name.hashCode() & 1023) / 1023.0 * 6.28, r = 110 + rnd.nextInt(150);
             if (who.like("gezi") > 1.1 && rnd.nextInt(2) == 0 && rtp()) { // gezgin olan uzaga yerlesir
-                b.sleep(40); int id = b.plugin.province(b); if (realm.owner(id) != null) throw give("burasi baskasinin");
+                b.sleep(40); int id = b.plugin.province(b); if (realm.owner(id) != null || realm.boss(id)) throw give("burasi baskasinin");
             } else if (!travel((int) (sp.getX() + Math.cos(a) * r), (int) (sp.getZ() + Math.sin(a) * r), 25, 150)) b.plugin.debug(b, "yerlesim noktasina tam varamadi");
         }
         BlockPos s = first; for (int i = 0; i < 6 && s == null; i++) { s = site(12, 12, 4, 34 + i * 6); if (s == null) { double a = rnd.nextDouble() * 6.28; travel((int) (me.getX() + Math.cos(a) * 60), (int) (me.getZ() + Math.sin(a) * 60), 8, 45); } }
@@ -946,6 +947,7 @@ final class Life {
             }
             if (!ok || b.plugin.overlaps(x - 2, z - 2, w + 4, d + 4)) continue;
             l.setX(x + w / 2.0); l.setZ(z + d / 2.0); int pr = realm.province(l); if (mem.home && pr != prov && kingdom() != null) continue;
+            if (realm.boss(pr)) continue;
             Realm.K o = realm.owner(pr); if (o != null && !o.members().contains(who.id)) continue;
             double sc = (hi - lo) * 3 + trees * 7 + r * 0.12 + rnd.nextDouble() * 2 + (kingdom() == null && !who.king() && !realm.km().isSpawn(pr) ? 40 : 0);
             if (sc < bs) { Collections.sort(hs); bs = sc; best = new BlockPos(x, hs.get(hs.size() / 2) - 1, z); }

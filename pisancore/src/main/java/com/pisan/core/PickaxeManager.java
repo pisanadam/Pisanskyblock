@@ -66,6 +66,14 @@ public final class PickaxeManager implements Listener, CommandExecutor, TabCompl
         it.setItemMeta(m);
     }
 
+    /** Boss odulu: sifirdan bir Pisan Kazma (tam sure). */
+    void give(Player p) {
+        ItemStack it = new ItemStack(Material.NETHERITE_PICKAXE);
+        it.addUnsafeEnchantment(Enchantment.EFFICIENCY, 5);
+        stamp(it, System.currentTimeMillis() + minutes() * 60_000L);
+        for (ItemStack x : p.getInventory().addItem(it).values()) p.getWorld().dropItem(p.getLocation(), x, d -> { d.setOwner(p.getUniqueId()); d.setUnlimitedLifetime(true); });
+    }
+
     // ======================= satin alma =======================
     private void buy(Player p) {
         UUID id = p.getUniqueId();

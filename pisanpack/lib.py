@@ -7,6 +7,7 @@ MODELS = []                     # (id, temel esya)
 RIGS = []                       # (rig, parca, ebeveyn, pivot xyz, olcek)
 TEX = {}
 SCALE = {}
+TINTED = ('boss_', 'yar_')
 
 def hx(c): c = c.lstrip('#'); return tuple(int(c[i:i+2], 16) for i in (0, 2, 4))
 def mix(a, b, t): return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
@@ -129,12 +130,14 @@ def dump(shape, center, scale, display, name):
             if w <= 0 or h <= 0: continue
             if fc in e['faces']: faces[fc] = {'uv': [0, 0, 16, 16], 'texture': key(e['faces'][fc])}; continue
             r = rnd('%s%d%s' % (name, i, fc)); w = min(16, max(.5, w)); h = min(16, max(.5, h))
-            u, v = int(r.random() * (17 - w)), int(r.random() * (17 - h))
+            u, v = min(16 - w, int(r.random() * (17 - w))), min(16 - h, int(r.random() * (17 - h)))
             faces[fc] = {'uv': [u, v, round(u + w, 3), round(v + h, 3)], 'texture': key(e['m'])}
         el = {'from': f, 'to': t, 'faces': faces}
         if e['rot']:
             a, g, o = e['rot']; assert g in (-45, -22.5, 0, 22.5, 45), g
             el['rotation'] = {'angle': g, 'axis': a, 'origin': conv(o)}
+        if name.startswith(TINTED):
+            for v in faces.values(): v['tintindex'] = 0      # sunucu bu modeli boyayabilir (vurulunca / ofkelenince kizarir)
         if e['glow']: el['light_emission'] = e['glow']; el['shade'] = False
         els.append(el)
     m = {'gui_light': 'front' if 'firstperson_lefthand' in display else 'side', 'textures': {v: 'pisan:item/' + k for k, v in tex.items()}, 'elements': els, 'display': display}

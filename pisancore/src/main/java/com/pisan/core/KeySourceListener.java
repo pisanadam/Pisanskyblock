@@ -37,6 +37,7 @@ public final class KeySourceListener implements Listener {
         Player k = en.getKiller();
         if (k == null || en instanceof Player || !(en instanceof Enemy)) return;
         if (k.getGameMode() != GameMode.SURVIVAL || plugin.lobbyWorld(en.getWorld())) return;
+        if (plugin.bossLands() != null && plugin.bossLands().mine(en)) return; // anahtarini BossLands verir
         double m = mult("mobs", 1.5);
         try { if (en.getEntitySpawnReason() == CreatureSpawnEvent.SpawnReason.SPAWNER) m *= mult("spawner-mobs", 0.25); }
         catch (Throwable ignored) { }

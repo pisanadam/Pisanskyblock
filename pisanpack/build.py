@@ -4,9 +4,9 @@ Cikti: pisanpack.zip + pisancore/src/main/resources/pack/{modeller,parcalar,harf
 Client.jar'dan yalniz gecersiz kilinan esyalarin tanimlari okunur (oteki gorunumleri aynen kalsin diye)."""
 import sys, shutil, zipfile, hashlib, tempfile
 import lib; from lib import *
-import esyalar, dunya, arayuz
+import esyalar, dunya, arayuz, bosslar
 HERE = os.path.dirname(os.path.abspath(__file__)); root = tempfile.mkdtemp(); lib.OUT = os.path.join(root, 'assets')
-esyalar.materials(); esyalar.tools(); esyalar.hats(); esyalar.wings(); esyalar.pets(); dunya.furniture(); dunya.crates(); dunya.minions(); dunya.bosses(); arayuz.ui(); arayuz.sounds()
+esyalar.materials(); esyalar.tools(); esyalar.hats(); esyalar.wings(); esyalar.pets(); dunya.furniture(); dunya.crates(); dunya.minions(); dunya.bosses(); bosslar.all(); arayuz.ui(); arayuz.sounds()
 
 num = {id: 7000 + i for i, (id, b) in enumerate(MODELS)}
 with zipfile.ZipFile(sys.argv[1]) as z:
@@ -14,7 +14,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     for base in sorted({b for _, b in MODELS}):
         ids = [i for i, b in MODELS if b == base]; it = rd('items/%s.json' % base)
         # 1.21.4+: esya tanimi; custom_model_data yazisi bizimkiyse 3B model, degilse aynen vanilla
-        it['model'] = {'type': 'minecraft:select', 'property': 'minecraft:custom_model_data', 'index': 0, 'cases': [{'when': 'pisan:' + i, 'model': {'type': 'minecraft:model', 'model': 'pisan:item/' + i}} for i in ids], 'fallback': it['model']}
+        it['model'] = {'type': 'minecraft:select', 'property': 'minecraft:custom_model_data', 'index': 0, 'cases': [{'when': 'pisan:' + i, 'model': {'type': 'minecraft:model', 'model': 'pisan:item/' + i, **({'tints': [{'type': 'minecraft:custom_model_data', 'index': 0, 'default': 16777215}]} if i.startswith(lib.TINTED) else {})}} for i in ids], 'fallback': it['model']}
         put_json('minecraft/items/%s.json' % base, it)
         # 1.20 - 1.21.3: eski "overrides"
         m = rd('models/item/%s.json' % base) or {'parent': 'minecraft:block/' + {'flower_pot': 'flower_pot'}.get(base, base)}

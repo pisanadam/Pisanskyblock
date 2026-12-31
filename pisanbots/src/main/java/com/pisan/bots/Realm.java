@@ -62,9 +62,11 @@ final class Realm {
     int cx(int id) { return map().centerX(id); }
     int cz(int id) { return map().centerZ(id); }
     com.pisan.core.WorldMap map() { return map; }
+    /** Boss topragi: orada kazilmaz, ev ve krallik kurulmaz. */
+    boolean boss(int id) { try { return id >= 0 && km().bossLand(id); } catch (NoSuchMethodError e) { return false; } }
     double claimCost(K k) { Object o = call(claimCost, km(), k.raw); return o instanceof Double d ? d : 1e9; }
     /** Bu bolgede birinin evi var mi (varsa orada krallik kurulamaz). */
-    boolean homes(int id) { return call(homeError, km(), null, id) != null; }
+    boolean homes(int id) { return boss(id) || call(homeError, km(), null, id) != null; }
     double price(org.bukkit.inventory.ItemStack it) { Object o = call(sellPrice, sell, it); return o instanceof Double d ? d : 0; }
 
     double coins(UUID u) { return core.store().get(u, "smp"); }
