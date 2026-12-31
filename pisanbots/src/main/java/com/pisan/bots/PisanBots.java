@@ -168,8 +168,9 @@ public final class PisanBots extends JavaPlugin implements Listener {
         if (real && !wasReal && online.isEmpty()) nextMove = Math.max(nextMove, now + 15_000 + rnd.nextInt(55_000));
         wasReal = real;
         if (real) lastReal = now;
+        boolean keep = now < openUntil; // yonetici: gercek oyuncu olmasa da su saate kadar oynasinlar
         ZonedDateTime z = clock();
-        boolean open = getConfig().getBoolean("acik", true) && (real || lastReal > 0 && now - lastReal < getConfig().getInt("bos-dakika", 30) * 60_000L);
+        boolean open = getConfig().getBoolean("acik", true) && (real || keep || lastReal > 0 && now - lastReal < getConfig().getInt("bos-dakika", 30) * 60_000L);
         int want = open ? target(z) : 0;
         if (Bukkit.getTPS()[0] < 17 && now - started > 300_000) want = Math.min(want, Math.max(0, online.size() - 1)); // sunucu zorlaniyorsa azalirlar
         if (z.getHour() == 1 && !online.isEmpty() && !manual) { for (Bot b : new ArrayList<>(online.values())) leave(b); return; }
@@ -178,8 +179,9 @@ public final class PisanBots extends JavaPlugin implements Listener {
         for (Bot b : online.values()) if (now > b.until && calm(b)) { out = b; break; }
         if (out == null && online.size() > want) for (Bot b : online.values()) if (calm(b) && (out == null || b.until < out.until)) out = b;
         if (out != null) { Bot o = out; o.until = Long.MAX_VALUE; talk.leaving(o); later(60 + rnd.nextInt(100), () -> leave(o)); nextMove = now + (open ? 25_000 + rnd.nextInt(60_000) : 5_000 + rnd.nextInt(8_000)); return; }
-        if (online.size() < want && real && z.getHour() != 0) { Persona p = next(z.getHour()); if (p != null) join(p); nextMove = now + 25_000 + rnd.nextInt(online.size() < 3 ? 45_000 : 130_000); }
+        if (online.size() < want && (real || keep) && z.getHour() != 0) { Persona p = next(z.getHour()); if (p != null) join(p); nextMove = now + 25_000 + rnd.nextInt(online.size() < 3 ? 45_000 : 130_000); }
     }
+    private long openUntil;
     private boolean manual, wasReal; private final long started = System.currentTimeMillis();
     private boolean calm(Bot b) { return b.foe == null && b.angry.isEmpty() && b.until != Long.MAX_VALUE && realm.war(realm.of(b.who.id)) == null || !getConfig().getBoolean("acik", true) || clock().getHour() == 0; }
 
@@ -239,7 +241,7 @@ public final class PisanBots extends JavaPlugin implements Listener {
         String k = a.length == 0 ? "durum" : a[0].toLowerCase(Locale.ROOT);
         Persona p = a.length > 1 ? byName(a[1]) : null; Bot b = p == null ? null : online.get(p.id);
         switch (k) {
-            case "ac", "kapat" -> { getConfig().set("acik", k.equals("ac")); saveConfig(); s.sendMessage("Botlar " + (k.equals("ac") ? "açık." : "kapalı, sırayla çıkıyorlar.")); }
+            case "ac", "kapat" -> { getConfig().set("acik", k.equals("ac")); saveConfig(); openUntil = k.equals("ac") && a.length > 1 && a[1].matches("\\d{1,4}") ? System.currentTimeMillis() + Integer.parseInt(a[1]) * 60_000L : 0; s.sendMessage("Botlar " + (k.equals("ac") ? openUntil > 0 ? "açık, oyuncu olmasa da " + a[1] + " dakika oynayacaklar." : "açık." : "kapalı, sırayla çıkıyorlar.")); }
             case "gir" -> { manual = a.length > 2; if (p == null || join(p) == null) s.sendMessage("Olmadı (isim yanlış ya da zaten oyunda)."); }
             case "cik" -> { if (b != null) leave(b); else if (a.length > 1 && a[1].equals("hepsi")) for (Bot x : new ArrayList<>(online.values())) leave(x); }
             case "is" -> { if (b != null) { b.life.force = a.length > 2 ? a[2] : null; b.cut = true; } }

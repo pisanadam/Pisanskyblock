@@ -107,9 +107,24 @@ final class Bot {
         }
         deadFor = 0;
         if (body.tickCount % 100 == 0 && working && !doing.equals("savas") && settled() && plugin.realm.war(plugin.realm.of(who.id)) != null) cut = true;
+        if (body.tickCount % 20 == 0) watch();
         if (nav.view.level != body.level()) nav.view = new Cells.View(body.level());
         if (reflex()) return;
         step();
+        if (nav.idle() && body.isInWater() && !body.jump) body.tread(); // suda beklerken batmaz
+    }
+
+    /** Takilma: is basindayken 40 sn ne yerinden oynadi ne blok kirdi/koydu; ya da 5 dk'dir ayni birkac blokta neredeyse hic is cikarmadi. */
+    volatile boolean stuck;
+    private net.minecraft.world.phys.Vec3 near = Vec3.ZERO, wide = Vec3.ZERO; private int nearT, wideT, nearW, wideW;
+    private void watch() {
+        Vec3 p = body.position(); int w = hands.work;
+        boolean still = !working || life.still || foe != null || body.isUsingItem() || body.isSleeping() || doing.equals("savas") || !settled();
+        if (still || p.distanceToSqr(near) > 9 || w - nearW > 1) { near = p; nearT = 0; nearW = w; } else nearT++;
+        if (still || p.distanceToSqr(wide) > 100 || w - wideW > 25) { wide = p; wideT = 0; wideW = w; } else wideT++;
+        if (nearT < 40 && wideT < 300) return;
+        plugin.debug(this, "takildi: " + doing + " " + body.blockPosition().toShortString() + " " + nav.debug());
+        nearT = wideT = 0; stuck = true; cut = true;
     }
 
     private void step() {
@@ -233,7 +248,7 @@ final class Bot {
         } else if (foe instanceof Creeper && !hands.charged()) { Vec3 a = flat(-dx / h, -dz / h); if (a != null) { body.goX = a.x; body.goZ = a.z; } } // vur, geri cekil
         else if (d < 1.6) { body.goX = -dx / h * 0.6; body.goZ = -dz / h * 0.6; }
         else if (pvp || body.tickCount % 40 < 20) { if (body.tickCount % 23 == 0) strafe = -strafe; Vec3 a = flat(-dz / h * strafe, dx / h * strafe); if (a != null) { body.goX = a.x * 0.8; body.goZ = a.z * 0.8; } }
-        if (body.isInWater()) body.jump = true;
+        if (body.isInWater()) body.tread();
         if (reach && hands.charged() && body.facing(30)) {
             if (pvp && body.onGround() && who.skill > 0.6 && body.getRandom().nextInt(4) == 0) body.jump = true; // kritik denemesi
             hands.hit(foe);

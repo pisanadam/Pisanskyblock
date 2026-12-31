@@ -87,6 +87,11 @@ final class Talk {
         if ((e = m.last("oldu", 2 * h)) != null && !e.what().isEmpty()) f.put("katil", e.what());
         if ((e = m.last("oldurdu", 6 * h)) != null) f.put("kurban", e.what());
         if ((e = m.last("gezdi", 6 * h)) != null) f.put("gezilen", e.what());
+        if ((e = m.last("uzak", 6 * h)) != null) f.put("uzak", e.what());
+        if ((e = m.last("aksesuar", 2 * day)) != null) f.put("aksesuar", e.what());
+        if ((e = m.last("evcil", 2 * day)) != null) f.put("evcil", e.what());
+        if ((e = m.last("pazar", 12 * h)) != null) f.put("pazar", e.what());
+        if (b.hands.rented()) f.put("pisankazma", "");
         if ((e = m.last("balik", 6 * h)) != null) f.put("balik", e.what());
         if ((e = m.last("hasat", 6 * h)) != null) f.put("hasat", e.what());
         if ((e = m.last("av", 6 * h)) != null) f.put("av", e.what());
@@ -110,6 +115,10 @@ final class Talk {
         List<String> on = new ArrayList<>(); for (Bot o : pl.bots()) if (o != b && !o.name().equals(partner)) on.add(shortName(o.name())); if (!on.isEmpty()) f.put("biri", on.get(rnd.nextInt(on.size())));
         int bond = -99; String best = null; for (var x : m.bonds.entrySet()) if (x.getValue() > bond) { bond = x.getValue(); best = x.getKey(); } if (bond > 4) f.put("dost", shortName(best));
         return f;
+    }
+    static String item(int n, org.bukkit.Material m) {
+        String s = m.name(); String a = switch (s) { case "DIAMOND" -> "elmas"; case "IRON_INGOT", "RAW_IRON" -> "demir"; case "GOLD_INGOT", "RAW_GOLD" -> "altın"; case "COPPER_INGOT", "RAW_COPPER" -> "bakır"; case "EMERALD" -> "zümrüt"; case "LAPIS_LAZULI" -> "lapis"; case "REDSTONE" -> "kızıltaş"; case "COAL" -> "kömür"; case "COBBLESTONE", "STONE", "COBBLED_DEEPSLATE" -> "taş"; case "WHEAT" -> "buğday"; case "CARROT" -> "havuç"; case "POTATO" -> "patates"; case "STRING" -> "ip"; case "BONE" -> "kemik"; case "GUNPOWDER" -> "barut"; case "LEATHER" -> "deri"; case "OBSIDIAN" -> "obsidyen"; default -> s.endsWith("_LOG") ? "odun" : s.endsWith("_WOOL") ? "yün" : null; };
+        return a == null ? "birkaç eşya" : n + " " + a;
     }
     private static String quest(String kind) { return switch (kind) { case "KAZ" -> "blok kazma"; case "CEVHER" -> "cevher"; case "ODUN" -> "odun"; case "OLDUR" -> "yaratık kesme"; case "HASAT" -> "hasat"; case "BALIK" -> "balık"; default -> "günlük"; }; }
     private String job(Bot b) {

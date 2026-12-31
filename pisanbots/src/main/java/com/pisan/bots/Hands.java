@@ -24,6 +24,8 @@ final class Hands {
     private BlockState digState;
     private float progress;
     private int cool, placeCool;
+    /** Kirdigi + koydugu blok sayisi: takilma kontrolu bununla is yapip yapmadigini anlar. */
+    int work;
 
     Hands(Body me) { this.me = me; }
 
@@ -80,7 +82,7 @@ final class Hands {
         boolean okBest = !need;
         for (int i = 0; i < 36; i++) {
             ItemStack it = items.getItem(i);
-            if (it.isEmpty() || !it.isDamageableItem() || it.getMaxDamage() - it.getDamageValue() < 3) continue;
+            if (it.isEmpty() || !it.isDamageableItem() && !rented(it) || it.getMaxDamage() - it.getDamageValue() < 3) continue;
             boolean ok = !need || it.isCorrectToolForDrops(s);
             float v = speed(it, s);
             // ucuz alet yetiyorsa iyi aleti harcama: ayni is icin en hizli olan, ama elmasi tasa surme
@@ -100,6 +102,25 @@ final class Hands {
         return false;
     }
 
+    // ======================= pisan kazma =======================
+    /** Kiralik Pisan Kazma (kirilmaz netherit kazma, 3x3 kirar). */
+    static boolean rented(ItemStack it) { return it.has(net.minecraft.core.component.DataComponents.UNBREAKABLE) && it.is(net.minecraft.world.item.Items.NETHERITE_PICKAXE); }
+    boolean rented() { for (int i = 0; i < 36; i++) if (rented(me.getInventory().getItem(i))) return true; return false; }
+    /** Madendeyken 3x3 kazilabilir mi: cevredeki bloklara izin var mi. null = hep tek blok. */
+    Predicate<BlockPos> wide;
+    /** Eldeki Pisan Kazma burada tek blok kirmaliysa egilir. Goz hizasindan kazinca taban saglam kalir; yakinda sivi ya da yapi varsa genis kazmaz. */
+    private boolean narrow(BlockPos p) {
+        if (!rented(me.getMainHandItem())) return false;
+        boolean ok = wide != null && p.getY() > me.getBlockY();
+        if (ok) for (BlockPos q : BlockPos.betweenClosed(p.offset(-2, -2, -2), p.offset(2, 2, 2))) {
+            BlockState s = Cells.at(me.level(), q);
+            if (!s.getFluidState().isEmpty()) { ok = false; break; }
+            if (Math.max(Math.abs(q.getX() - p.getX()), Math.max(Math.abs(q.getY() - p.getY()), Math.abs(q.getZ() - p.getZ()))) < 2 && !s.isAir() && (!Cells.natural(s) || !wide.test(q.immutable()))) { ok = false; break; }
+        }
+        if (!ok) me.setShiftKeyDown(true);
+        return !ok;
+    }
+
     // ======================= kirma =======================
     enum R { RUN, DONE, FAIL }
 
@@ -116,10 +137,10 @@ final class Hands {
             if (!me.facing(20)) return R.RUN;
             hold(bestTool(s));
             digging = p.immutable(); digState = s; progress = 0; fails++;
-            me.gameMode.handleBlockBreakAction(digging, Action.START_DESTROY_BLOCK, side(p), me.level().getMaxY(), 0);
+            boolean s0 = narrow(p); me.gameMode.handleBlockBreakAction(digging, Action.START_DESTROY_BLOCK, side(p), me.level().getMaxY(), 0); if (s0) me.setShiftKeyDown(me.sneak);
             me.getBukkitEntity().swingMainHand();
             BlockState now = Cells.at(me.level(), p);
-            if (now != s) { digging = null; fails = 0; return now.isAir() ? R.DONE : R.RUN; }
+            if (now != s) { digging = null; fails = 0; work++; return now.isAir() ? R.DONE : R.RUN; }
             if (fails > 6) { fails = 0; stop(); err = "geri geldi"; return R.FAIL; } // korumali / geri gelen blok
         }
         float d = s.getDestroyProgress(me, me.level(), p);
@@ -127,11 +148,12 @@ final class Hands {
         progress += d;
         if (me.tickCount % 5 == 0) me.getBukkitEntity().swingMainHand();
         if (progress < 1) return R.RUN;
-        me.gameMode.handleBlockBreakAction(digging, Action.STOP_DESTROY_BLOCK, side(p), me.level().getMaxY(), 0);
+        boolean s0 = narrow(p); me.gameMode.handleBlockBreakAction(digging, Action.STOP_DESTROY_BLOCK, side(p), me.level().getMaxY(), 0);
         digging = null; cool = 5;
         if (Cells.at(me.level(), p) == s) me.gameMode.destroyBlock(p); // sure tikle doldu; sunucu gercek saatle olctugu icin geride kalmis olabilir
+        if (s0) me.setShiftKeyDown(me.sneak);
         if (Cells.at(me.level(), p) == s) { err = "sunucu kirmadi" + fails; return fails > 6 ? R.FAIL : R.RUN; }
-        fails = 0;
+        fails = 0; work++;
         return R.DONE;
     }
     private int fails; String err = "";
@@ -173,7 +195,7 @@ final class Hands {
         if (yaw != null) { me.setYRot(y0); me.setXRot(x0); }
         placeCool = 4 + me.getRandom().nextInt(4);
         boolean ok = Cells.at(me.level(), p) != before;
-        if (ok) me.getBukkitEntity().swingMainHand(); else if (r != null) placeCool = 8;
+        if (ok) { work++; me.getBukkitEntity().swingMainHand(); } else if (r != null) placeCool = 8;
         return ok;
     }
 

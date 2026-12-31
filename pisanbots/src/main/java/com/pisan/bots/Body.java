@@ -48,7 +48,7 @@ final class Body extends ServerPlayer {
     final Link link;
     // istenen hareket (dunya yonunde), her tik yeniden verilir
     double goX, goZ;
-    boolean jump, sneak, sprint;
+    boolean jump, sneak, sprint, dive;
     private float wantYaw, wantPitch;
     private boolean turning;
     float turnSpeed = 28;
@@ -104,7 +104,7 @@ final class Body extends ServerPlayer {
     /** Beyin calismadan once: onceki tikin isteklerini sifirlar. */
     void begin() {
         settle();
-        goX = goZ = 0; jump = false; sprint = false; sneak = false;
+        goX = goZ = 0; jump = false; sprint = false; sneak = false; dive = false;
     }
 
     @Override public void tick() {
@@ -173,6 +173,30 @@ final class Body extends ServerPlayer {
         }
         if (isUsingItem()) { xxa *= 0.2f; zza *= 0.2f; }
         setJumping(jump);
+        if (dive && isInWater()) setDeltaMovement(getDeltaMovement().add(0, -0.04, 0)); // istemcide suda egilme tusu
+    }
+
+    // ======================= yuzme =======================
+    /** Bulundugu su sutununun yuzeyi; suda degilse NaN. */
+    double surface() {
+        BlockPos p = BlockPos.containing(getX(), getY() + 0.1, getZ());
+        double top = Double.NaN;
+        for (int i = 0; i < 24; i++, p = p.above()) {
+            var f = level().getFluidState(p);
+            if (!f.is(net.minecraft.tags.FluidTags.WATER)) break;
+            top = p.getY() + f.getOwnHeight();
+        }
+        return top;
+    }
+    /** Suda dik durma: goguse kadar suda, bas disarida. Surekli ziplamak suyun ustunde yuruyor gibi gosterir. */
+    void tread() { double s = surface(); if (s == s && getY() < s - 1.3) jump = true; }
+    /** Derin suda yatay yuzme: once dalar, sonra egimle yuzeye yakin kalir. */
+    void swim(double x, double z) {
+        double s = surface(); if (s != s) return;
+        sprint = true;
+        if (!isSwimming()) { if (!isUnderWater()) dive = true; return; }
+        double want = s - 0.22 + 0.12 * Math.sin(tickCount * 0.07 + getId());
+        look((float) (Mth.atan2(z - getZ(), x - getX()) * 180 / Math.PI) - 90, (float) Mth.clamp((getY() - want) * 70, -40, 40));
     }
 
     /** Gidilecek nokta (yatay). */

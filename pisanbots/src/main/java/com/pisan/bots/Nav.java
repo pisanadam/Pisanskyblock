@@ -232,7 +232,7 @@ final class Nav {
                 if (c < INF) {
                     int tu = view.cell(tx, y - 1, tz);
                     boolean wet = (tf & Cells.WATER) != 0;
-                    if ((tu & (Cells.FLOOR)) != 0 || wet || (tf & Cells.CLIMB) != 0) relax(n, tx, y, tz, c + WALK * (wet || swim ? 2 : 1), null, false);
+                    if ((tu & (Cells.FLOOR)) != 0 || wet || (tf & Cells.CLIMB) != 0) relax(n, tx, y, tz, c + WALK * (wet || swim ? 2 : 1) + (wet && (view.cell(tx, y + 2, tz) & Cells.WATER) != 0 ? 6 : 0), null, false);
                     else if ((tu & (Cells.PASS | Cells.WATER | Cells.HALF)) != 0) { // asagi in
                         List<BlockPos> keep = tmp;
                         for (int d = 1; d <= 24; d++) {
@@ -284,7 +284,7 @@ final class Nav {
         long t0 = System.nanoTime();
         if (state == S.SEARCH) {
             search(350);
-            if (state == S.SEARCH) { nanos += System.nanoTime() - t0; if (me.isInWater()) me.jump = true; return state; }
+            if (state == S.SEARCH) { nanos += System.nanoTime() - t0; if (me.isInWater()) me.tread(); return state; }
         }
         if (state == S.GO) follow();
         nanos += System.nanoTime() - t0;
@@ -320,7 +320,7 @@ final class Nav {
         for (BlockPos b : s.dig) {
             BlockState st = Cells.at(me.level(), b);
             if ((Cells.of(st) & (Cells.PASS | Cells.WATER)) != 0) continue;
-            if (wet) me.jump = true;
+            if (wet) me.tread();
             Hands.R r = hands.dig(b);
             if (r == Hands.R.FAIL) { if (h > 1.6) me.toward(cx, cz, 0.6); if (++still > 25) again(); }
             return;
@@ -359,7 +359,7 @@ final class Nav {
         }
         // 5) var mi
         double tol = last ? 0.35 : 0.5;
-        boolean yok = wet || me.onClimbable() ? Math.abs(dy) < 0.9 : dy < 0.6 && dy > -0.6 && (me.onGround() || h < 0.3);
+        boolean yok = wet || me.onClimbable() ? dy < 0.9 && dy > (wet && water(idx) ? -1.9 : -0.9) : dy < 0.6 && dy > -0.6 && (me.onGround() || h < 0.3);
         if (h < tol && yok) { next(); return; }
 
         // 6) yuru
@@ -368,7 +368,7 @@ final class Nav {
         boolean straight = !last && Math.abs(peek.y - s.y) <= 1 && s.dig.isEmpty() && path.get(idx + 1).dig.isEmpty() && path.get(idx + 1).put == null;
         me.sprint = sprint && straight;
         boolean climb = (view.cell(s.x, s.y, s.z) & Cells.CLIMB) != 0 || me.onClimbable();
-        if (wet) me.jump = dy > -0.3 || me.getAirSupply() < 120;
+        if (wet) water(s, dy);
         else if (climb) { me.jump = dy > 0.1; if (dy < -0.1 && h < 0.4) { me.goX = me.goZ = 0; } }
         else if (dy > 0.55 && me.onGround() && h < 1.45 && (view.cell(f.getX(), f.getY(), f.getZ()) & Cells.HALF) == 0) me.jump = true;
         else if (dy > 0.55 && me.onGround() && me.horizontalCollision) me.jump = true;
@@ -376,11 +376,28 @@ final class Nav {
         if (!me.isUsingItem() || true) {
             Step far = path.get(Math.min(path.size() - 1, idx + 4));
             double lx = far.x + 0.5, lz = far.z + 0.5;
-            if (Math.abs(lx - me.getX()) + Math.abs(lz - me.getZ()) > 1.2) me.look(new Vec3(lx, far.y + 1.35 + 0.25 * Math.sin(me.tickCount * 0.05 + me.getId()), lz));
+            if (wet && me.isSwimming()) { if (swimming) me.swim(lx, lz); }
+            else if (Math.abs(lx - me.getX()) + Math.abs(lz - me.getZ()) > 1.2) me.look(new Vec3(lx, far.y + 1.35 + 0.25 * Math.sin(me.tickCount * 0.05 + me.getId()), lz));
         }
         double d = h + Math.abs(dy) * 0.5;
         if (d < lastDist - 0.03) { lastDist = d; still = 0; } else if (++still > 45) { if (still > 46 || !me.onGround() && !wet) { still = 0; again(); } else { me.jump = true; } }
         if (h > 3.5 || dy > 2.5 || dy < -6 && me.onGround()) again();
+    }
+
+    boolean idle() { return state != S.GO && state != S.SEARCH; }
+    private boolean swimming;
+    private boolean water(int i) { return i < path.size() && (view.cell(path.get(i).x, path.get(i).y, path.get(i).z) & Cells.WATER) != 0; }
+    /** Suda ilerleme: sigda dipte yurur, derinde yuzer, kiyida ziplayip cikar. */
+    private void water(Step s, double dy) {
+        swimming = false;
+        if (me.getAirSupply() < 120 || !water(idx) || dy > 1) { me.jump = true; return; } // kiyiya cik ya da nefes al
+        boolean under = (view.cell(s.x, s.y + 2, s.z) & Cells.WATER) != 0, two = (view.cell(s.x, s.y + 1, s.z) & Cells.WATER) != 0, floor = (view.cell(s.x, s.y - 1, s.z) & Cells.FLOOR) != 0;
+        if (under) { if (dy > 0.2) me.jump = true; else if (dy < -0.4) me.dive = true; return; }
+        if (floor && !two) { if (dy > 0.3) me.jump = true; return; }
+        int run = 0; while (run < 5 && water(idx + run)) run++;
+        swimming = me.getFoodData().getFoodLevel() > 6 && (run >= 5 || me.isSwimming() && run >= 2) && (two || (view.cell(s.x, s.y - 1, s.z) & Cells.WATER) != 0);
+        if (swimming) { Step far = path.get(Math.min(path.size() - 1, idx + 2)); me.swim(far.x + 0.5, far.z + 0.5); }
+        else me.tread();
     }
 
     private boolean doorBlocks(BlockState s, double dx, double dz) {
