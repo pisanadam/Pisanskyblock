@@ -359,7 +359,9 @@ final class Nav {
         }
         // 5) var mi
         double tol = last ? 0.35 : 0.5;
-        boolean yok = wet || me.onClimbable() ? dy < 0.9 && dy > (wet && water(idx) ? -1.9 : -0.9) : dy < 0.6 && dy > -0.6 && (me.onGround() || h < 0.3);
+        // merdivenden yana cikilacaksa once tam o kata inilir: erken donen, kafasini tavana dayayip geri tirmanir
+        boolean turn = !wet && me.onClimbable() && !last && (path.get(idx + 1).x != s.x || path.get(idx + 1).z != s.z);
+        boolean yok = wet || me.onClimbable() ? dy < 0.9 && dy > (wet && water(idx) ? -1.9 : turn ? -0.25 : -0.9) : dy < 0.6 && dy > -0.6 && (me.onGround() || h < 0.3);
         if (h < tol && yok) { next(); return; }
 
         // 6) yuru
@@ -369,7 +371,7 @@ final class Nav {
         me.sprint = sprint && straight;
         boolean climb = (view.cell(s.x, s.y, s.z) & Cells.CLIMB) != 0 || me.onClimbable();
         if (wet) water(s, dy);
-        else if (climb) { me.jump = dy > 0.1; if (dy < -0.1 && h < 0.4) { me.goX = me.goZ = 0; } }
+        else if (climb) { me.jump = dy > 0.1; if (dy < -0.1 && h < 0.8) shaft(s, cx, cz); }
         else if (dy > 0.55 && me.onGround() && h < 1.45 && (view.cell(f.getX(), f.getY(), f.getZ()) & Cells.HALF) == 0) me.jump = true;
         else if (dy > 0.55 && me.onGround() && me.horizontalCollision) me.jump = true;
         // bakis: yolun biraz ilerisine
@@ -382,6 +384,14 @@ final class Nav {
         double d = h + Math.abs(dy) * 0.5;
         if (d < lastDist - 0.03) { lastDist = d; still = 0; } else if (++still > 45) { if (still > 46 || !me.onGround() && !wet) { still = 0; again(); } else { me.jump = true; } }
         if (h > 3.5 || dy > 2.5 || dy < -6 && me.onGround()) again();
+    }
+
+    /** Merdiven boslugundan inis: delik bir blok, govde 0.6; tam ortalanmazsa kenara takilip inemez. */
+    private void shaft(Step s, double cx, double cz) {
+        BlockState l = Cells.at(me.level(), new BlockPos(s.x, s.y, s.z));
+        if (l.getBlock() instanceof net.minecraft.world.level.block.LadderBlock) { Direction d = l.getValue(BlockStateProperties.HORIZONTAL_FACING); cx += d.getStepX() * 0.09; cz += d.getStepZ() * 0.09; }
+        double e = Math.hypot(cx - me.getX(), cz - me.getZ());
+        if (e < 0.05) me.goX = me.goZ = 0; else me.toward(cx, cz, Math.min(1, e * 2.5 + 0.12));
     }
 
     boolean idle() { return state != S.GO && state != S.SEARCH; }

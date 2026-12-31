@@ -82,7 +82,7 @@ final class Life {
             BlockPos a = b.at(); b.main(() -> { nav.stop(); me.stopUsingItem(); b.player().closeInventory(); });
             if (jams.size() == 1 && go(Nav.away(a, 8), true, true, 25)) return;
             b.plugin.debug(b, "kurtuluyor (" + jams.size() + ")");
-            if (jams.size() < 4 && mem.home && dist(mem.hx, mem.hz) > 12 && goHome()) return;
+            if (jams.size() < 4 && mem.home && dist(mem.hx, mem.hz) > 3 && goHome()) return;
             if (jams.size() < 4 && camp()) return;
             if (rtp(true)) { jams.clear(); return; }
             for (Bot o : b.plugin.bots()) if (o != b && o.settled() && o.foe == null) {
@@ -253,12 +253,12 @@ final class Life {
 
     private boolean goHome() {
         if (!mem.home) return false;
-        if (dist(mem.hx, mem.hz) < 40 && Math.abs(me.getY() - mem.hy) < 25) return go(Nav.near(new BlockPos(mem.hx, mem.hy, mem.hz), 3), true, true, 60);
+        if (dist(mem.hx, mem.hz) < 40 && Math.abs(me.getY() - mem.hy) < 25 && go(Nav.near(new BlockPos(mem.hx, mem.hy, mem.hz), 3), true, true, 60)) return true; // yurunemiyorsa /home
         for (int i = 0; i < 3; i++) {
             b.main(nav::stop);
             if (me.isInWater()) go(Nav.away(b.at(), 4), false, false, 5);
             noHome = false; cmd("home ev");
-            for (int t = 0; t < 14; t++) { b.sleep(10); if (dist(mem.hx, mem.hz) < 6) { homeOk = true; b.sleep(10); return true; } if (noHome) break; }
+            for (int t = 0; t < 14; t++) { b.sleep(10); if (dist(mem.hx, mem.hz) < 6 && Math.abs(me.getY() - mem.hy) < 4) { homeOk = true; b.sleep(10); return true; } if (noHome) break; }
             if (noHome) break;
             b.sleep(60 + rnd.nextInt(80));
         }
@@ -1016,7 +1016,7 @@ final class Life {
             BlockPos at = origin.offset(c.x, c.y, c.z);
             long t0 = me.level().getGameTime(); int r = work(c, at, all); n1++; if (r == 1) n2++; ticks1 += me.level().getGameTime() - t0;
             if (r != 1 && b.plugin.debugging() || n1 % 40 == 0) b.plugin.debug(b, "insaat " + w.kind() + " " + n2 + "/" + n1 + " ort " + ticks1 / n1 + " tik; " + r + " " + c.m + "@" + c.x + "," + c.y + "," + c.z + " su an " + at(at).getBlock() + " why=" + why + " " + hands.err);
-            if (r == 0) fails.merge(c, 1, Integer::sum);
+            if (r == 0 || r == 1 && !done(c)) fails.merge(c, 1, Integer::sum);
             else if (r < 0) { // bulunamadi: elde edilebilir bir seyle degistir ve unutma
                 Material alt = Plans.fallback(c.m, wood);
                 if (alt == null && (woodPart(c.m) || log(c.m))) { // bu agactan yok: cevrede ne varsa onunla devam
@@ -1075,6 +1075,7 @@ final class Life {
         Material is = org.bukkit.craftbukkit.block.CraftBlockType.minecraftToBukkit(s.getBlock()); Plans.Cell o = plan.first(c.x, c.y, c.z);
         if (!s.isAir() && o != null && o.m != c.m && is == o.m) return true;
         if (woodKind(c.m) != null && woodKind(c.m).equals(woodKind(is))) return true;
+        if (c.m == Material.AIR && !s.getFluidState().isEmpty()) return true; // su kazilmaz, sonsuza dek ugrasmasin
         if (c.m == Material.AIR) return (Cells.of(s) & Cells.PASS) != 0 && !Cells.log(s);
         if (c.m == Material.WATER) return s.is(Blocks.WATER);
         if (c.m == Material.WHEAT) return s.is(Blocks.WHEAT);
@@ -1117,6 +1118,12 @@ final class Life {
         }
         if (c.m == Material.WATER) { if (hands.count(Material.WATER_BUCKET) == 0 && !fillBucket()) return -1; if (!go(Nav.reach(p), true, true, 20)) return no(7); return useOn(p.below(), i -> i.getType() == Material.WATER_BUCKET) && at(p).is(Blocks.WATER) ? 1 : no(99); }
         Material put = c.m == Material.GRASS_BLOCK ? Material.DIRT : c.m;
+        if (hands.count(put) == 0 && woodKind(put) != null) { // birkac parca icin uzaga gitmez, elindeki baska agaci kullanir
+            String k = woodKind(put); int n = 0; for (Plans.Cell x : all) if (x.m == c.m && !done(x)) n++;
+            int s = n > 16 ? -1 : hands.find(i -> k.equals(woodKind(i.getType()))); String w = woodHere(); Material o = Material.matchMaterial(w + "_" + k), lg = Material.matchMaterial(w + "_LOG");
+            if (s >= 0) put = hands.inv().getItem(s).getType();
+            else if (n <= 16 && o != null && o != put && hands.count(lg) > 0 && craft.make(o, n)) put = o;
+        }
         if (hands.count(put) == 0) { int n = 0; for (Plans.Cell x : all) if (x.m == c.m && !done(x)) n++; if (!obtain(put, n)) return -1; if (!toSite()) return no(8); }
         if (me.getBoundingBox().intersects(new net.minecraft.world.phys.AABB(p))) go(standFor(p), true, true, 12);
         else if (!hands.reach(p)) if (!go(standFor(p), true, true, 25)) return no(9);
