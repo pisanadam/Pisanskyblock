@@ -62,6 +62,7 @@ public final class PickaxeManager implements Listener, CommandExecutor, TabCompl
         m.setUnbreakable(true);
         m.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
         m.getPersistentDataContainer().set(until, PersistentDataType.LONG, end);
+        PackManager.model(m, "pisan_kazma");
         it.setItemMeta(m);
     }
 
@@ -92,10 +93,10 @@ public final class PickaxeManager implements Listener, CommandExecutor, TabCompl
 
     private void open(Player p) {
         Menu h = new Menu();
-        h.inv = Bukkit.createInventory(h, 27, PisanCore.color("&5Pisan Kazma"));
-        h.inv.setItem(13, Util.icon(Material.NETHERITE_PICKAXE, "&d&lPisan Kazma", "&7Baktığın yüzde &f3x3 = 9 blok &7kırar.", "&7Eğilirken (SHIFT) tek blok kırar.", "",
+        h.inv = Bukkit.createInventory(h, 27, plugin.pack().title(p, "kazma", "&5Pisan Kazma"));
+        h.inv.setItem(13, plugin.pack().icon(p, Util.icon(Material.NETHERITE_PICKAXE, "&d&lPisan Kazma", "&7Baktığın yüzde &f3x3 = 9 blok &7kırar.", "&7Eğilirken (SHIFT) tek blok kırar.", "",
                 "&7Süre: &f" + minutes() + " dakika", "&7Ücret: &6" + PisanCore.fmt(price()) + " Coin", "&7Bakiyen: &6" + PisanCore.fmt(Math.floor(plugin.store().get(p.getUniqueId()))) + " Coin", "",
-                "&eTıkla ve al", "&8Sende varsa süresi uzar."));
+                "&eTıkla ve al", "&8Sende varsa süresi uzar."), "pisan_kazma"));
         p.openInventory(h.inv);
     }
 

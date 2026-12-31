@@ -60,7 +60,7 @@ public final class MinionManager implements Listener {
         long total() { long t = 0; for (long v : items.values()) t += v; return t; }
         void add(Material m, long n) { if (n > 0) items.merge(m, n, Long::sum); }
         void take(Material m, long n) { long v = items.getOrDefault(m, 0L) - n; if (v <= 0) items.remove(m); else items.put(m, v); }
-        transient ArmorStand stand;
+        transient ArmorStand stand; transient Rig rig;
         Minion(UUID id, UUID owner, String ownerName, Location loc, String type, int tier) {
             this.id = id; this.owner = owner; this.ownerName = ownerName; this.loc = loc; this.type = type; this.tier = tier;
         }
@@ -194,7 +194,7 @@ public final class MinionManager implements Listener {
 
     public void shutdown() {
         save(true);
-        for (Minion m : minions.values()) if (m.stand != null) m.stand.remove();
+        for (Minion m : minions.values()) { if (m.stand != null) m.stand.remove(); dropRig(m); }
     }
 
     // ======================= varlik (armor stand) =======================
@@ -225,6 +225,26 @@ public final class MinionManager implements Listener {
             }
         });
         updateName(m);
+        // paketi olanlar zirh askisi yerine robotu gorur; aski tiklanabilir kalir
+        dropRig(m);
+        if (plugin.pack().enabled() && PackManager.canVeil() && Rig.exists("minyon_" + m.type)) {
+            m.rig = new Rig("minyon_" + m.type, m.loc, .8f, 0);
+            plugin.pack().veil(m.stand);
+            for (EquipmentSlot s : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.HAND}) plugin.pack().look(m.stand, s, new ItemStack(Material.AIR));
+        }
+    }
+
+    private void dropRig(Minion m) { if (m.rig != null) { m.rig.remove(); m.rig = null; } }
+
+    /** Kisa calisma animasyonu: kolunu iki kez indirir, kafasini sallar. */
+    private void work(Minion m) {
+        Rig r = m.rig;
+        if (r == null || !r.valid() || plugin.pack().viewers().isEmpty()) return;
+        double[][] f = {{-95, -6}, {20, 6}, {-80, -4}, {20, 5}, {0, 0}};
+        for (int i = 0; i < f.length; i++) {
+            double[] a = f[i];
+            Bukkit.getScheduler().runTaskLater(plugin, () -> { if (r.valid()) r.pose(k -> k.equals("sag") ? Rig.rot(a[0], 0, 0) : k.equals("kafa") ? Rig.rot(a[1], a[0] * .08, 0) : k.equals("sol") ? Rig.rot(-a[0] * .2, 0, 0) : Rig.Pose.ZERO, 4); }, 1L + i * 4L);
+        }
     }
 
     private static ItemStack leather(Material mat, Color c) {
@@ -255,7 +275,7 @@ public final class MinionManager implements Listener {
             }
         long key = ch.getChunkKey();
         for (Minion m : minions.values())
-            if (m.loc.getWorld().equals(ch.getWorld()) && m.chunkKey() == key) { m.stand = null; spawn(m); }
+            if (m.loc.getWorld().equals(ch.getWorld()) && m.chunkKey() == key && (m.stand == null || !m.stand.isValid())) { plugin.pack().forget(m.stand); m.stand = null; spawn(m); }
     }
 
     @EventHandler
@@ -267,14 +287,14 @@ public final class MinionManager implements Listener {
     public void onChunkUnload(ChunkUnloadEvent e) {
         long key = e.getChunk().getChunkKey();
         for (Minion m : minions.values())
-            if (m.loc.getWorld().equals(e.getWorld()) && m.chunkKey() == key && m.stand != null) { m.stand.remove(); m.stand = null; }
+            if (m.loc.getWorld().equals(e.getWorld()) && m.chunkKey() == key && m.stand != null) { plugin.pack().forget(m.stand); m.stand.remove(); m.stand = null; dropRig(m); }
     }
 
     // ======================= uretim =======================
     private void tick() {
         for (Minion m : minions.values()) {
             if (!isLoaded(m)) continue;
-            if (m.stand == null || !m.stand.isValid()) { m.stand = null; spawn(m); }
+            if (m.stand == null || !m.stand.isValid() || m.rig != null && !m.rig.valid()) { if (m.stand != null) { plugin.pack().forget(m.stand); m.stand.remove(); } m.stand = null; spawn(m); }
             Type t = types.get(m.type);
             long cap = capacity(m.tier);
             if (m.total() > 0) pushToContainer(m, t);
@@ -293,6 +313,7 @@ public final class MinionManager implements Listener {
                 updateName(m);
                 if (m.stand != null) {
                     m.stand.swingMainHand();
+                    work(m);
                     m.loc.getWorld().spawnParticle(Particle.BLOCK, m.loc.clone().add(0, 0.3, 0), 8, 0.2, 0.1, 0.2,
                             t.head().isBlock() ? t.head().createBlockData() : Material.STONE.createBlockData());
                 }
@@ -394,6 +415,7 @@ public final class MinionManager implements Listener {
                 PisanCore.color("&eAdanda bir bloğa sağ tıklayarak koy.")));
         m.setEnchantmentGlintOverride(true);
         try { m.setItemModel(t.head().getKey()); } catch (Throwable ignored) { }
+        PackManager.model(m, "ikon_minyon_" + t.id());
         m.getPersistentDataContainer().set(ITEM_TYPE, PersistentDataType.STRING, t.id());
         m.getPersistentDataContainer().set(ITEM_TIER, PersistentDataType.INTEGER, tier);
         it.setItemMeta(m);
@@ -402,7 +424,7 @@ public final class MinionManager implements Listener {
 
     private static String fmt1(double d) { return String.format(Locale.ROOT, "%.1f", d); }
 
-    private String itemType(ItemStack it) {
+    String itemType(ItemStack it) {
         if (it == null || it.getType() != Material.ARMOR_STAND || !it.hasItemMeta()) return null;
         return it.getItemMeta().getPersistentDataContainer().get(ITEM_TYPE, PersistentDataType.STRING);
     }
@@ -544,10 +566,11 @@ public final class MinionManager implements Listener {
                 "&7ürettiklerini otomatik oraya aktarır.",
                 "", linked ? "&aDurum: Aktarılıyor ✔" : "&cDurum: Bağlı değil")));
         double perHour = 3600.0 / interval(t, m.tier) * t.amount();
-        inv.setItem(13, icon(t.head(), t.name() + " &8[&e" + ROMAN[Math.min(m.tier, 10)] + "&8]", List.of(
+        ItemStack self = icon(t.head(), t.name() + " &8[&e" + ROMAN[Math.min(m.tier, 10)] + "&8]", List.of(
                 "&7Sahibi: &f" + m.ownerName,
                 "&7Hız: &e" + fmt1(interval(t, m.tier)) + " sn &8(saatte ~" + (long) perHour + ")",
-                "&7Depo: &e" + cap)));
+                "&7Depo: &e" + cap));
+        inv.setItem(13, PackManager.model(self, "ikon_minyon_" + t.id()));
         if (m.tier < maxTier()) {
             double cost = upgradeCost(t, m.tier);
             inv.setItem(15, icon(Material.EXPERIENCE_BOTTLE, "&bYükselt &8» &e" + ROMAN[m.tier + 1], List.of(
@@ -621,7 +644,8 @@ public final class MinionManager implements Listener {
                 if (m.total() > 0 || !m.keys.isEmpty()) { p.sendMessage(pre() + "§cÖnce envanterinde yer aç."); return; }
                 minions.remove(m.id);
                 dirty = true;
-                if (m.stand != null) m.stand.remove();
+                if (m.stand != null) { plugin.pack().forget(m.stand); m.stand.remove(); }
+                dropRig(m);
                 give(p, t, m.tier, 1);
                 p.closeInventory();
                 p.sendMessage(pre() + "§7Minyon envanterine alındı.");

@@ -32,6 +32,9 @@ final class Util {
         return it;
     }
 
+    /** Oyuncunun acik menusu yok mu. */
+    static boolean noMenu(org.bukkit.entity.Player p) { var t = p.getOpenInventory().getType(); return t == org.bukkit.event.inventory.InventoryType.CRAFTING || t == org.bukkit.event.inventory.InventoryType.CREATIVE; }
+
     static String itemName(ItemStack it) {
         ItemMeta m = it.getItemMeta();
         if (m != null && m.hasDisplayName()) return m.getDisplayName();

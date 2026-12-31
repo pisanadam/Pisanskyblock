@@ -1,0 +1,12 @@
+coin e001 9
+rutbe_caylak e010 29
+rutbe_oyuncu e011 29
+rutbe_usta e012 21
+rutbe_elit e013 21
+rutbe_efsane e014 35
+etiket_kral e020 27
+menu_kasa e100 176
+menu_aksesuar e101 176
+menu_mobilya e102 176
+menu_kazma e103 176
+menu_mod e104 176

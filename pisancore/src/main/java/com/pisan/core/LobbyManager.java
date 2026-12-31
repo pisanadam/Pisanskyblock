@@ -274,9 +274,11 @@ public final class LobbyManager implements Listener, CommandExecutor, TabComplet
     private void spawnHolograms() {
         for (Entity e : world.getEntities())
             if (e instanceof TextDisplay && e.getPersistentDataContainer().has(HOLO, PersistentDataType.BYTE)) e.remove();
+        plugin.crateShow().clear();
         for (Map<String, Location> m : List.of(crateLoc, smpCrateLoc)) for (var e : m.entrySet()) {
             CrateManager.Crate c = cm().crate(e.getKey());
             if (c == null) continue;
+            if (plugin.pack().enabled()) plugin.crateShow().place(key(e.getValue()), e.getValue(), c.id(), new Location(world, 0.5, 0, (m == smpCrateLoc ? SMP_Z : SKY_Z) + 0.5));
             holo(e.getValue().clone().add(0.5, 1.9, 0.5), c.name() + "\n&7Sol tık: &aAnahtarla aç\n&7Sağ tık: &eİçerik ve şanslar", 1.0f);
         }
         // Sky lobi
@@ -344,9 +346,9 @@ public final class LobbyManager implements Listener, CommandExecutor, TabComplet
             else if (!inLobby(o)) sky++;
         }
         ModMenu h = new ModMenu();
-        h.inv = Bukkit.createInventory(h, 27, PisanCore.color("&8Mod Seç &7» &6Pisan"));
+        h.inv = Bukkit.createInventory(h, 27, plugin.pack().title(p, "mod", "&8Mod Seç &7» &6Pisan"));
         var glass = icon(Material.BLACK_STAINED_GLASS_PANE, " ");
-        for (int i = 0; i < 27; i++) h.inv.setItem(i, glass);
+        if (!plugin.pack().has(p)) for (int i = 0; i < 27; i++) h.inv.setItem(i, glass);
         h.inv.setItem(11, icon(Material.GRASS_BLOCK, "&b&l☁ SKYBLOCK", "&7Adanı kur, jeneratör, minyonlar,", "&7kasalar ve ada sıralaması.", "",
                 "&7Oyunda: &f" + sky, "", "&eTıkla » &fSky Lobi"));
         h.inv.setItem(13, icon(Material.COMPASS, "&6&lMod Seçimi", "&7Skyblock ve SMP iki ayrı oyundur.", "&7Hiçbir ilerleme ortak değildir.", "", "&8/menu ile tekrar aç"));
@@ -398,7 +400,7 @@ public final class LobbyManager implements Listener, CommandExecutor, TabComplet
         if (c == null) return;
         Player p = e.getPlayer();
         if (e.getAction() == Action.LEFT_CLICK_BLOCK) {
-            if (cm().open(p, c)) world.spawnParticle(Particle.TOTEM_OF_UNDYING, e.getClickedBlock().getLocation().add(0.5, 1.2, 0.5), 30, 0.3, 0.4, 0.3, 0.2);
+            if (cm().open(p, c, k, true, null) && !plugin.pack().has(p)) world.spawnParticle(Particle.TOTEM_OF_UNDYING, e.getClickedBlock().getLocation().add(0.5, 1.2, 0.5), 30, 0.3, 0.4, 0.3, 0.2);
         } else if (e.getAction() == Action.RIGHT_CLICK_BLOCK) {
             menu.openPreview(p, c);
         }
@@ -449,7 +451,7 @@ public final class LobbyManager implements Listener, CommandExecutor, TabComplet
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!p.isOnline()) return;
             teleport(p, Area.HUB);
-            Bukkit.getScheduler().runTaskLater(plugin, () -> { if (p.isOnline() && inLobby(p)) openMenu(p); }, 15L);
+            plugin.pack().afterPrompt(p, () -> { if (p.isOnline() && inLobby(p) && area(p.getLocation()) == Area.HUB && Util.noMenu(p)) openMenu(p); });
         }, 5L);
     }
 
@@ -492,7 +494,7 @@ public final class LobbyManager implements Listener, CommandExecutor, TabComplet
                     Block b = p.getTargetBlockExact(6);
                     if (b == null || !inLobby(p) || area(b.getLocation()) != Area.SKY) { p.sendMessage(pre() + "§cSky lobide bir bloğa bak."); return true; }
                     Location old = crateLoc.remove(a[1]);
-                    if (old != null) crateAt.remove(key(old));
+                    if (old != null) { crateAt.remove(key(old)); if (old.getBlock().getType() == Material.BARRIER) old.getBlock().setType(Material.AIR, false); }
                     crateLoc.put(a[1], b.getLocation());
                     crateAt.put(key(b.getLocation()), a[1]);
                     save(); spawnHolograms();

@@ -38,6 +38,10 @@ public final class PisanCore extends JavaPlugin {
     private WorldMap worldMap;
     private MapViewer mapViewer;
     private PickaxeManager pickaxe;
+    private PackManager pack;
+    private CrateShow crateShow;
+    private CosmeticManager cosmetics;
+    private FurnitureManager furniture;
 
     @Override
     public void onEnable() {
@@ -50,6 +54,8 @@ public final class PisanCore extends JavaPlugin {
         // Vault ekonomisi olarak kaydol (diger pluginler: market, pazar, BentoBox bunu kullanir)
         Bukkit.getServicesManager().register(Economy.class, new VaultEconomy(this, store), this, ServicePriority.Highest);
 
+        pack = new PackManager(this);
+        crateShow = new CrateShow(this);
         crates = new CrateManager(this);
         crates.load();
         crates.loadKeys();
@@ -184,6 +190,16 @@ public final class PisanCore extends JavaPlugin {
         reg(pickaxe, "pisankazma");
         pickaxe.start();
 
+        reg(pack, "3d"); // sohbet rozeti icin ModeSeparator'dan sonra
+        pack.start();
+        cosmetics = new CosmeticManager(this);
+        cosmetics.load();
+        reg(cosmetics, "aksesuar", "evcil");
+        cosmetics.start();
+        furniture = new FurnitureManager(this);
+        reg(furniture, "mobilya");
+        furniture.start();
+
         EcoCommands eco = new EcoCommands(this, store);
         for (String c : new String[]{"bal", "pay", "baltop", "eco", "pisancore"}) {
             getCommand(c).setExecutor(eco);
@@ -216,6 +232,8 @@ public final class PisanCore extends JavaPlugin {
         if (auction != null) auction.saveNow();
         if (events != null) events.shutdown();
         if (trade != null) trade.shutdown();
+        if (cosmetics != null) cosmetics.shutdown();
+        if (crateShow != null) crateShow.clear();
         if (minions != null) minions.shutdown();
         if (duel != null) duel.shutdown();
         if (skills != null) skills.save(true);
@@ -260,6 +278,9 @@ public final class PisanCore extends JavaPlugin {
     public MapViewer mapViewer() { return mapViewer; }
     public FriendManager friends() { return friends; }
     public PickaxeManager pickaxe() { return pickaxe; }
+    PackManager pack() { return pack; }
+    CrateShow crateShow() { return crateShow; }
+    MinionManager minions() { return minions; }
     public DailyReward daily() { return daily; }
     public HomeManager homes() { return homes; }
     public LobbyManager lobby() { return lobby; }

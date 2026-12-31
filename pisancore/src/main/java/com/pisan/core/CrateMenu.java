@@ -35,10 +35,11 @@ public final class CrateMenu implements Listener, CommandExecutor, TabCompleter 
 
     public void openMain(Player p) {
         Holder h = new Holder(null);
-        Inventory inv = Bukkit.createInventory(h, 36, PisanCore.color("&8Kasalar"));
+        Inventory inv = Bukkit.createInventory(h, 36, plugin.pack().title(p, "kasa", "&8Kasalar"));
         h.inv = inv;
         ItemStack pane = named(new ItemStack(Material.BLACK_STAINED_GLASS_PANE), " ", List.of());
-        for (int i = 0; i < 36; i++) inv.setItem(i, pane);
+        boolean rich = plugin.pack().has(p);
+        if (!rich) for (int i = 0; i < 36; i++) inv.setItem(i, pane);
         int[] defSlots = {11, 12, 13, 14, 15, 20, 21, 22, 23, 24};
         int i = 0;
         for (CrateManager.Crate c : cm.crates()) {
@@ -51,9 +52,10 @@ public final class CrateMenu implements Listener, CommandExecutor, TabCompleter 
             lore.add(PisanCore.color("&7Anahtarın: " + (k > 0 ? "&a" : "&c") + k));
             lore.add("");
             lore.add(PisanCore.color("&eSol tık &7» Aç"));
+            if (rich) lore.add(PisanCore.color("&eSHIFT + sol tık &7» Animasyonsuz hızlı aç"));
             lore.add(PisanCore.color("&eSağ tık &7» İçeriğe bak"));
             ItemStack it = named(new ItemStack(c.icon(), Math.max(1, Math.min(64, k))), c.name(), lore);
-            inv.setItem(slot, it);
+            inv.setItem(slot, plugin.pack().icon(p, it, "ikon_kasa_" + c.id()));
             h.slots.put(slot, c.id());
         }
         p.openInventory(inv);
@@ -82,7 +84,9 @@ public final class CrateMenu implements Listener, CommandExecutor, TabCompleter 
         CrateManager.Crate c = cm.crate(id);
         if (c == null) return;
         if (e.isRightClick()) openPreview(p, c);
-        else if (cm.open(p, c)) openMain(p);
+        else if (e.isShiftClick() || !plugin.pack().has(p)) { if (cm.open(p, c, null, false, null)) openMain(p); }
+        else if (cm.count(p, c.id()) > 0) { p.closeInventory(); cm.open(p, c, null, true, () -> Bukkit.getScheduler().runTaskLater(plugin, () -> { if (p.isOnline() && !p.isDead() && cm.count(p, c.id()) > 0 && Util.noMenu(p)) openMain(p); }, 35L)); }
+        else cm.open(p, c);
     }
 
     @EventHandler

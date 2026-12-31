@@ -24,6 +24,15 @@ pisan-kazma:
   price: 10000
   minutes: 60
 
+# 3B kaynak paketi (pisanpack/). Zorunlu degil: yuklemeyen oyuncu normal gorunumu gorur. url bos ise jar icindeki adres kullanilir.
+texture-pack:
+  enabled: true
+  prompt: "3D eşyalar, minyonlar ve dev boss için Pisan 3D paketini yükle."
+  url: ""
+  sha1: ""
+
+# Fiyat degistirmek icin: aksesuar-fiyat: { hat_silindir: 10000, wing_melek: 80000, pet_ari: 40000 }  /  mobilya-fiyat: { taht: 25000 }
+
 # SMP kralliklari (/krallik) ve dunya haritasi (/harita, SHIFT+F). Dunya 1600 bolgeye ayrilir.
 kingdoms:
   create-cost: 5000

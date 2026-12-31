@@ -49,6 +49,10 @@ Ada koruma alanı: 500x500 (protection-range 250).
 | `/smp` | SMP dünyasına gir (kaldığın yer, ilk seferde SMP spawn) |
 | `/lobi` (`/spawn`) | Bulunduğun modun lobisine ışınlan (`/skylobi`, `/smplobi`). Lobideki kasalara sol tık: anahtarla aç, sağ tık: içerik ve şanslar |
 | `/pisankazma` (`/kazma`) | Pisan Kazma: baktığın yüzde 3x3 = 9 blok kırar, 10.000 Coin'e 1 saat (tekrar alınca süresi uzar). SHIFT ile tek blok. Ayar: `pisan-kazma` |
+| `/3d` | 3B kaynak paketini yükler (girişte bir kez sorulur, zorunlu değil) |
+| `/aksesuar` (`/kanat`, `/sapka`) | Şapka, maske, kanat: yalnız görünüş. Rütbe şapkaları ve kral tacı ücretsiz, kral tacı kendiliğinden takılır |
+| `/evcil` (`/pet`) | Seni takip eden evcil hayvanlar |
+| `/mobilya` | 3B mobilya mağazası (sandalyeye sağ tık: otur, lambaya sağ tık: aç/kapat, sol tık: sök). SMP'de krallık üyelerine taht, sancak ve ateş eden savaş topu (atış: 3 barut + 1 demir) |
 | `/bal`, `/pay <oyuncu> <miktar>`, `/baltop [sky\|smp]` | Coin. **Skyblock ve SMP cüzdanları ayrı**; market, pazar ve ödüller bulunduğun modun cüzdanını kullanır |
 | `/harita` veya **SHIFT + F** | SMP dünya haritası (1600 bölge) |
 | `/rehber` | SMP yönlendirmesi: sıradaki adımlar (ödül, ev, 5.000 Coin, krallık, ilk toprak). SMP'ye girişte ve 10 dakikada bir sohbete de yazılır; `/rehber kapat`, `/rehber ac` |
@@ -86,7 +90,15 @@ Yetkili `!` ile başlayan mesajla herkese yazabilir. SMP dosyaları: `clans-smp.
 **SMP End:** Her pazar 20:00 (İstanbul) sıfırlanır; ejderhayı kesenler coin + anahtar, klanı puan alır.
 **Sandık dükkanı (SMP):** Sandığa duvar tabelası as: 1. satır `[Sat]` veya `[Al]`, 2. satır adet, 3. satır fiyat. Eşya = sandıktaki ilk eşya. Dükkan sandığını sadece sahibi açıp kırabilir.
 
+## 3B kaynak paketi (`pisanpack/`)
+Bütün modeller, dokular, menü arka planları ve sesler `pisanpack/*.py` ile üretilir (Python, Pillow, numpy, ffmpeg):
+
+    python3 pisanpack/build.py <minecraft istemci.jar>
+
+Çıktı: `pisanpack/pisanpack.zip` ve `pisancore/src/main/resources/pack/{modeller,parcalar,harfler}.txt`. Oyuncular paketi GitHub'dan indirir (depo herkese açık kalmalı). Adres ve SHA-1 `pisancore/src/main/resources/pack/paket.txt` içindedir. Paket değişince: zip'i gönder, `paket.txt`'ye o commit'in raw adresini ve yeni `sha1sum` değerini yaz, plugini derle. Başka yerden yayınlamak için config'te `texture-pack.url` ve `sha1`. Paketi yüklemeyen oyuncu her şeyi normal blok/eşya olarak görür.
+
 ## Admin komutları
+`/mobilya ver <id> [oyuncu]`, `/3d goster [model]` (model galerisi),
 `/kasa ver <oyuncu> <kasa> [adet] [sky|smp]`, `/minyon ver <oyuncu> <tür> [seviye] [adet]`, `/event satis|kazma|anahtar <değer> <dk>`, `/event gorev <kaz|oldur|hasat> <adet> <dk>` (ödül: eldeki eşya), `/event huni <kat> <gün>` (spigot.yml, yeniden başlatınca), `/event maden <kırma hızı> <cevher çarpanı> <süre>` (ör. `/event maden 1.75 1.5 30gun sky`; süre: `ay`, `gun`, `saat`, `dk`), `/event durdur` (sona `sky` veya `smp` eklenebilir, yazılmazsa bulunduğun mod), `/boss baslat|durdur|yenidenkur [sky|smp]`, `/rutbe ver <oyuncu> <rutbe> [sky|smp]`, `/lobi spawnayarla` (bulunduğun lobi alanı), `/lobi yenidenkur [sky|smp|hub]`, `/lobi kasaayarla <kasa>`, `/smp spawnayarla|spawn|bilgi`, `/eco give|take|set <oyuncu> <miktar> [sky|smp]`, `/harita png`, `/pisancore reload`
 
 ## PisanCore derleme

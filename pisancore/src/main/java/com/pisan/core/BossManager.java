@@ -56,6 +56,11 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
     private long nextSpawn, bossStarted;
     private boolean warned5, warned1;
     private int tick;
+    // ---- 3B dev (paketi olanlara)
+    private Rig rig;
+    private int frame, actAt = -100;
+    private String act = "";
+    private double walk;
 
     public BossManager(PisanCore plugin, String mode) {
         this.plugin = plugin;
@@ -97,6 +102,7 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
         bar = Bukkit.createBossBar(bossName(), BarColor.RED, BarStyle.SEGMENTED_10);
         bar.setVisible(false);
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
+        Bukkit.getScheduler().runTaskTimer(plugin, this::animate, 20L, 2L);
     }
 
     private void set(int x, int y, int z, Material m) { world.getBlockAt(x, y, z).setType(m, false); }
@@ -123,6 +129,7 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
         long now = System.currentTimeMillis();
         if (!active()) {
             if (boss != null) boss = null;
+            dropRig();
             long left = nextSpawn - now;
             if (left <= 300_000 && !warned5) { warned5 = true; announce("&e5 dakika sonra &cboss &eçıkacak! &f/boss &eile arenaya gel."); }
             if (left <= 60_000 && !warned1) { warned1 = true; announce("&e1 dakika sonra &cboss &eçıkacak! &f/boss"); }
@@ -133,7 +140,7 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
         // boss aktif
         tick++;
         if (now - bossStarted > cfg().getLong("time-limit-minutes", 15) * 60_000L) { fail(); return; }
-        if (boss.getLocation().distanceSquared(center()) > (R - 2) * (R - 2) || boss.getLocation().getY() < Y - 2) boss.teleport(center());
+        if (boss.getLocation().distanceSquared(center()) > (R - 2) * (R - 2) || boss.getLocation().getY() < Y - 2) { boss.eject(); boss.teleport(center()); }
         double max = boss.getAttribute(Attribute.MAX_HEALTH).getValue();
         bar.setProgress(Math.max(0, Math.min(1, boss.getHealth() / max)));
         bar.setTitle(bossName() + " §7" + (int) boss.getHealth() + "/" + (int) max);
@@ -151,8 +158,9 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
         Location bl = boss.getLocation();
         switch (r) {
             case 0 -> { // yer sarsintisi
+                act("yumruk");
                 world.spawnParticle(Particle.EXPLOSION_EMITTER, bl, 1);
-                world.playSound(bl, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.6f);
+                plugin.pack().sound(bl, "dev_yumruk", Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.8f);
                 for (Player p : near) if (p.getLocation().distanceSquared(bl) < 49) {
                     p.damage(enraged ? 10 : 7, boss);
                     Vector v = p.getLocation().toVector().subtract(bl.toVector()).setY(0).normalize().multiply(1.4).setY(0.8);
@@ -161,7 +169,8 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
             }
             case 1 -> { // minyon cagir
                 if (minions.size() >= 8) { ability(near, enraged); return; }
-                world.playSound(bl, Sound.ENTITY_EVOKER_PREPARE_SUMMON, 1.5f, 0.8f);
+                act("kukreme");
+                plugin.pack().sound(bl, "dev_kukreme", Sound.ENTITY_EVOKER_PREPARE_SUMMON, 2f, 0.9f);
                 for (int i = 0; i < (enraged ? 4 : 3); i++) {
                     Location l = bl.clone().add(ThreadLocalRandom.current().nextDouble(-4, 4), 0, ThreadLocalRandom.current().nextDouble(-4, 4));
                     if (l.getBlock().getType().isSolid()) l = bl.clone();
@@ -175,6 +184,7 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
                 }
             }
             default -> { // ates topu yagmuru
+                act("ates");
                 world.playSound(bl, Sound.ENTITY_BLAZE_SHOOT, 1.5f, 0.7f);
                 for (Player p : near) {
                     Vector dir = p.getEyeLocation().toVector().subtract(boss.getEyeLocation().toVector()).normalize();
@@ -218,6 +228,8 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
             le.getEquipment().setItemInMainHandDropChance(0);
         }
         bossStarted = System.currentTimeMillis();
+        buildRig();
+        plugin.pack().sound(center(), "dev_kukreme", Sound.ENTITY_WITHER_SPAWN, 2f, 0.8f);
         world.strikeLightningEffect(center());
         announce("&c&l⚠ " + bossName() + " &c&larenaya indi! &f/boss &eile katıl, en çok hasar verenler ödül kazanır!");
     }
@@ -227,7 +239,53 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
         if (i != null) i.setBaseValue(v);
     }
 
+    // ======================= 3B dev =======================
+    private void act(String a) { act = a; actAt = frame; }
+
+    private void dropRig() { if (rig != null) { rig.remove(); rig = null; } plugin.pack().forget(boss); }
+
+    private void buildRig() {
+        dropRig();
+        String type = InventoryManager.SMP.equals(mode) ? "boss_buzdev" : "boss_dev";
+        if (!plugin.pack().enabled() || !PackManager.canVeil() || !Rig.exists(type)) return;
+        rig = new Rig(type, boss.getLocation(), (float) (boss.getHeight() / 3.0), 2);
+        rig.ride(boss);
+        plugin.pack().veil(boss);
+        plugin.pack().look(boss, org.bukkit.inventory.EquipmentSlot.HAND, new ItemStack(Material.AIR));
+        act("kukreme");
+    }
+
+    /** Yuruyus, nefes ve saldiri hareketleri (2 tikte bir). */
+    private void animate() {
+        frame += 2;
+        if (!active() || rig == null) return;
+        if (!rig.valid()) { buildRig(); if (rig == null) return; }
+        if (!rig.riding(boss)) { rig.ride(boss); if (!rig.riding(boss)) return; }
+        rig.lift = (float) (boss.getY() - rig.any().getY());
+        rig.yaw(boss instanceof LivingEntity le ? le.getBodyYaw() : boss.getYaw());
+        rig.light(boss.getNoDamageTicks() > boss.getMaximumNoDamageTicks() - 5 ? 15 : 10); // vurulunca parlar
+        double sp = Math.min(1, boss.getVelocity().setY(0).length() * 14), t = frame;
+        walk += .28 + sp * .3;
+        double s = Math.sin(walk) * 30 * sp, br = Math.sin(t * .08) * 2;
+        int k = frame - actAt;
+        // u: kollari kaldir -> indir (0..1..0)
+        double up = k < 0 || k > 24 ? 0 : k < 8 ? k / 8.0 : k < 14 ? 1 - (k - 8) / 3.0 : -1 + (k - 14) / 10.0;
+        boolean fist = act.equals("yumruk"), roar = act.equals("kukreme"), shoot = act.equals("ates");
+        double open = roar && k < 34 ? 30 : shoot && k < 16 ? 14 : 3 + br;
+        rig.pose(n -> switch (n) {
+            case "govde" -> Rig.rot(fist ? -up * 16 : roar && k < 34 ? -12 : br, 0, Math.sin(walk) * 3 * sp, 0, Math.abs(Math.sin(walk)) * sp, 0);
+            case "kafa" -> Rig.rot((roar && k < 34 ? -20 + Math.sin(t) * 3 : -br) * -1, Math.sin(t * .05) * 8, 0);
+            case "cene" -> Rig.rot(-open, Math.sin(t * .05) * 8, 0);
+            case "kolsag", "kolsol" -> { int m = n.equals("kolsag") ? 1 : -1;
+                yield fist ? Rig.rot(up * 150 + (k > 24 ? s * m : 0), 0, 0) : roar && k < 34 ? Rig.rot(20, 0, m * 38) : shoot && k < 16 ? Rig.rot(m > 0 ? 95 : 10, 0, 0) : Rig.rot(s * m + br, 0, m * 4); }
+            case "bacaksag" -> Rig.rot(-s, 0, 0);
+            case "bacaksol" -> Rig.rot(s, 0, 0);
+            default -> Rig.Pose.ZERO;
+        }, 3);
+    }
+
     private void fail() {
+        dropRig();
         if (boss != null) boss.remove();
         boss = null;
         clearMinions();
@@ -262,6 +320,7 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
         e.getDrops().clear();
         e.setDroppedExp(0);
         if (boss == null || !e.getEntity().equals(boss)) return;
+        collapse();
         boss = null;
         clearMinions();
         bar.setVisible(false);
@@ -271,6 +330,20 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             for (Player p : world.getPlayers()) sendBack(p);
         }, 30 * 20L);
+    }
+
+    /** Olunce dev dizlerinin ustune cokup yere devrilir. */
+    private void collapse() {
+        Rig r = rig;
+        Location at = boss.getLocation();
+        rig = null;
+        plugin.pack().forget(boss);
+        if (r == null) return;
+        for (var d : r.displays()) d.leaveVehicle();
+        r.lift = 0; r.move(at);
+        r.pose(n -> n.startsWith("bacak") ? Rig.rot(-80, 0, 0, 0, -10, 0) : n.startsWith("kol") ? Rig.rot(50, 0, n.endsWith("sag") ? 30 : -30, 0, -14, -4) : n.equals("govde") ? Rig.rot(-38, 0, 0, 0, -14, 0) : Rig.rot(-45, 0, 0, 0, -16, -10), 24);
+        plugin.pack().sound(at, "dev_kukreme", Sound.ENTITY_WITHER_DEATH, 2f, 0.7f);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> { for (var d : r.displays()) world.spawnParticle(Particle.LARGE_SMOKE, d.getLocation().add(0, 1, 0), 30, 1.2, .8, 1.2, .02); r.remove(); }, 60L);
     }
 
     private void reward() {

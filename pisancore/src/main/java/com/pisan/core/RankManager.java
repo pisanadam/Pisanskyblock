@@ -99,6 +99,12 @@ public final class RankManager implements Listener, CommandExecutor, TabComplete
     public Rank rank(UUID id) { return rank(id, mode(id)); }
     public Rank rank(UUID id, String mode) { return ranks.get(index(id, mode)); }
     public String prefix(UUID id) { return rank(id).prefix(); }
+    String prefixOf(String id) { for (Rank r : ranks) if (r.id().equals(id)) return r.prefix(); return id; }
+    /** Oyuncu iki moddan birinde bu rutbeye (ya da ustune) ulasmis mi. */
+    boolean reached(UUID id, String rank) {
+        for (int i = 0; i < ranks.size(); i++) if (ranks.get(i).id().equals(rank)) return Math.max(index(id, InventoryManager.SKY), index(id, InventoryManager.SMP)) >= i;
+        return false;
+    }
     /** Evler sadece SMP'de, minyonlar sadece adada: ilgili modun rutbesi gecerlidir. */
     public int homes(UUID id) { return rank(id, InventoryManager.SMP).homes(); }
     public int minionBonus(UUID id) { return rank(id, InventoryManager.SKY).minions(); }

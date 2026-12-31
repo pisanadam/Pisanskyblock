@@ -110,6 +110,7 @@ public final class CrateManager {
             }
             if (r.getBoolean("unbreakable")) meta.setUnbreakable(true);
             item.setItemMeta(meta);
+            plugin.pack().fix(item); // adi olan kasa silahlarinin 3B modeli
         }
         String display = r.getString("display", null);
         if (display == null) display = item != null ? null : (coins > 0 ? "&6" + PisanCore.fmt(coins) + " Coin" : rid);
@@ -139,9 +140,9 @@ public final class CrateManager {
                 PisanCore.color("&eKullanmak için &f/kasa &eyaz,"),
                 PisanCore.color("&ekasaya tıklayarak aç."),
                 PisanCore.color("&8Yere koyulamaz • İsmi değiştirilemez")));
-        m.setEnchantmentGlintOverride(true);
         m.addItemFlags(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ATTRIBUTES);
         m.getPersistentDataContainer().set(tag(), org.bukkit.persistence.PersistentDataType.STRING, c.id());
+        PackManager.model(m, "anahtar_" + c.id());
         it.setItemMeta(m);
         return it;
     }
@@ -232,7 +233,13 @@ public final class CrateManager {
         return c.rewards().get(c.rewards().size() - 1);
     }
 
-    public boolean open(Player p, Crate c) {
+    public boolean open(Player p, Crate c) { return open(p, c, null, true, null); }
+
+    /**
+     * Kasayi acar. Odul hemen envantere girer; show ise paketi olana once acilis animasyonu, sonra odul yazisi gosterilir.
+     * at: lobideki kasanin anahtari (yoksa animasyon oyuncunun onunde olur). after: gosteri bitince calisir.
+     */
+    public boolean open(Player p, Crate c, String at, boolean show, Runnable after) {
         if (c.rewards().isEmpty()) { p.sendMessage(PisanCore.color("&cBu kasa boş.")); return false; }
         if (!takeKey(p, c.id())) {
             p.sendMessage(PisanCore.color(plugin.getConfig().getString("messages.prefix", "") + "&cBu kasa için anahtarın yok. &7Taş jeneratöründe taş kırarak bulabilirsin."));
@@ -241,6 +248,14 @@ public final class CrateManager {
         }
         Reward r = roll(c);
         give(p, r);
+        Runnable tell = () -> { if (p.isOnline()) announce(p, c, r); if (after != null && p.isOnline()) after.run(); };
+        if (show && plugin.pack().has(p) && Rig.exists("kasa_" + c.id())) plugin.crateShow().play(p, c.id(), prize(c, r), at, tell); else tell.run();
+        return true;
+    }
+
+    private ItemStack prize(Crate c, Reward r) { return r.item() != null ? r.item().clone() : new ItemStack(r.coins() > 0 ? Material.GOLD_INGOT : Material.PAPER); }
+
+    private void announce(Player p, Crate c, Reward r) {
         String rn = rewardName(r);
         double chance = r.weight() / c.totalWeight() * 100.0;
         p.sendMessage(PisanCore.color(plugin.getConfig().getString("messages.prefix", "") + c.name() + " &7» &f" + rn
@@ -250,7 +265,6 @@ public final class CrateManager {
         if (r.broadcast() || chance < 2)
             plugin.broadcast(plugin.store().mode(p.getUniqueId()), PisanCore.color(plugin.getConfig().getString("messages.prefix", "")
                     + "&6" + p.getName() + " &e" + c.name() + " &eaçtı ve &f" + rn + " &ekazandı!"));
-        return true;
     }
 
     private void give(Player p, Reward r) {

@@ -130,6 +130,18 @@ commands:
   pisankazma:
     aliases: [kazma, pisanpickaxe]
     description: 3x3 kiran Pisan Kazma kirala
+  aksesuar:
+    aliases: [kozmetik, sapka, kanat, cosmetics]
+    description: Sapka, maske, kanat (yalniz gorunus)
+  evcil:
+    aliases: [pet, evcilhayvan]
+    description: Evcil hayvanlar
+  mobilya:
+    aliases: [furniture, dekor]
+    description: 3B mobilya ve krallik esyalari
+  3d:
+    aliases: [paket, texturepack, resourcepack]
+    description: 3B kaynak paketini yukle
   pisancore:
     description: Admin komutu (reload)
     permission: pisancore.admin
