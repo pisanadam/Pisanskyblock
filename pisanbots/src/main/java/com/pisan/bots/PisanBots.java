@@ -165,6 +165,8 @@ public final class PisanBots extends JavaPlugin implements Listener {
     private void schedule() {
         long now = System.currentTimeMillis();
         boolean real = false; for (Player p : Bukkit.getOnlinePlayers()) if (real(p)) real = true;
+        if (real && !wasReal && online.isEmpty()) nextMove = Math.max(nextMove, now + 15_000 + rnd.nextInt(55_000));
+        wasReal = real;
         if (real) lastReal = now;
         ZonedDateTime z = clock();
         boolean open = getConfig().getBoolean("acik", true) && (real || lastReal > 0 && now - lastReal < getConfig().getInt("bos-dakika", 30) * 60_000L);
@@ -178,7 +180,7 @@ public final class PisanBots extends JavaPlugin implements Listener {
         if (out != null) { Bot o = out; o.until = Long.MAX_VALUE; talk.leaving(o); later(60 + rnd.nextInt(100), () -> leave(o)); nextMove = now + (open ? 25_000 + rnd.nextInt(60_000) : 5_000 + rnd.nextInt(8_000)); return; }
         if (online.size() < want && real && z.getHour() != 0) { Persona p = next(z.getHour()); if (p != null) join(p); nextMove = now + 25_000 + rnd.nextInt(online.size() < 3 ? 45_000 : 130_000); }
     }
-    private boolean manual; private final long started = System.currentTimeMillis();
+    private boolean manual, wasReal; private final long started = System.currentTimeMillis();
     private boolean calm(Bot b) { return b.foe == null && b.angry.isEmpty() && b.until != Long.MAX_VALUE && realm.war(realm.of(b.who.id)) == null || !getConfig().getBoolean("acik", true) || clock().getHour() == 0; }
 
     private Persona next(int hour) {
