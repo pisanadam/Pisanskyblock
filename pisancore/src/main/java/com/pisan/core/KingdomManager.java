@@ -1,6 +1,8 @@
 package com.pisan.core;
 
 import org.bukkit.*;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.block.Block;
 import org.bukkit.block.Sign;
 import org.bukkit.boss.*;
@@ -21,6 +23,8 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 
 import java.io.File;
 import java.io.IOException;
@@ -72,6 +76,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
     private final Map<UUID, Long> confirm = new HashMap<>();
     private long nextIncome;
     private boolean started, dirty;
+    private final NamespacedKey kingHeart = new NamespacedKey("pisancore", "kral_kalbi");
 
     public KingdomManager(PisanCore plugin) {
         this.plugin = plugin;
@@ -347,6 +352,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         for (Player p : Bukkit.getOnlinePlayers()) {
             int id = provinceAt(p.getLocation());
             Integer last = lastProvince.put(p.getUniqueId(), id);
+            homeBonus(p, id);
             if (id < 0) continue;
             if (last == null || last != id) enter(p, last == null ? -1 : last, id);
             if (!noBorder.contains(p.getUniqueId())) border(p);
@@ -383,6 +389,25 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
 
     private void dust(Player p, Kingdom k, double x, double y, double z) {
         p.spawnParticle(Particle.DUST, x, y, z, 2, 0, 0.5, 0, 0, new Particle.DustOptions(Color.fromRGB(k.color().rgb()), 1.4f));
+    }
+
+    /**
+     * Kendi topraginda krala fazladan can + hiz, bakana yalniz hiz. Topraktan cikinca can hemen, hiz birkac saniyede biter.
+     * Can eki kalici yazilmaz (transient): oyuncu cikinca ya da sunucu cokunce ustunde kalmaz.
+     */
+    private void homeBonus(Player p, int province) {
+        UUID id = p.getUniqueId();
+        Kingdom k = ownerOf(province);
+        boolean king = k != null && k.king.equals(id), lead = k != null && k.leads(id);
+        var hp = p.getAttribute(Attribute.MAX_HEALTH);
+        double add = king ? cfg("king-bonus-hearts", 2) * 2 : 0;
+        if (hp != null) {
+            AttributeModifier now = hp.getModifier(kingHeart);
+            if (now != null && now.getAmount() != add) { hp.removeModifier(kingHeart); now = null; }
+            if (now == null && add > 0) hp.addTransientModifier(new AttributeModifier(kingHeart, add, AttributeModifier.Operation.ADD_NUMBER, org.bukkit.inventory.EquipmentSlotGroup.ANY));
+        }
+        int speed = lead && !p.isDead() ? (int) cfg("leader-speed", 1) : 0;
+        if (speed > 0) p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 80, speed - 1, true, false, true)); // iksirin daha guclu/uzun etkisini ezmez
     }
 
     private void tickWar(War w, long now) {
@@ -643,6 +668,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
                 p.sendMessage(" §7Üyeler: " + sb);
                 if (!x.allies.isEmpty()) p.sendMessage(" §7Müttefikler: §b" + String.join(", ", x.allies));
                 if (x == k) p.sendMessage(" §7Hazine: " + coin(x.treasury) + " §7Gelir: §a+" + PisanCore.fmt(income(x)) + "/" + (int) cfg("income-minutes", 30) + "dk");
+                if (x == k && k.leads(me)) p.sendMessage(" §7Kendi toprağında: " + (k.king.equals(me) ? "§c+" + PisanCore.fmt(cfg("king-bonus-hearts", 2)) + " kalp §7ve " : "") + "§bHız " + (int) cfg("leader-speed", 1));
             }
             case "kabul" -> {
                 String n = invites.remove(me);

@@ -78,6 +78,7 @@ Nether'da üst dünyadaki karşılığı, SMP lobisinde kaldığın yer işaretl
 - Topraklarda yabancılar blok kıramaz/koyamaz, sandık açamaz. Bölgeler araziye göre 30 dakikada bir vergi getirir.
 - Savaş: `/krallik savas <krallık>` (düşmandan biri çevrimiçi olmalı), 5 dk hazırlık + 45 dk. Düşman bölgesinde 120 sn duran alır;
   başkent iki kat sürer, düşerse savaş biter ve hazinenin %30'u yağmalanır. Toprağı kalmayan krallık yıkılır.
+- Kendi toprağında krala +2 kalp ve Hız I, bakanlara Hız I (`king-bonus-hearts`, `leader-speed`).
 - Koruma: yeni krallığa 48 saat, savaş sonrası 24 saat. Ayarlar `config.yml` içindeki `kingdoms:` bölümünde.
 - `WorldMap` içindeki SIZE/GRID sabitleri değiştirilmemeli: kayıtlı topraklar kayar.
 

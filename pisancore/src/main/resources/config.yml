@@ -53,6 +53,8 @@ kingdoms:
   capital-loot: 0.3            # baskent dusunce hazineden alinan pay
   surrender-loot: 0.25
   war-kill-loot: 250
+  king-bonus-hearts: 2         # kral kendi topragindayken fazladan kalp (0 = kapali)
+  leader-speed: 1              # kral ve bakanlar kendi topragindayken Hiz seviyesi (0 = kapali)
 
 # SMP sohbet yonlendirmesi (/rehber): kralligi olmayan oyuncuya siradaki adim kac dakikada bir hatirlatilsin (0 = kapali)
 guide:
