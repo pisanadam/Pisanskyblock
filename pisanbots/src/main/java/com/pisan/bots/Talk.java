@@ -106,7 +106,7 @@ final class Talk {
         f.put("is", job(b)); f.put("y", "" + b.body.getBlockY());
         if (b.body.getBlockY() < 40) f.put("yeralti", "");
         if (b.hands.count(org.bukkit.Material.COBBLESTONE) > 80) f.put("tasvar", ""); if (b.hands.free() < 5) f.put("dolu", ""); if (b.hands.count(org.bukkit.Material.TORCH) == 0) f.put("mesalesiz", ""); if (b.hands.count(org.bukkit.Material.BREAD) > 1) f.put("ekmekvar", "");
-        if (b.player().getInventory().getChestplate() != null) f.put("zirhli", ""); else f.put("zirhsiz", ""); if (m.last("oldu", 12 * h) == null) f.put("olmedim", "");
+        if (b.life.armoured()) f.put("zirhli", ""); else f.put("zirhsiz", ""); if (m.last("oldu", 12 * h) == null) f.put("olmedim", "");
         List<String> on = new ArrayList<>(); for (Bot o : pl.bots()) if (o != b && !o.name().equals(partner)) on.add(shortName(o.name())); if (!on.isEmpty()) f.put("biri", on.get(rnd.nextInt(on.size())));
         int bond = -99; String best = null; for (var x : m.bonds.entrySet()) if (x.getValue() > bond) { bond = x.getValue(); best = x.getKey(); } if (bond > 4) f.put("dost", shortName(best));
         return f;

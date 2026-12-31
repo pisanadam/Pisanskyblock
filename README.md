@@ -15,6 +15,7 @@ SMP'den çıkınca son konum saklanır, `/smp` ile kaldığın yere dönersin.
 
 ## Klasörler
 - `pisancore/` – Sunucuya özel plugin (Maven): coin ekonomisi (Vault), taş jeneratörü ödülleri, 10 kademe kasa sistemi.
+- `pisanbots/` – SMP'de oynayan bot oyuncular (50 sabit hesap, aynı anda en fazla 10). Ayar: `plugins/PisanBots/config.yml`; yönetici komutu `/pisanbot durum|ac|kapat|gir|cik|is|ayrinti`. PisanCore'a bağlıdır.
 - `server-config/` – Sunucuya yüklenen düzenlenmiş config dosyaları (market, pazar, BentoBox).
 - `design/` – Tasarım dokümanı.
 - `tools/` – Yardımcı scriptler (`exa.sh`: Exaroton API, `EXAROTON_TOKEN` ortam değişkeni ister).

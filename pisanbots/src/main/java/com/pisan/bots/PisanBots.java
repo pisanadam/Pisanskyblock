@@ -169,6 +169,7 @@ public final class PisanBots extends JavaPlugin implements Listener {
         ZonedDateTime z = clock();
         boolean open = getConfig().getBoolean("acik", true) && (real || lastReal > 0 && now - lastReal < getConfig().getInt("bos-dakika", 30) * 60_000L);
         int want = open ? target(z) : 0;
+        if (Bukkit.getTPS()[0] < 17 && now - started > 300_000) want = Math.min(want, Math.max(0, online.size() - 1)); // sunucu zorlaniyorsa azalirlar
         if (z.getHour() == 1 && !online.isEmpty() && !manual) { for (Bot b : new ArrayList<>(online.values())) leave(b); return; }
         if (now < nextMove || manual) return;
         Bot out = null; // suresi dolan
@@ -177,7 +178,7 @@ public final class PisanBots extends JavaPlugin implements Listener {
         if (out != null) { Bot o = out; o.until = Long.MAX_VALUE; talk.leaving(o); later(60 + rnd.nextInt(100), () -> leave(o)); nextMove = now + (open ? 25_000 + rnd.nextInt(60_000) : 5_000 + rnd.nextInt(8_000)); return; }
         if (online.size() < want && real && z.getHour() != 0) { Persona p = next(z.getHour()); if (p != null) join(p); nextMove = now + 25_000 + rnd.nextInt(online.size() < 3 ? 45_000 : 130_000); }
     }
-    private boolean manual;
+    private boolean manual; private final long started = System.currentTimeMillis();
     private boolean calm(Bot b) { return b.foe == null && b.angry.isEmpty() && b.until != Long.MAX_VALUE && realm.war(realm.of(b.who.id)) == null || !getConfig().getBoolean("acik", true) || clock().getHour() == 0; }
 
     private Persona next(int hour) {
@@ -242,7 +243,7 @@ public final class PisanBots extends JavaPlugin implements Listener {
             case "is" -> { if (b != null) { b.life.force = a.length > 2 ? a[2] : null; b.cut = true; } }
             case "ayrinti" -> { debug = !debug; s.sendMessage("ayrıntı: " + debug); }
             default -> {
-                s.sendMessage("Oyunda " + online.size() + "/" + target(clock()) + ", " + (getConfig().getBoolean("acik", true) ? "açık" : "kapalı") + String.format(", tik ort %.2f ms en çok %.1f ms (yol %.2f ms)", tickNanos / 1e6 / Math.max(1, ticks), worst / 1e6, Nav.nanos / 1e6 / Math.max(1, ticks)));
+                s.sendMessage("SMP saati " + spawn.getWorld().getTime() + ". Oyunda " + online.size() + "/" + target(clock()) + ", " + (getConfig().getBoolean("acik", true) ? "açık" : "kapalı") + String.format(", tik ort %.2f ms en çok %.1f ms (yol %.2f ms)", tickNanos / 1e6 / Math.max(1, ticks), worst / 1e6, Nav.nanos / 1e6 / Math.max(1, ticks)));
                 tickNanos = ticks = worst = 0; Nav.nanos = 0;
                 for (Bot x : online.values()) s.sendMessage(" " + x.name() + " [" + x.doing + "] b" + province(x) + (realm.owner(province(x)) == null ? "" : ":" + realm.owner(province(x)).name()) + " " + x.body.getBlockX() + "," + x.body.getBlockY() + "," + x.body.getBlockZ() + " can=" + (int) x.body.getHealth() + " aclik=" + x.body.getFoodData().getFoodLevel() + " coin=" + (int) realm.coins(x.who.id) + (debug ? " nav=" + x.nav.debug() + " " + inv(x) : ""));
             }

@@ -76,10 +76,11 @@ final class Life {
             Realm.K o = realm.owner(realm.province(new Location(Bukkit.getWorld("pisan_smp"), mem.hx, mem.hy, mem.hz)));
             if (o != null && !o.members().contains(who.id)) return new Job("tasinma", 1, () -> { cmd("delhome ev"); b.main(() -> { mem.home = false; mem.works.clear(); mem.save(); }); b.sleep(40); });
         }
-        if (mem.home && dist(mem.hx, mem.hz) > 350 && !cooling("don")) return new Job("don", 1, this::goHome);
         boolean bare = night() && !armoured(); // gece zirhsiz: disarida gezilmez
+        if (!smp()) return new Job("giris", 1, this::lobbyWait);
+        if (mem.home && dist(mem.hx, mem.hz) > 350 && !cooling("don")) return new Job("don", 1, this::goHome);
         Location sp = b.plugin.spawn;
-        if (bare && smp() && (sp != null && dist(sp.getX(), sp.getZ()) < 45 || mem.home && dist(mem.hx, mem.hz) < 30) && hands.count(m -> m.name().endsWith("_PICKAXE")) == 0) return new Job("dinlen", 1, this::rest); // sabahi spawnda ya da evde bekler
+        if (bare && smp() && hands.count(m -> m.name().endsWith("_PICKAXE")) == 0) return new Job("dinlen", 1, this::rest); // sabahi spawnda ya da evde bekler
         if (hands.count(m -> m.name().endsWith("_PICKAXE")) == 0 || hands.count(m -> m.name().endsWith("_AXE")) == 0) return new Job("alet", 1, this::tools);
         if (deadAt > now - 230_000 && (!bare || dist(deadX, deadZ) < 25) && smp() && dist(deadX, deadZ) < 260 && b.player().getWorld().getName().equals("pisan_smp")) return new Job("esya", 1, this::recover);
         if (me.getFoodData().getFoodLevel() < 12 && foodStock() < 3) return new Job("yemek", 1, this::getFood);
@@ -119,7 +120,7 @@ final class Life {
 
     // ======================= temel hareketler =======================
     private boolean smp() { return b.player().getWorld().getName().equals("pisan_smp"); }
-    boolean night() { long t = b.player().getWorld().getTime(); return t > 12800 && t < 23200; }
+    boolean night() { Location sp = b.plugin.spawn; long t = (sp == null ? b.player().getWorld() : sp.getWorld()).getTime(); return t > 12800 && t < 23200; }
     private double dist(double x, double z) { return Math.hypot(me.getX() - x, me.getZ() - z); }
     void cmd(String c) { b.main(() -> b.player().performCommand(c)); }
     private static Bot.GiveUp give(String m) { return new Bot.GiveUp(m); }
@@ -202,7 +203,7 @@ final class Life {
         for (int r = 0; r < 3; r++) { int[] d = dir(); BlockPos t = new BlockPos(p.getX() + d[0] * r * 8, 0, p.getZ() + d[1] * r * 8); int y = nav.view.ground(t.getX(), t.getZ()); if (y == Integer.MIN_VALUE || (nav.view.cell(t.getX(), y - 1, t.getZ()) & Cells.WATER) != 0) continue; if (go(Nav.near(t.atY(y), 3), true, true, 90)) return true; }
         return false;
     }
-    private boolean armoured() { return b.player().getInventory().getChestplate() != null; }
+    boolean armoured() { ItemStack c = b.player().getInventory().getChestplate(); return c != null && !c.getType().isAir(); }
 
     void lookAround(int ticks) {
         for (int i = 0; i < ticks; i += 18) { float y = me.getYRot() + rnd.nextInt(140) - 70, p = rnd.nextInt(40) - 15; b.main(() -> me.look(y, p)); b.sleep(12 + rnd.nextInt(12)); }
@@ -392,7 +393,7 @@ final class Life {
     // ======================= alet ve zirh =======================
     private static final String[] TIER = {"DIAMOND", "IRON", "STONE", "WOODEN"};
     private int tier(String tool) { for (int i = 0; i < 4; i++) if (hands.count(Material.valueOf(TIER[i] + "_" + tool)) > 0 || i == 0 && hands.count(Material.valueOf("NETHERITE_" + tool)) > 0) return 4 - i; return 0; }
-    private boolean geared() { return tier("PICKAXE") >= 3 && b.player().getInventory().getChestplate() != null; }
+    private boolean geared() { return tier("PICKAXE") >= 3 && armoured(); }
 
     private void tools() {
         if (tier("PICKAXE") == 0 && hands.count(Material.COBBLESTONE) < 3 && logs() < 3 && hands.count(Tag.PLANKS::isTagged) < 8) chopSome(5 + rnd.nextInt(4));
@@ -1087,7 +1088,41 @@ final class Life {
         if (mem.home && dist(mem.hx, mem.hz) < 200 && dist(mem.hx, mem.hz) > 15) goHome();
         rest0();
     }
+    /** Gece siginagi: uc blok kazip ustunu kapatir, sabaha kadar icinde bekler. */
+    private boolean shelter() {
+        BlockPos a = b.at();
+        if (nav.view.ground(a.getX(), a.getZ()) > a.getY() + 4) { quiet(40); return true; } // zaten yer altinda
+        for (int i = 1; i <= 4; i++) {
+            BlockPos p = a.below(i); BlockState s = at(p); boolean ok = Cells.natural(s) && s.getFluidState().isEmpty() && (Cells.of(s) & Cells.FLOOR) != 0 && mayDig(p);
+            for (Direction d : Direction.Plane.HORIZONTAL) if (i < 4 && (Cells.of(at(p.relative(d))) & Cells.FLOOR) == 0) ok = false;
+            if (!ok) { go(Nav.near(a.offset(rnd.nextInt(17) - 8, 0, rnd.nextInt(17) - 8), 3), false, false, 8); return false; }
+        }
+        for (int i = 1; i <= 3; i++) { if (!mine(a.below(i))) return false; b.sleep(8); }
+        int s = hands.find(i -> Nav.junk(i.getType())); if (s < 0) { collect(2, 3); s = hands.find(i -> Nav.junk(i.getType())); }
+        if (s >= 0 && b.at().getY() <= a.getY() - 3) place(a.below(), hands.inv().getItem(s).getType(), null, false, Float.NaN);
+        quiet(240);
+        if (b.at().getY() < a.getY()) { if (!at(a.below()).isAir()) mine(a.below()); go(Nav.near(a, 1.5), true, true, 20); }
+        return true;
+    }
+    /** Gece eli bos kalan lobiye gecer, sabah olunca doner. */
+    private void lobbyWait() {
+        b.main(nav::stop); cmd("lobi"); for (int t = 0; t < 12 && smp(); t++) b.sleep(10);
+        if (smp()) return;
+        long end = System.currentTimeMillis() + 600_000;
+        while (System.currentTimeMillis() < end && night()) { idle(50); if (rnd.nextInt(5) == 0) go(Nav.near(b.at().offset(rnd.nextInt(13) - 6, 0, rnd.nextInt(13) - 6), 2.5), false, false, 8); b.sleep(20 + rnd.nextInt(60)); }
+        for (int i = 0; i < 6 && !smp(); i++) { cmd("smp"); for (int t = 0; t < 12 && !smp(); t++) b.sleep(10); }
+        if (!smp()) throw give("smp'ye donulemedi");
+    }
+    private void quiet(int secs) {
+        long end = System.currentTimeMillis() + secs * 1000L;
+        while (System.currentTimeMillis() < end && night()) { lookAround(30); b.sleep(40 + rnd.nextInt(80)); }
+    }
     private void rest0() {
+        if (night() && !armoured() && smp()) {
+            Location sp = b.plugin.spawn; boolean near = sp != null && dist(sp.getX(), sp.getZ()) < 70;
+            if (near || !shelter()) lobbyWait();
+            return;
+        }
         long end = System.currentTimeMillis() + 20_000 + rnd.nextInt(70_000);
         while (System.currentTimeMillis() < end) { idle(50); if (rnd.nextInt(4) == 0) { BlockPos a = b.at(); go(Nav.near(a.offset(rnd.nextInt(13) - 6, 0, rnd.nextInt(13) - 6), 2.5), false, false, 8); } }
     }
