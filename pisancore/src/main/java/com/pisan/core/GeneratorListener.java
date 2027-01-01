@@ -144,13 +144,13 @@ public final class GeneratorListener implements Listener {
     }
 
     /** Minyon icin anahtar zari: cikarsa kasa id'si (sahibine bildirim + nadirse duyuru). */
-    public String rollKeyForMinion(java.util.UUID owner, String ownerName, String minionName, double mult) {
-        Key k = rollKeyDef(InventoryManager.SKY, mult); // minyonlar sadece adada
+    public String rollKeyForMinion(String mode, java.util.UUID owner, String ownerName, String minionName, double mult) {
+        Key k = rollKeyDef(mode, mult);
         if (k == null || plugin.crates().crate(k.id()) == null) return null;
         String pre = plugin.getConfig().getString("messages.prefix", "");
-        Player o = plugin.in(InventoryManager.SKY, owner);
+        Player o = plugin.in(mode, owner);
         if (o != null) o.sendMessage(PisanCore.color(pre + minionName + " &eminyonun &f" + k.name() + " &ebuldu! &7(minyon deposunda)"));
-        if (k.broadcast()) plugin.broadcast(InventoryManager.SKY, PisanCore.color(pre + "&6" + ownerName + " &eadlı oyuncunun minyonu &f" + k.name() + " &ebuldu!"));
+        if (k.broadcast()) plugin.broadcast(mode, PisanCore.color(pre + "&6" + ownerName + " &eadlı oyuncunun minyonu &f" + k.name() + " &ebuldu!"));
         return k.id();
     }
 

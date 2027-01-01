@@ -10,7 +10,7 @@ Girişte **Mod Seçimi** lobisine gelinir ve menü açılır: Skyblock → Sky L
 ayrıdır. Eski kayıtlar Skyblock'ta kalır, SMP sıfırdan başlar. Diğer moddayken verilen anahtar o moda geçince teslim edilir. **Envanter de ayrıdır**: envanter, zırh, ender sandığı, XP, can/açlık ve efektler
 Skyblock ve SMP için ayrı tutulur (SMP Lobi = SMP envanteri, Sky Lobi = Skyblock envanteri, Mod Seçimi ve duel
 dünyası tarafsız). Farklı moddaki oyuncular duel/takas yapamaz; lobide eşya atılamaz/toplanamaz.
-Diğer modun envanteri `plugins/PisanCore/inventories/<uuid>.yml` dosyasında durur. Minyonlar sadece adada çalışır.
+Diğer modun envanteri `plugins/PisanCore/inventories/<uuid>.yml` dosyasında durur. Minyonlar iki modda da çalışır; hakları ayrı sayılır.
 SMP'den çıkınca son konum saklanır, `/smp` ile kaldığın yere dönersin.
 
 ## Klasörler
@@ -39,7 +39,7 @@ Ada koruma alanı: 500x500 (protection-range 250).
 | `/kasa anahtar` | Anahtarlarını listeler |
 | `/duel <oyuncu>` | Eşyalı duel isteği (`/duel kabul`, `/duel red`, `/duel pes`). Kazanan kaybedenin tüm eşyalarını alır |
 | `/takas <oyuncu>` | Takas isteği (`/takas kabul`, `/takas red`). Eşya + Coin, iki taraf onaylayınca 3 sn sonra tamamlanır |
-| `/minyon` | Minyon marketi. Minyonu adanda bir bloğa sağ tıklayarak koy, sağ tıkla menüsünü aç (topla / yükselt / al) |
+| `/minyon` | Minyon marketi. Minyonu adanda ya da SMP'de (boş arazi veya kendi krallığının toprağı; boss toprağı ve doğma noktası hariç) bir bloğa sağ tıklayarak koy, sağ tıkla menüsünü aç (topla / yükselt / al) |
 | `/skill [oyuncu]` | Bulunduğun modun skill menüsü (Madencilik, Çiftçilik, Odunculuk, Savaş, Balıkçılık) |
 | `/siralama [para\|ada\|skill]` | Sıralamalar |
 | `/is level`, `/is top` | Ada puanını hesapla / ada sıralaması (BentoBox Level) |
@@ -58,7 +58,7 @@ Ada koruma alanı: 500x500 (protection-range 250).
 | `/harita` veya **SHIFT + F** | SMP dünya haritası (1600 bölge) |
 | `/rehber` | SMP yönlendirmesi: sıradaki adımlar (ödül, ev, 5.000 Coin, krallık, ilk toprak). SMP'ye girişte ve 10 dakikada bir sohbete de yazılır; `/rehber kapat`, `/rehber ac` |
 | `/krallik` (`/kr`) | SMP krallığı: kur, bölge al, hazine, ittifak, savaş |
-| `/rutbe` | Bulunduğun modun rütbeleri (Çaylak → Oyuncu → Usta → Elit → Efsane): oynama süresi + coin. Sohbet etiketi, günlük ödül çarpanı; Skyblock rütbesi ek minyon, SMP rütbesi ev hakkı verir |
+| `/rutbe` | Bulunduğun modun rütbeleri (Çaylak → Oyuncu → Usta → Elit → Efsane): oynama süresi + coin. Sohbet etiketi, günlük ödül çarpanı; ikisi de ek minyon, SMP rütbesi ayrıca ev hakkı verir |
 | `/klan` | Klan: `kur <isim> <etiket>` (10.000 Coin), `davet`, `kabul`, `red`, `ayril`, `at`, `lider`, `sil`, `sohbet`, `liste`, `sira`, `bilgi`. `/kc <mesaj>` klan sohbeti. Klan üyeleri birbirine vuramaz |
 | `/sethome [ad]`, `/home [ad]`, `/delhome`, `/homes` | SMP evleri (rütbeye göre 3–8) |
 | `/tpa`, `/tpahere`, `/tpkabul`, `/tpred` | SMP'de oyuncuya ışınlanma isteği |

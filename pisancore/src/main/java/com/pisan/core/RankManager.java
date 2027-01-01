@@ -23,7 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Rutbeler: oynama suresi sarti + coin ile yukseltilir (/rutbe).
- * Ayricaliklar: sohbet etiketi, gunluk odul carpani, Skyblock'ta ek minyon hakki, SMP'de ev sayisi.
+ * Ayricaliklar: sohbet etiketi, gunluk odul carpani, ek minyon hakki, SMP'de ev sayisi.
  * Skyblock ve SMP rutbeleri ve oynama sureleri ayridir. ranks.yml: <uuid> = Skyblock rutbesi,
  * smp.<uuid> = SMP rutbesi, smp-play.<uuid> = SMP'de gecen saniye (Skyblock suresi = toplam - SMP).
  */
@@ -105,9 +105,9 @@ public final class RankManager implements Listener, CommandExecutor, TabComplete
         for (int i = 0; i < ranks.size(); i++) if (ranks.get(i).id().equals(rank)) return Math.max(index(id, InventoryManager.SKY), index(id, InventoryManager.SMP)) >= i;
         return false;
     }
-    /** Evler sadece SMP'de, minyonlar sadece adada: ilgili modun rutbesi gecerlidir. */
+    /** Evler sadece SMP'de; minyonlar her modda o modun rutbesine gore. */
     public int homes(UUID id) { return rank(id, InventoryManager.SMP).homes(); }
-    public int minionBonus(UUID id) { return rank(id, InventoryManager.SKY).minions(); }
+    public int minionBonus(UUID id, String mode) { return rank(id, mode).minions(); }
     public double dailyMult(UUID id) { return rank(id).dailyMult(); }
 
     /** Oyuncunun o modda oynadigi saat. */
@@ -138,7 +138,7 @@ public final class RankManager implements Listener, CommandExecutor, TabComplete
             lore.add("");
             lore.add("&eAyrıcalıklar:");
             if (isSmp(mode)) lore.add(" &7• SMP ev hakkı: &f" + r.homes());
-            if (!isSmp(mode) && r.minions() > 0) lore.add(" &7• Ek minyon hakkı: &f+" + r.minions());
+            if (r.minions() > 0) lore.add(" &7• Ek minyon hakkı: &f+" + r.minions());
             lore.add(" &7• Günlük ödül: &fx" + r.dailyMult());
             lore.add("");
             if (i < cur) lore.add("&8Geçildi");

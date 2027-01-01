@@ -31,7 +31,7 @@ import java.io.IOException;
 import java.util.*;
 
 /**
- * Hypixel tarzi minyonlar: adaya koyulur, chunk yukluyken belli araliklarla urun uretip deposuna koyar.
+ * Hypixel tarzi minyonlar: adaya ya da SMP'de insa edilebilen bir yere koyulur, chunk yukluyken belli araliklarla urun uretip deposuna koyar.
  * Sag tik: menu (topla / yukselt / minyonu al). /minyon: minyon marketi.
  */
 public final class MinionManager implements Listener {
@@ -87,12 +87,45 @@ public final class MinionManager implements Listener {
     private final Map<UUID, Minion> minions = new HashMap<>();
     private int maxPerPlayer;
 
-    /** Oyuncunun minyon limiti: temel + rutbe + ada yukseltmesi. */
-    int limit(UUID id) {
+    /** Oyuncunun o moddaki minyon limiti: temel + o modun rutbesi + (Skyblock'ta) ada yukseltmesi. */
+    int limit(UUID id, String mode) {
         int l = maxPerPlayer;
-        if (plugin.ranks() != null) l += plugin.ranks().minionBonus(id);
-        if (plugin.upgrades() != null) l += plugin.upgrades().minionBonus(id);
+        if (plugin.ranks() != null) l += plugin.ranks().minionBonus(id, mode);
+        if (plugin.upgrades() != null && !InventoryManager.SMP.equals(mode)) l += plugin.upgrades().minionBonus(id);
         return l;
+    }
+    private boolean inSmp(Location l) { return plugin.smp() != null && plugin.smp().isSmp(l.getWorld()); }
+    private String mode(Location l) { return inSmp(l) ? InventoryManager.SMP : InventoryManager.SKY; }
+
+    /** SMP'de buraya minyon konamiyorsa nedeni, konabiliyorsa null. */
+    private String smpError(Player p, Location l) {
+        KingdomManager km = plugin.kingdoms();
+        if (km != null) {
+            int id = km.provinceAt(l);
+            if (id >= 0 && km.bossLand(id)) return "§cBoss toprağına minyon konmaz.";
+            if (!km.canBuild(p, l)) return "§cBurası başka bir krallığın toprağı.";
+        }
+        Location s = plugin.smp().world().getSpawnLocation();
+        if (l.getWorld().equals(s.getWorld()) && Math.hypot(l.getX() - s.getX(), l.getZ() - s.getZ()) < 48) return "§cDoğma noktasına bu kadar yakına minyon konmaz.";
+        return null;
+    }
+
+    /** Minyonu kim yonetir: sahibi; adada ada uyeleri; SMP'de toprak sahibinin kralligindan degilse o topragin kralligi (ele gecirilen toprak). */
+    private boolean canManage(Player p, Minion m) {
+        if (!inSmp(m.loc)) return IslandHook.canManage(p, m.loc, m.owner);
+        if (p.getUniqueId().equals(m.owner) || p.hasPermission("pisancore.admin")) return true;
+        KingdomManager km = plugin.kingdoms();
+        KingdomManager.Kingdom k = km == null ? null : km.ownerOf(km.provinceAt(m.loc));
+        return k != null && !k.members.contains(m.owner) && k.members.contains(p.getUniqueId());
+    }
+
+    /** Kazici SMP'de sinirin otesindeki baska topragi kazamaz. */
+    private boolean mayMine(Minion m, Block b) {
+        KingdomManager km = plugin.kingdoms();
+        if (km == null || !inSmp(m.loc)) return true;
+        int id = km.provinceAt(b.getLocation());
+        KingdomManager.Kingdom k = km.ownerOf(id);
+        return (id < 0 || !km.bossLand(id)) && (k == null || k.members.contains(m.owner) || k == km.ownerOf(km.provinceAt(m.loc)));
     }
     private List<Double> tierSpeed, tierStorage, tierCost;
     private boolean dirty;
@@ -141,12 +174,13 @@ public final class MinionManager implements Listener {
     public void load() {
         loadConfig();
         minions.clear();
+        orphans.clear();
         if (!file.exists()) { loaded = true; return; }
         YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
         for (String k : y.getKeys(false)) {
             ConfigurationSection s = y.getConfigurationSection(k);
             World w = Bukkit.getWorld(s.getString("world", ""));
-            if (w == null) { plugin.getLogger().warning("Minyon dunyasi yok: " + k); continue; }
+            if (w == null) { plugin.getLogger().warning("Minyon dunyasi yok: " + k); orphans.put(k, s); continue; } // silinmesin, dunya donunce geri gelir
             Minion m = new Minion(UUID.fromString(k), UUID.fromString(s.getString("owner")), s.getString("owner-name", "?"),
                     new Location(w, s.getDouble("x"), s.getDouble("y"), s.getDouble("z"), (float) s.getDouble("yaw"), 0),
                     s.getString("type"), s.getInt("tier", 1));
@@ -164,11 +198,13 @@ public final class MinionManager implements Listener {
     }
 
     private boolean loaded;
+    private final Map<String, ConfigurationSection> orphans = new HashMap<>();
 
     public void save(boolean force) {
         if (!loaded) return; // veriler henuz okunmadiysa dosyanin ustune yazma
         if (!dirty && !force) return;
         YamlConfiguration y = new YamlConfiguration();
+        orphans.forEach((k, s) -> { for (var v : s.getValues(true).entrySet()) if (!(v.getValue() instanceof ConfigurationSection)) y.set(k + "." + v.getKey(), v.getValue()); });
         for (Minion m : minions.values()) {
             String k = m.id.toString();
             y.set(k + ".owner", m.owner.toString());
@@ -363,7 +399,7 @@ public final class MinionManager implements Listener {
     /** Minyon anahtar zari (config: key-sources.minions). Cikarsa minyonun anahtar bolmesine eklenir. */
     private boolean minionKeyRoll(Minion m, Type t) {
         double mult = plugin.getConfig().getDouble("key-sources.minions", 0.5);
-        String id = plugin.generator().rollKeyForMinion(m.owner, m.ownerName, PisanCore.color(t.name()), mult);
+        String id = plugin.generator().rollKeyForMinion(mode(m.loc), m.owner, m.ownerName, PisanCore.color(t.name()), mult);
         if (id == null) return false;
         m.keys.merge(id, 1, Integer::sum);
         dirty = true;
@@ -377,7 +413,7 @@ public final class MinionManager implements Listener {
         { // sadece baktigi yondeki blok
             org.bukkit.block.BlockFace f = front;
             Block b = base.getRelative(f);
-            if (!MINEABLE.contains(b.getType())) return false;
+            if (!MINEABLE.contains(b.getType()) || !mayMine(m, b)) return false;
             ItemStack tool = new ItemStack(t.tool());
             Material bt = b.getType();
             boolean cobble = bt == Material.COBBLESTONE || bt == Material.STONE || bt == Material.BASALT;
@@ -412,7 +448,7 @@ public final class MinionManager implements Listener {
                 PisanCore.color("&7Hız: &e" + fmt1(interval(t, tier)) + " sn &8(saatte ~" + (long) perHour + ")"),
                 PisanCore.color("&7Depo: &e" + capacity(tier)),
                 "",
-                PisanCore.color("&eAdanda bir bloğa sağ tıklayarak koy.")));
+                PisanCore.color("&eAdanda ya da SMP'de bir bloğa sağ tıklayarak koy.")));
         m.setEnchantmentGlintOverride(true);
         try { m.setItemModel(t.head().getKey()); } catch (Throwable ignored) { }
         PackManager.model(m, "ikon_minyon_" + t.id());
@@ -442,7 +478,7 @@ public final class MinionManager implements Listener {
             for (ItemStack left : p.getInventory().addItem(item(t, tier)).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
     }
 
-    private int count(UUID owner) { int n = 0; for (Minion m : minions.values()) if (m.owner.equals(owner)) n++; return n; }
+    private int count(UUID owner, String mode) { int n = 0; for (Minion m : minions.values()) if (m.owner.equals(owner) && mode(m.loc).equals(mode)) n++; return n; }
 
     // ======================= yerlestirme =======================
     @EventHandler(priority = EventPriority.LOW)
@@ -462,13 +498,20 @@ public final class MinionManager implements Listener {
         // Kazici oyuncunun baktigi yone bakar (arkasinda durup jeneratore bakarak koy); digerleri oyuncuya doner
         loc.setYaw(Math.round((p.getLocation().getYaw() + (t.breaker() ? 0 : 180)) / 90f) * 90f);
 
-        Boolean member = IslandHook.isMember(loc, p.getUniqueId());
-        if (member == null) { p.sendMessage(pre() + "§cMinyonlar sadece adanda çalışır. §7(/is)"); return; }
-        if (!member) { p.sendMessage(pre() + "§cBu ada senin değil."); return; }
+        String mode = mode(loc);
+        if (inSmp(loc)) {
+            String no = smpError(p, loc);
+            if (no != null) { p.sendMessage(pre() + no); return; }
+        } else {
+            Boolean member = IslandHook.isMember(loc, p.getUniqueId());
+            if (member == null) { p.sendMessage(pre() + "§cMinyonlar adanda ya da SMP'de çalışır."); return; }
+            if (!member) { p.sendMessage(pre() + "§cBu ada senin değil."); return; }
+        }
         for (Minion o : minions.values())
             if (o.loc.getWorld().equals(loc.getWorld()) && o.loc.distanceSquared(loc) < 0.5) { p.sendMessage(pre() + "§cBurada zaten minyon var."); return; }
-        if (count(p.getUniqueId()) >= limit(p.getUniqueId()) && !p.hasPermission("pisancore.admin")) {
-            p.sendMessage(pre() + "§cEn fazla " + limit(p.getUniqueId()) + " minyonun olabilir. §7(/adayukselt, /rutbe)"); return;
+        int limit = limit(p.getUniqueId(), mode);
+        if (count(p.getUniqueId(), mode) >= limit && !p.hasPermission("pisancore.admin")) {
+            p.sendMessage(pre() + "§cEn fazla " + limit + " minyonun olabilir. §7(" + (inSmp(loc) ? "" : "/adayukselt, ") + "/rutbe)"); return;
         }
         int tier = itemTier(e.getItem());
         e.getItem().setAmount(e.getItem().getAmount() - 1);
@@ -477,7 +520,7 @@ public final class MinionManager implements Listener {
         dirty = true;
         spawn(m);
         p.playSound(loc, Sound.ENTITY_ITEM_PICKUP, 1f, 0.8f);
-        p.sendMessage(pre() + "§a" + PisanCore.color(t.name()) + " §ayerleştirildi! §7(" + count(p.getUniqueId()) + "/" + limit(p.getUniqueId()) + ")");
+        p.sendMessage(pre() + "§a" + PisanCore.color(t.name()) + " §ayerleştirildi! §7(" + count(p.getUniqueId(), mode) + "/" + limit + ")");
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -515,7 +558,7 @@ public final class MinionManager implements Listener {
         e.setCancelled(true);
         if (e.getHand() != EquipmentSlot.HAND) return;
         Player p = e.getPlayer();
-        if (!IslandHook.canManage(p, m.loc, m.owner)) { p.sendMessage(pre() + "§cBu minyon " + m.ownerName + " oyuncusuna ait."); return; }
+        if (!canManage(p, m)) { p.sendMessage(pre() + "§cBu minyon " + m.ownerName + " oyuncusuna ait."); return; }
         openMenu(p, m);
     }
 
@@ -680,8 +723,10 @@ public final class MinionManager implements Listener {
             s.slots.put(slots[i], t.id());
             i++;
         }
-        s.inv.setItem(31, icon(Material.BOOK, "&eMinyonların: &f" + count(p.getUniqueId()) + "/" + limit(p.getUniqueId()), List.of(
-                "&7Minyonlar sadece adanda çalışır", "&7ve chunk yüklüyken üretir.")));
+        String mode = plugin.store().mode(p.getUniqueId());
+        s.inv.setItem(31, icon(Material.BOOK, "&eMinyonların: &f" + count(p.getUniqueId(), mode) + "/" + limit(p.getUniqueId(), mode), InventoryManager.SMP.equals(mode)
+                ? List.of("&7Boş araziye ya da krallığının", "&7toprağına koyabilirsin. Yakınında", "&7biri varken üretir.")
+                : List.of("&7Adana koyarsın, yakınında", "&7biri varken üretir.")));
         p.openInventory(s.inv);
     }
 
