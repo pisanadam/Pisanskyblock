@@ -50,7 +50,7 @@ Ada koruma alanı: 500x500 (protection-range 250).
 | `/smp` | SMP dünyasına gir (kaldığın yer, ilk seferde rastgele bir yer). Sabit spawn bölgesi yoktur; yatağı olmadan ölen de rastgele bir yerde doğar (`smp.random-spawn-spots`) |
 | `/lobi` (`/spawn`) | Bulunduğun modun lobisine ışınlan (`/skylobi`, `/smplobi`). Lobideki kasalara sol tık: anahtarla aç, sağ tık: içerik ve şanslar |
 | `/pisankazma` (`/kazma`) | Pisan Kazma: baktığın yüzde 3x3 = 9 blok kırar, 10.000 Coin'e 1 saat (tekrar alınca süresi uzar). SHIFT ile tek blok. Ayar: `pisan-kazma` |
-| `/pisan` | Pisan seti: özel güçlü zırh (4 parça), kılıç, yay, balta, kürek, çapa (1 saatlik, tekrar alınca uzar) ve silinmeyen, ölünce düşmeyen Sonsuz Pisan Kazma. Ayar: `pisan-set` (`minutes: 0` = hepsi kalıcı) Hızlı Mutlu Ghast: normalinden 2 kat hızlı uçan binek, 35.000 Coin, kalıcı; Usta Sandığı'ndan da çıkar (`pisan-set.ghast-speed`). |
+| `/pisan` | Pisan seti: özel güçlü zırh (4 parça), kılıç, yay, balta, kürek, çapa (1 saatlik, tekrar alınca uzar) ve silinmeyen, ölünce düşmeyen Sonsuz Pisan Kazma. Ayar: `pisan-set` (`minutes: 0` = hepsi kalıcı) Hızlı Mutlu Ghast: normalinden 2 kat hızlı uçan binek, 35.000 Coin, kalıcı; Usta Sandığı'ndan da çıkar (`pisan-set.ghast-speed`). Sahibi ve kralı sürer, herkes yolcu olur; sahibi SHIFT + sağ tıkla envanterine alır. Şimşek At (hızlı, 7 blok zıplar) yalnız Şövalye Sandığı'ndan çıkar (`horse-speed`, `horse-jump`). |
 | `/3d` | 3B kaynak paketini yükler (girişte bir kez sorulur, zorunlu değil) |
 | `/aksesuar` (`/kanat`, `/sapka`) | Şapka, maske, kanat: yalnız görünüş. Rütbe şapkaları ve kral tacı ücretsiz, kral tacı kendiliğinden takılır |
 | `/evcil` (`/pet`) | Seni takip eden evcil hayvanlar |

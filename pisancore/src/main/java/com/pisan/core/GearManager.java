@@ -43,7 +43,9 @@ public final class GearManager implements Listener, CommandExecutor, TabComplete
         KUREK("Pisan Kürek", Material.NETHERITE_SHOVEL, null, 15, 5000, "&dBaktığın yüzde 3x3 = 9 blok kazar.", "&7Eğilirken (SHIFT) tek blok kazar."),
         CAPA("Pisan Çapa", Material.NETHERITE_HOE, null, 16, 5000, "&d3x3 olgun ekini biçer ve yeniden eker.", "&7Olgunlaşmamış ekine dokunmaz."),
         SONSUZ("Sonsuz Pisan Kazma", Material.NETHERITE_PICKAXE, null, 22, 500000, "&dDerin taşı bile tek vuruşta kırar.", "&7Tek blok kırar.", "&aSilinmez, kırılmaz, ölünce düşmez."),
-        GHAST("Hızlı Mutlu Ghast", Util.mat("HAPPY_GHAST_SPAWN_EGG", Material.GHAST_SPAWN_EGG), null, 12, 35000, "&dNormalinden 2 kat hızlı uçar.", "&74 kişi taşır, koşumu takılı gelir.", "&eYere sağ tıkla: ghastın çıkar.", "&8Ölürse geri gelmez.");
+        GHAST("Hızlı Mutlu Ghast", Util.mat("HAPPY_GHAST_SPAWN_EGG", Material.GHAST_SPAWN_EGG), null, 12, 35000, "&dNormalinden 2 kat hızlı uçar.", "&74 kişi taşır, koşumu takılı gelir.", "&aSana bağlıdır: sen ve kralın sürer,", "&aherkes yolcu olarak binebilir.", "&eYere sağ tıkla: ghastın çıkar.", "&7Eğilip (SHIFT) sağ tıkla: envanterine geri al.", "&8Ölürse geri gelmez."),
+        /** Menude yok, yalniz kasadan. */
+        AT("Şimşek At", Material.HORSE_SPAWN_EGG, null, -5, 0, "&dÇok hızlı koşar, 7 blok zıplar.", "&7Evcil ve eyeri takılı gelir.", "&eYere sağ tıkla: atın çıkar.", "&8Ölürse geri gelmez.");
 
         final String id = name().toLowerCase(Locale.ROOT), title; final Material mat; final EquipmentSlot slot; final int at; final double price; final List<String> perks;
         Gear(String t, Material m, EquipmentSlot s, int at, double price, String... perks) { title = t; mat = m; slot = s; this.at = at; this.price = price; this.perks = List.of(perks); }
@@ -55,14 +57,14 @@ public final class GearManager implements Listener, CommandExecutor, TabComplete
     private static final class Menu implements InventoryHolder { Inventory inv; Gear sure; @Override public Inventory getInventory() { return inv; } }
 
     private final PisanCore plugin;
-    private final NamespacedKey type, until, bonus;
+    private final NamespacedKey type, until, bonus, harness, label;
     private final Set<UUID> busy = new HashSet<>();
     private final Map<UUID, Long> wave = new HashMap<>(), shield = new HashMap<>();
     private final Map<UUID, EnumMap<EquipmentSlot, Gear>> shown = new HashMap<>(); // paketi olanlara gosterilen parcalar
 
     public GearManager(PisanCore plugin) {
         this.plugin = plugin;
-        type = new NamespacedKey(plugin, "pisan_esya"); until = new NamespacedKey(plugin, "pisan_esya_bitis"); bonus = new NamespacedKey(plugin, "pisan_set");
+        type = new NamespacedKey(plugin, "pisan_esya"); until = new NamespacedKey(plugin, "pisan_esya_bitis"); bonus = new NamespacedKey(plugin, "pisan_set"); harness = new NamespacedKey(plugin, "pisan_ghast_kosum"); label = new NamespacedKey(plugin, "pisan_ghast_ad");
     }
 
     public void start() { Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L); }
@@ -71,7 +73,7 @@ public final class GearManager implements Listener, CommandExecutor, TabComplete
     private double cfg(String k, double d) { return plugin.getConfig().getDouble("pisan-set." + k, d); }
     private double price(Gear g) { return cfg("prices." + g.id, g.price); }
     private double setPrice() { return cfg("prices.set", 30000); }
-    private long minutes(Gear g) { return g == Gear.SONSUZ || g == Gear.GHAST ? 0 : (long) cfg("minutes", 60); }
+    private long minutes(Gear g) { return g == Gear.SONSUZ || beast(g) ? 0 : (long) cfg("minutes", 60); }
     private static String coin(double d) { return PisanCore.fmt(d) + " Coin"; }
 
     // ======================= esya =======================
@@ -101,7 +103,7 @@ public final class GearManager implements Listener, CommandExecutor, TabComplete
         m.setUnbreakable(true);
         m.addItemFlags(ItemFlag.HIDE_UNBREAKABLE, ItemFlag.HIDE_ARMOR_TRIM);
         m.getPersistentDataContainer().set(type, PersistentDataType.STRING, g.id);
-        if (g != Gear.GHAST) PackManager.model(m, "pisan_" + g.id);
+        if (!beast(g)) PackManager.model(m, "pisan_" + g.id);
         it.setItemMeta(m);
     }
     private static List<String> setLore() { return List.of("", "&dSet gücü (4 parça):", "&8• &c+2 kalp", "&8• &7Canın azalınca &dAmetist Kalkanı &8(90 sn)"); }
@@ -175,7 +177,7 @@ public final class GearManager implements Listener, CommandExecutor, TabComplete
     private void open(Player p, Gear sure) {
         Menu h = new Menu(); h.sure = sure;
         h.inv = Bukkit.createInventory(h, 27, plugin.pack().title(p, "kazma", "&5Pisan Seti"));
-        for (Gear g : Gear.values()) {
+        for (Gear g : Gear.values()) if (g.at >= 0) {
             List<String> l = new ArrayList<>(g.perks);
             if (g.slot != null) l.addAll(setLore());
             l.add(""); l.add("&7Süre: &f" + (minutes(g) > 0 ? minutes(g) + " dakika" : "sınırsız")); l.add("&7Ücret: &6" + coin(price(g))); l.add("");
@@ -206,41 +208,82 @@ public final class GearManager implements Listener, CommandExecutor, TabComplete
     @EventHandler
     public void onDrag(InventoryDragEvent e) { if (e.getInventory().getHolder() instanceof Menu) e.setCancelled(true); }
 
+    private static boolean beast(Gear g) { return g == Gear.GHAST || g == Gear.AT; }
     private static boolean dear(Gear g) { return g == Gear.SONSUZ || g == Gear.GHAST; }
 
-    // ======================= hizli ghast =======================
-    /** Yumurta yere tiklaninca kosumlu, yetiskin, hizli ghast. Ada ve krallik korumalari daha once calisir (esya kullanimi yasaksa cikmaz). */
+    // ======================= binekler =======================
+    /** Yumurta yere tiklaninca kosumlu, yetiskin, hizli ghast ya da eyerli at. Ada ve krallik korumalari daha once calisir (esya kullanimi yasaksa cikmaz). */
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onGhast(PlayerInteractEvent e) {
-        if (!e.getAction().isRightClick() || type(e.getItem()) != Gear.GHAST) return;
+        Gear kind = type(e.getItem());
+        if (!e.getAction().isRightClick() || !beast(kind)) return;
         boolean no = e.getAction() != Action.RIGHT_CLICK_BLOCK || e.useItemInHand() == Event.Result.DENY;
         e.setCancelled(true); // normal yumurta gibi davranmasin (spawner turu de degismesin)
         if (no || e.getHand() == null) return;
         Player p = e.getPlayer(); World w = p.getWorld();
-        if (plugin.lobbyWorld(w) || w.getName().equals(DuelManager.WORLD) || BossManager.arenaMode(w) != null) { p.sendMessage(pre() + "§cGhast burada çıkmaz. §7Adanda ya da SMP'de dene."); return; }
+        if (plugin.lobbyWorld(w) || w.getName().equals(DuelManager.WORLD) || BossManager.arenaMode(w) != null) { p.sendMessage(pre() + "§cBinek burada çıkmaz. §7Adanda ya da SMP'de dene."); return; }
         Block b = e.getClickedBlock().getRelative(e.getBlockFace()); Location at = null;
-        for (int y = 0; y <= 6 && at == null; y++) {
+        double half = kind == Gear.GHAST ? 2 : .7, tall = kind == Gear.GHAST ? 4 : 1.6;
+        for (int y = 0; y <= (kind == Gear.GHAST ? 6 : 1) && at == null; y++) {
             Location l = b.getLocation().add(.5, y, .5);
-            if (!w.hasCollisionsIn(new org.bukkit.util.BoundingBox(l.getX() - 2, l.getY(), l.getZ() - 2, l.getX() + 2, l.getY() + 4, l.getZ() + 2))) at = l;
+            if (!w.hasCollisionsIn(new org.bukkit.util.BoundingBox(l.getX() - half, l.getY(), l.getZ() - half, l.getX() + half, l.getY() + tall, l.getZ() + half))) at = l;
         }
-        if (at == null) { p.sendMessage(pre() + "§cBurası dar, ghast sığmıyor. §7Açık bir yerde dene."); return; }
+        if (at == null) { p.sendMessage(pre() + "§cBurası dar, sığmıyor. §7Açık bir yerde dene."); return; }
         at.setYaw(p.getYaw());
-        if (!(w.spawnEntity(at, EntityType.valueOf("HAPPY_GHAST"), CreatureSpawnEvent.SpawnReason.CUSTOM) instanceof LivingEntity g) || !g.isValid()) { p.sendMessage(pre() + "§cGhast burada çıkamadı."); return; }
+        if (!(kind == Gear.GHAST ? ghast(p, w, at, e.getItem()) : horse(p, w, at))) { p.sendMessage(pre() + "§cBurada çıkamadı."); return; }
+        if (p.getGameMode() != GameMode.CREATIVE) { ItemStack it = p.getInventory().getItem(e.getHand()); it.setAmount(it.getAmount() - 1); p.getInventory().setItem(e.getHand(), it); }
+        w.playSound(at, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.5f, .8f);
+    }
+
+    private boolean horse(Player p, World w, Location at) {
+        if (!(w.spawnEntity(at, EntityType.HORSE, CreatureSpawnEvent.SpawnReason.CUSTOM) instanceof Horse h) || !h.isValid()) return false;
+        h.setAdult(); h.setOwner(p); h.setTamed(true);
+        h.setColor(Horse.Color.BLACK); h.setStyle(Horse.Style.WHITE);
+        set(h, Attribute.MOVEMENT_SPEED, cfg("horse-speed", .45)); set(h, Attribute.JUMP_STRENGTH, cfg("horse-jump", 1.2)); // oyundaki en iyi at: .3375 ve 1.0
+        set(h, Attribute.SAFE_FALL_DISTANCE, 12); set(h, Attribute.MAX_HEALTH, 30); h.setHealth(30);
+        h.getInventory().setSaddle(new ItemStack(Material.SADDLE));
+        h.setCustomName(PisanCore.color("&b" + p.getName() + " &7• &bŞimşek At"));
+        p.sendMessage(pre() + "§bŞimşek Atın hazır! §7Zıplama tuşunu basılı tut, yükseğe zıpla.");
+        return true;
+    }
+    private static void set(LivingEntity e, Attribute a, double v) { AttributeInstance i = e.getAttribute(a); if (i != null) i.setBaseValue(v); }
+
+    private boolean ghast(Player p, World w, Location at, ItemStack egg) {
+        if (!(w.spawnEntity(at, EntityType.valueOf("HAPPY_GHAST"), CreatureSpawnEvent.SpawnReason.CUSTOM) instanceof LivingEntity g) || !g.isValid()) return false;
+        var d = egg.getItemMeta().getPersistentDataContainer(); String hs = d.get(harness, PersistentDataType.STRING), nm = d.get(label, PersistentDataType.STRING);
         if (g instanceof org.bukkit.entity.Ageable a) a.setAdult();
         // binilince hiz bu ozelligin karesiyle artar: 2 kat hiz = ozellik x kok 2
         g.getAttribute(Attribute.FLYING_SPEED).addModifier(new AttributeModifier(new NamespacedKey(plugin, "pisan_ghast"), Math.sqrt(Math.max(.1, cfg("ghast-speed", 2))) - 1, AttributeModifier.Operation.MULTIPLY_SCALAR_1));
-        g.getEquipment().setItem(EquipmentSlot.BODY, new ItemStack(Util.mat("PURPLE_HARNESS", Material.SADDLE)));
-        g.setCustomName(PisanCore.color("&d" + p.getName() + " &7• &dHızlı Ghast"));
+        g.getEquipment().setItem(EquipmentSlot.BODY, new ItemStack(Util.mat(hs == null ? "PURPLE_HARNESS" : hs, Material.SADDLE)));
+        g.setCustomName(nm != null ? nm : PisanCore.color("&d" + p.getName() + " &7• &dHızlı Ghast"));
         g.setRemoveWhenFarAway(false);
-        if (p.getGameMode() != GameMode.CREATIVE) { ItemStack it = p.getInventory().getItem(e.getHand()); it.setAmount(it.getAmount() - 1); p.getInventory().setItem(e.getHand(), it); }
-        w.playSound(at, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.5f, .8f);
-        p.sendMessage(pre() + "§dHızlı ghastın hazır! §7Sağ tıkla ve bin; önüne bakarak uçarsın, zıplama tuşu yükseltir.");
+        plugin.ghasts().tame(g, p);
+        p.sendMessage(pre() + "§dHızlı ghastın hazır! §7Sağ tıkla ve bin; önüne bakarak uçarsın, zıplama tuşu yükseltir. Eğilip sağ tıklarsan envanterine geri alırsın.");
+        return true;
+    }
+
+    /** Sahibi egilip bos elle tiklayinca ghast yumurtaya doner; kosumunun rengi ve adi korunur. */
+    void pocket(Player p, LivingEntity g) {
+        if (g.getPassengers().stream().anyMatch(Player.class::isInstance)) { p.sendMessage(pre() + "§cÜstünde biri varken alamazsın."); return; }
+        if (plugin.combat() != null && plugin.combat().inCombat(p)) { p.sendMessage(pre() + "§cSavaştayken ghastını alamazsın."); return; }
+        ItemStack h = g.getEquipment().getItem(EquipmentSlot.BODY);
+        if (!h.getType().name().endsWith("_HARNESS")) { p.sendMessage(pre() + "§cÖnce koşumunu tak."); return; } // yoksa her alista bedava kosum cikardi
+        if (p.getInventory().firstEmpty() < 0) { p.sendMessage(pre() + "§cEnvanterinde boş yer yok."); return; }
+        ItemStack it = make(Gear.GHAST, Long.MAX_VALUE); ItemMeta m = it.getItemMeta();
+        m.getPersistentDataContainer().set(harness, PersistentDataType.STRING, h.getType().name());
+        if (g.getCustomName() != null) m.getPersistentDataContainer().set(label, PersistentDataType.STRING, g.getCustomName());
+        it.setItemMeta(m);
+        if (g.isLeashed()) { g.setLeashHolder(null); g.getWorld().dropItem(g.getLocation(), new ItemStack(Material.LEAD)); }
+        g.getPassengers().forEach(Entity::remove); g.remove();
+        p.getInventory().addItem(it);
+        p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1f, .8f);
+        p.sendMessage(pre() + "§dGhastın envanterinde. §7Yere sağ tıklayınca tekrar çıkar.");
     }
     /** Yumurtayla canliya tiklama (yavru cikarma) ve firlatici da calismaz. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void onGhastEgg(PlayerInteractEntityEvent e) { if (type(e.getPlayer().getInventory().getItem(e.getHand())) == Gear.GHAST) e.setCancelled(true); }
+    public void onGhastEgg(PlayerInteractEntityEvent e) { if (type(e.getPlayer().getInventory().getItem(e.getHand())) instanceof Gear g && beast(g)) e.setCancelled(true); }
     @EventHandler(ignoreCancelled = true)
-    public void onDispense(BlockDispenseEvent e) { if (type(e.getItem()) == Gear.GHAST) e.setCancelled(true); }
+    public void onDispense(BlockDispenseEvent e) { if (type(e.getItem()) instanceof Gear g && beast(g)) e.setCancelled(true); }
 
     // ======================= sure + giyilince =======================
     private void tick() {

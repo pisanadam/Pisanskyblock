@@ -41,6 +41,7 @@ public final class PisanCore extends JavaPlugin {
     private BossLands bossLands;
     private PickaxeManager pickaxe;
     private GearManager gear;
+    private GhastRide ghasts;
     private PackManager pack;
     private CrateShow crateShow;
     private CosmeticManager cosmetics;
@@ -199,6 +200,9 @@ public final class PisanCore extends JavaPlugin {
         gear = new GearManager(this);
         reg(gear, "pisan");
         gear.start();
+        ghasts = new GhastRide(this);
+        Bukkit.getPluginManager().registerEvents(ghasts, this);
+        ghasts.start();
 
         reg(pack, "3d"); // sohbet rozeti icin ModeSeparator'dan sonra
         pack.start();
@@ -235,6 +239,7 @@ public final class PisanCore extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (ghasts != null) ghasts.stop();
         if (mapViewer != null) mapViewer.shutdown();
         if (bossLands != null) bossLands.shutdown();
         if (kingdoms != null) kingdoms.shutdown();
@@ -295,6 +300,7 @@ public final class PisanCore extends JavaPlugin {
     public FriendManager friends() { return friends; }
     public PickaxeManager pickaxe() { return pickaxe; }
     public GearManager gear() { return gear; }
+    GhastRide ghasts() { return ghasts; }
     public CosmeticManager cosmetics() { return cosmetics; }
     PackManager pack() { return pack; }
     CrateShow crateShow() { return crateShow; }

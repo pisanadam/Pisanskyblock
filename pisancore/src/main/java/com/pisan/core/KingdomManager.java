@@ -574,7 +574,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
     @EventHandler(ignoreCancelled = true)
     public void onEntityUse(PlayerInteractEntityEvent e) {
         Entity t = e.getRightClicked();
-        if (t instanceof Player || t instanceof Monster) return;
+        if (t instanceof Player || t instanceof Monster || plugin.ghasts().is(t)) return; // hizli ghasta her yerde binilir
         if (!canUse(e.getPlayer(), t.getLocation())) { e.setCancelled(true); warn(e.getPlayer(), t.getLocation()); }
     }
 

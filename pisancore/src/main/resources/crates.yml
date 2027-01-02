@@ -118,6 +118,7 @@ crates:
       mending:  { weight: 6,  item: ENCHANTED_BOOK, enchants: { mending: 1 } }
       key:      { weight: 3,  commands: ["kasa ver %player% kasif 1"], display: "&b1x Kaşif Anahtarı" }
       minion:   { weight: 3,  commands: ["minyon ver %player% komur 1"], display: "&8Kömür Minyonu [I]" }
+      horse:    { weight: 5,  commands: ["pisan ver %player% at"], display: "&b&lŞimşek At", broadcast: true }
   # ---------------- 7. USTA ----------------
   usta:
     name: "&5&lUsta Sandığı"
