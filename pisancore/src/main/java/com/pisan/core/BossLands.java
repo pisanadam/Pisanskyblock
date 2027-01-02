@@ -126,7 +126,7 @@ public final class BossLands implements Listener, CommandExecutor, TabCompleter 
     void save() {
         YamlConfiguration y = new YamlConfiguration();
         for (Land l : lands) { y.set(l.el.id + ".ready", l.ready); y.set(l.el.id + ".y", l.y); y.set(l.el.id + ".next", l.next); }
-        try { y.save(file()); } catch (IOException ex) { plugin.getLogger().warning("bosslar.yml yazilamadi: " + ex.getMessage()); }
+        try { Util.save(y, file()); } catch (IOException ex) { plugin.getLogger().warning("bosslar.yml yazilamadi: " + ex.getMessage()); }
     }
 
     // ======================= sorgular =======================

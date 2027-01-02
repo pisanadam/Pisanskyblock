@@ -110,7 +110,7 @@ public final class QuestManager implements Listener, CommandExecutor, TabComplet
             y.set(u + ".day", e.getValue().day); y.set(u + ".week", e.getValue().week);
             y.set(u + ".daily", write(e.getValue().daily)); y.set(u + ".weekly", write(e.getValue().weekly));
         }
-        try { plugin.getDataFolder().mkdirs(); y.save(file); } catch (IOException ex) { plugin.getLogger().severe("quests.yml: " + ex.getMessage()); }
+        try { plugin.getDataFolder().mkdirs(); Util.save(y, file); } catch (IOException ex) { plugin.getLogger().severe("quests.yml: " + ex.getMessage()); }
     }
 
     private static List<Map<String, Object>> write(List<Quest> l) {

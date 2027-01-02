@@ -120,7 +120,7 @@ public final class PisanCore extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(friends, this);
         getCommand("arkadas").setExecutor(friends);
         getCommand("arkadas").setTabCompleter(friends);
-        Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> friends.save(false), 6000L, 6000L);
+        Bukkit.getScheduler().runTaskTimer(this, () -> friends.save(false), 6000L, 6000L);
 
         Bukkit.getPluginManager().registerEvents(new SpawnerListener(this), this);
         Bukkit.getPluginManager().registerEvents(new KeySourceListener(this), this);

@@ -188,7 +188,7 @@ public final class MinionManager implements Listener {
             ConfigurationSection ks = s.getConfigurationSection("keys");
             if (ks != null) for (String kid : ks.getKeys(false)) if (ks.getInt(kid) > 0) m.keys.put(kid, ks.getInt(kid));
             m.progress = s.getDouble("progress");
-            if (!types.containsKey(m.type)) { plugin.getLogger().warning("Bilinmeyen minyon turu: " + m.type); continue; }
+            if (!types.containsKey(m.type)) { plugin.getLogger().warning("Bilinmeyen minyon turu: " + m.type); orphans.put(k, s); continue; }
             minions.put(m.id, m);
         }
         loaded = true;
@@ -216,7 +216,7 @@ public final class MinionManager implements Listener {
             for (var it : m.keys.entrySet()) y.set(k + ".keys." + it.getKey(), it.getValue());
             y.set(k + ".progress", m.progress);
         }
-        try { plugin.getDataFolder().mkdirs(); y.save(file); dirty = false; }
+        try { plugin.getDataFolder().mkdirs(); Util.save(y, file); dirty = false; }
         catch (IOException ex) { plugin.getLogger().severe("minions.yml kaydedilemedi: " + ex.getMessage()); }
     }
 
@@ -411,6 +411,7 @@ public final class MinionManager implements Listener {
         { // sadece baktigi yondeki blok
             org.bukkit.block.BlockFace f = front;
             Block b = base.getRelative(f);
+            if (!b.getWorld().isChunkLoaded(b.getX() >> 4, b.getZ() >> 4)) return false;
             if (!MINEABLE.contains(b.getType()) || !mayMine(m, b)) return false;
             ItemStack tool = new ItemStack(t.tool());
             Material bt = b.getType();
@@ -472,8 +473,7 @@ public final class MinionManager implements Listener {
     public Collection<Type> types() { return types.values(); }
 
     public void give(Player p, Type t, int tier, int amount) {
-        for (int i = 0; i < amount; i++)
-            for (ItemStack left : p.getInventory().addItem(item(t, tier)).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
+        for (int i = 0; i < amount; i++) Util.give(p, item(t, tier));
     }
 
     private int count(UUID owner, String mode) { int n = 0; for (Minion m : minions.values()) if (m.owner.equals(owner) && mode(m.loc).equals(mode)) n++; return n; }

@@ -163,7 +163,7 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
                 plugin.pack().sound(bl, "dev_yumruk", Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.8f);
                 for (Player p : near) if (p.getLocation().distanceSquared(bl) < 49) {
                     p.damage(enraged ? 10 : 7, boss);
-                    Vector v = p.getLocation().toVector().subtract(bl.toVector()).setY(0).normalize().multiply(1.4).setY(0.8);
+                    Vector v = p.getLocation().toVector().subtract(bl.toVector()).setY(0); if (v.lengthSquared() < .01) v = new Vector(1, 0, 0); v = v.normalize().multiply(1.4).setY(0.8);
                     p.setVelocity(v);
                 }
             }
@@ -187,7 +187,7 @@ public final class BossManager implements Listener, CommandExecutor, TabComplete
                 act("ates");
                 world.playSound(bl, Sound.ENTITY_BLAZE_SHOOT, 1.5f, 0.7f);
                 for (Player p : near) {
-                    Vector dir = p.getEyeLocation().toVector().subtract(boss.getEyeLocation().toVector()).normalize();
+                    Vector dir = p.getEyeLocation().toVector().subtract(boss.getEyeLocation().toVector()); if (dir.lengthSquared() < 1e-6) continue; dir.normalize();
                     SmallFireball f = boss.launchProjectile(SmallFireball.class, dir.multiply(1.2));
                     f.setShooter(boss);
                 }

@@ -64,7 +64,7 @@ public final class ClanManager implements Listener, CommandExecutor, TabComplete
                 y.set(k + ".members", c.members.stream().map(UUID::toString).toList());
                 y.set(k + ".points", c.points); y.set(k + ".created", c.created);
             }
-            try { plugin.getDataFolder().mkdirs(); y.save(file); } catch (IOException ex) { plugin.getLogger().severe(file.getName() + ": " + ex.getMessage()); }
+            try { plugin.getDataFolder().mkdirs(); Util.save(y, file); } catch (IOException ex) { plugin.getLogger().severe(file.getName() + ": " + ex.getMessage()); }
         }
 
         void tell(Clan c, String msg) {

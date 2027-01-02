@@ -62,7 +62,7 @@ public final class UpgradeManager implements Listener, CommandExecutor, TabCompl
     private void save() {
         YamlConfiguration y = new YamlConfiguration();
         for (var e : levels.entrySet()) for (var t : e.getValue().entrySet()) y.set(e.getKey() + "." + t.getKey().key, t.getValue());
-        try { plugin.getDataFolder().mkdirs(); y.save(file); } catch (IOException ex) { plugin.getLogger().severe("upgrades.yml: " + ex.getMessage()); }
+        try { plugin.getDataFolder().mkdirs(); Util.save(y, file); } catch (IOException ex) { plugin.getLogger().severe("upgrades.yml: " + ex.getMessage()); }
     }
 
     private int level(String island, Type t) {

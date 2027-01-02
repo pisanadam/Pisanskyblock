@@ -45,7 +45,7 @@ public final class DailyReward implements CommandExecutor, TabCompleter {
     private void save() {
         YamlConfiguration y = new YamlConfiguration();
         for (String u : last.keySet()) { y.set(u + ".last", last.get(u)); y.set(u + ".streak", streak.getOrDefault(u, 0)); }
-        try { plugin.getDataFolder().mkdirs(); y.save(file); } catch (IOException ex) { plugin.getLogger().severe("daily.yml: " + ex.getMessage()); }
+        try { plugin.getDataFolder().mkdirs(); Util.save(y, file); } catch (IOException ex) { plugin.getLogger().severe("daily.yml: " + ex.getMessage()); }
     }
 
     /** Oyuncunun su anki moduna ait kayit yolu. */

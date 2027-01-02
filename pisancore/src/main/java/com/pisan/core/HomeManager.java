@@ -56,7 +56,7 @@ public final class HomeManager implements Listener, CommandExecutor, TabComplete
     private void save() {
         YamlConfiguration y = new YamlConfiguration();
         for (var e : homes.entrySet()) for (var h : e.getValue().entrySet()) Util.writeLoc(y, e.getKey() + "." + h.getKey(), h.getValue());
-        try { plugin.getDataFolder().mkdirs(); y.save(file); } catch (IOException ex) { plugin.getLogger().severe("homes.yml: " + ex.getMessage()); }
+        try { plugin.getDataFolder().mkdirs(); Util.save(y, file); } catch (IOException ex) { plugin.getLogger().severe("homes.yml: " + ex.getMessage()); }
     }
 
     /** SMP ana dunyasindaki tum evler: sahip -> konumlar (krallik bolge alma kontrolu icin). */
@@ -87,7 +87,8 @@ public final class HomeManager implements Listener, CommandExecutor, TabComplete
 
     private void go(Player p, String what, Location to) {
         if (to == null) { p.sendMessage(pre() + "§cHedef bulunamadı."); return; }
-        if (plugin.warWatch().watching(p)) return; // beklerken savasta oldu
+        if (plugin.warWatch().watching(p) || p.isDead()) return; // beklerken savasta oldu
+        if (plugin.combat() != null && plugin.combat().inCombat(p)) { p.sendMessage(pre() + "§cIşınlanma iptal: savaşa girdin."); return; }
         p.setFallDistance(0);
         p.teleportAsync(to).thenAccept(ok -> { if (ok) p.sendMessage(pre() + "§a" + what + " §aışınlandın."); });
     }

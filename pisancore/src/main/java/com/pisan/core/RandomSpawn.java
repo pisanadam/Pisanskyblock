@@ -39,7 +39,7 @@ final class RandomSpawn {
     private void save() {
         YamlConfiguration y = new YamlConfiguration();
         y.set("hazir", fresh.stream().map(a -> a[0] + "," + a[1]).toList()); y.set("kullanilan", used.stream().map(a -> a[0] + "," + a[1]).toList());
-        try { y.save(file); } catch (IOException e) { plugin.getLogger().severe("dogma-yerleri.yml: " + e.getMessage()); }
+        try { Util.save(y, file); } catch (IOException e) { plugin.getLogger().severe("dogma-yerleri.yml: " + e.getMessage()); }
     }
 
     private World world() { return plugin.smp().world(); }

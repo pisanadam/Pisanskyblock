@@ -1756,7 +1756,7 @@ final class Life {
             long end = System.currentTimeMillis() + 120_000;
             while (System.currentTimeMillis() < end && realm.war(kingdom()) != null) {
                 Player foe = foeNear();
-                if (foe != null) { if (!go(Nav.near(foe.blockPosition(), 3), foe.distanceTo(me) < 20, true, 10) && !surfaceUp()) muster(k); continue; }
+                if (foe != null) { if (!go(Nav.near(foe.blockPosition(), 3), foe.distanceTo(me) < 20, true, 10) && !surfaceUp()) muster(k); b.sleep(5); continue; }
                 Realm.K now = kingdom(); in = now == null ? null : invader(now, e); if (in == null) return;
                 l = in.getLocation(); if (dist(l.getX(), l.getZ()) > 300) { approach(now, l.getX(), l.getZ()); }
                 travel(l.getBlockX() + rnd.nextInt(11) - 5, l.getBlockZ() + rnd.nextInt(11) - 5, 20, 25);
@@ -1779,7 +1779,7 @@ final class Life {
         while (System.currentTimeMillis() < end && realm.war(kingdom()) != null) {
             Realm.K o = realm.owner(id); if (o == null || !o.name().equals(e.name()) || !att && invader(k, e) != null) return; // alindi ya da evde dusman var
             Player foe = foeNear();
-            if (foe != null) { if (!go(Nav.near(foe.blockPosition(), 3), foe.distanceTo(me) < 20, true, 10) && !surfaceUp()) { muster(k); return; } }
+            if (foe != null) { if (!go(Nav.near(foe.blockPosition(), 3), foe.distanceTo(me) < 20, true, 10) && !surfaceUp()) { muster(k); return; } b.sleep(5); }
             else if (b.plugin.province(b) != id) travel(realm.cx(id), realm.cz(id), 25, 30);
             else { lookAround(40); if (rnd.nextInt(3) == 0) go(Nav.near(b.at().offset(rnd.nextInt(21) - 10, 0, rnd.nextInt(21) - 10), 4), false, false, 10); }
         }

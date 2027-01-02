@@ -81,7 +81,7 @@ public final class FriendManager implements Listener, CommandExecutor, TabComple
                 for (UUID u : e.getValue()) l.add(u.toString());
                 if (!l.isEmpty()) y.set(e.getKey().toString(), l);
             }
-            try { plugin.getDataFolder().mkdirs(); y.save(file(mode)); }
+            try { plugin.getDataFolder().mkdirs(); Util.save(y, file(mode)); }
             catch (IOException ex) { dirty = true; plugin.getLogger().severe(file(mode).getName() + " kaydedilemedi: " + ex.getMessage()); }
         }
     }

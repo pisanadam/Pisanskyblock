@@ -59,6 +59,8 @@ public final class ChestShopManager implements Listener {
         return sign.getRelative(ws.getFacing().getOppositeFace());
     }
 
+    static boolean isShop(Sign s) { return s.getPersistentDataContainer().has(new NamespacedKey("pisancore", "shop_owner")); }
+
     private Shop shop(Block signBlock) {
         if (!(signBlock.getState() instanceof Sign s)) return null;
         PersistentDataContainer pdc = s.getPersistentDataContainer();
@@ -105,9 +107,9 @@ public final class ChestShopManager implements Listener {
         int amount; double price;
         try {
             amount = Integer.parseInt(Objects.requireNonNull(e.getLine(1)).trim());
-            price = Double.parseDouble(Objects.requireNonNull(e.getLine(2)).trim().replace(",", "."));
+            price = Math.rint(Double.parseDouble(Objects.requireNonNull(e.getLine(2)).trim().replace(",", ".")) * 100) / 100;
         } catch (RuntimeException ex) { p.sendMessage(pre() + "§c2. satır: adet, 3. satır: fiyat olmalı. §7(ör: [Sat] / 16 / 500)"); e.setCancelled(true); return; }
-        if (amount < 1 || amount > 64 * 27 || price <= 0 || price > 1e9) { p.sendMessage(pre() + "§cGeçersiz adet ya da fiyat."); e.setCancelled(true); return; }
+        if (amount < 1 || amount > 64 * 27 || !(price >= 0.01 && price <= 1e9)) { p.sendMessage(pre() + "§cGeçersiz adet ya da fiyat."); e.setCancelled(true); return; }
         ItemStack tpl = null;
         for (ItemStack it : ct.getInventory().getContents()) if (it != null && !it.getType().isAir()) { tpl = it.clone(); break; }
         if (tpl == null) { p.sendMessage(pre() + "§cÖnce sandığa " + (sell ? "satacağın" : "alacağın") + " eşyadan bir tane koy."); e.setCancelled(true); return; }

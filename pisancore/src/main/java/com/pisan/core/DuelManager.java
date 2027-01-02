@@ -169,8 +169,13 @@ public final class DuelManager implements Listener, CommandExecutor, TabComplete
         Location c = center(slot);
         Location la = c.clone().add(-10, 0, 0); la.setYaw(-90);
         Location lb = c.clone().add(10, 0, 0);  lb.setYaw(90);
+        for (Player x : List.of(a, b)) { x.closeInventory(); x.eject(); x.leaveVehicle(); }
+        if (!a.teleport(la) || !b.teleport(lb)) { // biri isinlanamadiysa duel normal dunyada baslamasin
+            d.ended = true; cleanup(d);
+            for (Player x : List.of(a, b)) { if (x.getWorld().getName().equals(WORLD)) x.teleport(d.back(x)); x.sendMessage(pre() + "§cDuel başlatılamadı, tekrar deneyin."); }
+            return;
+        }
         for (Player x : List.of(a, b)) {
-            x.closeInventory();
             x.setFallDistance(0);
             x.setFireTicks(0);
             var hp = x.getAttribute(Attribute.MAX_HEALTH);
@@ -178,8 +183,6 @@ public final class DuelManager implements Listener, CommandExecutor, TabComplete
             x.setFoodLevel(20);
             x.setSaturation(10);
         }
-        a.teleport(la);
-        b.teleport(lb);
         final int[] count = {5};
         Bukkit.getScheduler().runTaskTimer(plugin, task -> {
             if (d.ended) { task.cancel(); return; }
@@ -210,7 +213,7 @@ public final class DuelManager implements Listener, CommandExecutor, TabComplete
 
     private void giveLoot(Player winner, List<ItemStack> loot, Location back) {
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (!winner.isOnline()) {
+            if (!winner.isOnline() || winner.isDead()) {
                 for (ItemStack it : loot) back.getWorld().dropItemNaturally(back, it);
                 return;
             }
@@ -220,8 +223,13 @@ public final class DuelManager implements Listener, CommandExecutor, TabComplete
         }, 25L);
     }
 
+    /** Duel bitti, bir saniye sonra geri donecekler: o arada cikan duel dunyasinda kalmasin. */
+    private final Map<UUID, Location> returning = new HashMap<>();
+
     private void healAndReturn(Player p, Location back) {
+        returning.put(p.getUniqueId(), back);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            returning.remove(p.getUniqueId());
             if (!p.isOnline() || p.isDead()) return;
             var hp = p.getAttribute(Attribute.MAX_HEALTH);
             p.setHealth(hp != null ? hp.getValue() : 20);
@@ -297,7 +305,8 @@ public final class DuelManager implements Listener, CommandExecutor, TabComplete
         Player p = e.getPlayer();
         requests.remove(p.getUniqueId());
         Duel d = duels.get(p.getUniqueId());
-        if (d == null) return;
+        Location late = returning.remove(p.getUniqueId());
+        if (d == null) { if (late != null && !p.isDead()) p.teleport(late); return; }
         Player w = d.other(p);
         finish(d, w, p, "oyundan çıktı");
         p.teleport(d.back(p));

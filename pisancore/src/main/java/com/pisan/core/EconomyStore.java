@@ -39,14 +39,16 @@ public final class EconomyStore {
         for (String k : y.getKeys(false)) {
             try {
                 UUID id = UUID.fromString(k);
-                if (y.isSet(k + ".balance")) sky.put(id, y.getDouble(k + ".balance"));
-                if (y.isSet(k + ".smp")) smp.put(id, y.getDouble(k + ".smp"));
+                if (y.isSet(k + ".balance")) sky.put(id, money(y.getDouble(k + ".balance")));
+                if (y.isSet(k + ".smp")) smp.put(id, money(y.getDouble(k + ".smp")));
                 String m = y.getString(k + ".mode"), n = y.getString(k + ".name");
                 if (m != null) modes.put(id, m);
                 if (n != null) names.put(id, n);
             } catch (IllegalArgumentException ignored) { }
         }
     }
+
+    private static double money(double v) { return Double.isFinite(v) ? Math.max(0, v) : 0; }
 
     private synchronized void write() {
         dirty = false;
@@ -57,7 +59,7 @@ public final class EconomyStore {
         names.forEach((id, v) -> y.set(id + ".name", v));
         try {
             plugin.getDataFolder().mkdirs();
-            y.save(file);
+            Util.save(y, file);
         } catch (IOException ex) {
             dirty = true;
             plugin.getLogger().severe("balances.yml kaydedilemedi: " + ex.getMessage());
@@ -87,18 +89,22 @@ public final class EconomyStore {
     public double get(UUID id, String mode) { return wallet(mode).getOrDefault(id, 0.0); }
 
     public void set(UUID id, double v) { set(id, mode(id), v); }
-    public void set(UUID id, String mode, double v) { wallet(mode).put(id, Math.max(0, v)); dirty = true; }
+    public void set(UUID id, String mode, double v) {
+        if (!Double.isFinite(v)) { plugin.getLogger().warning("Gecersiz bakiye reddedildi: " + name(id) + " " + v); return; }
+        wallet(mode).put(id, Math.max(0, v)); dirty = true;
+    }
 
     public boolean withdraw(UUID id, double amt) { return withdraw(id, mode(id), amt); }
     public synchronized boolean withdraw(UUID id, String mode, double amt) {
         double cur = get(id, mode);
-        if (amt < 0 || cur < amt) return false;
+        if (!(amt >= 0 && cur >= amt)) return false; // NaN da reddedilir
         set(id, mode, cur - amt);
         return true;
     }
 
     public void deposit(UUID id, double amt) { deposit(id, mode(id), amt); }
     public synchronized void deposit(UUID id, String mode, double amt) {
+        if (!(amt >= 0 && Double.isFinite(amt))) return;
         wallet(mode).putIfAbsent(id, starting(mode));
         set(id, mode, get(id, mode) + amt);
     }

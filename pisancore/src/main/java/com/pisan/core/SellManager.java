@@ -154,7 +154,7 @@ public final class SellManager implements Listener, CommandExecutor, TabComplete
             if (v > 0) { total += v; sold += it.getAmount(); }
             else {
                 returned += it.getAmount();
-                for (ItemStack left : p.getInventory().addItem(it).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
+                Util.give(p, it);
             }
         }
         e.getInventory().clear();

@@ -204,7 +204,7 @@ public final class TradeManager implements Listener, CommandExecutor, TabComplet
                 ItemStack it = t.inv.getItem(raw);
                 if (it == null) return;
                 t.inv.setItem(raw, null);
-                for (ItemStack left : p.getInventory().addItem(it).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
+                Util.give(p, it);
                 changed(t);
                 return;
             }
@@ -276,7 +276,7 @@ public final class TradeManager implements Listener, CommandExecutor, TabComplet
 
     private void give(Player p, List<ItemStack> items) {
         for (ItemStack it : items)
-            for (ItemStack left : p.getInventory().addItem(it).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
+            Util.give(p, it);
     }
 
     private void complete(Trade t) {

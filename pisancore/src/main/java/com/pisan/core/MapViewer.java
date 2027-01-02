@@ -93,7 +93,7 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
             views[i] = v;
             now.add(v.getId());
         }
-        if (!now.equals(ids)) { y.set("ids", now); try { y.save(f); } catch (IOException ex) { plugin.getLogger().severe("map-ids.yml: " + ex.getMessage()); } }
+        if (!now.equals(ids)) { y.set("ids", now); try { Util.save(y, f); } catch (IOException ex) { plugin.getLogger().severe("map-ids.yml: " + ex.getMessage()); } }
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 2L, 2L);
     }
 

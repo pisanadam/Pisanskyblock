@@ -164,7 +164,7 @@ public final class LobbyManager implements Listener, CommandExecutor, TabComplet
             y.set("crates." + e.getKey() + ".y", e.getValue().getBlockY());
             y.set("crates." + e.getKey() + ".z", e.getValue().getBlockZ());
         }
-        try { plugin.getDataFolder().mkdirs(); y.save(file); } catch (IOException ex) { plugin.getLogger().severe("lobby.yml: " + ex.getMessage()); }
+        try { plugin.getDataFolder().mkdirs(); Util.save(y, file); } catch (IOException ex) { plugin.getLogger().severe("lobby.yml: " + ex.getMessage()); }
     }
 
     private void set(int x, int y, int z, Material m) { world.getBlockAt(x, y, z).setType(m, false); }

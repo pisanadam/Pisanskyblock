@@ -69,7 +69,7 @@ public final class PickaxeManager implements Listener, CommandExecutor, TabCompl
         ItemStack it = new ItemStack(Material.NETHERITE_PICKAXE);
         it.addUnsafeEnchantment(Enchantment.EFFICIENCY, 5);
         stamp(it, System.currentTimeMillis() + minutes() * 60_000L);
-        for (ItemStack x : p.getInventory().addItem(it).values()) p.getWorld().dropItem(p.getLocation(), x, d -> { d.setOwner(p.getUniqueId()); d.setUnlimitedLifetime(true); });
+        for (ItemStack x : p.isDead() ? List.of(it) : p.getInventory().addItem(it).values()) p.getWorld().dropItem(p.getLocation(), x, d -> { d.setOwner(p.getUniqueId()); d.setUnlimitedLifetime(true); });
     }
 
     // ======================= satin alma =======================

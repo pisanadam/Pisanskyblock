@@ -143,8 +143,8 @@ public final class GearManager implements Listener, CommandExecutor, TabComplete
     /** Giyilebiliyorsa giydirir, yoksa envantere koyar. */
     private void hand(Player p, ItemStack it, Gear g) {
         PlayerInventory inv = p.getInventory();
-        if (g.slot != null && inv.getItem(g.slot).getType().isAir()) { inv.setItem(g.slot, it); return; }
-        for (ItemStack x : inv.addItem(it).values()) p.getWorld().dropItem(p.getLocation(), x, d -> { d.setOwner(p.getUniqueId()); d.setUnlimitedLifetime(true); });
+        if (!p.isDead() && g.slot != null && inv.getItem(g.slot).getType().isAir()) { inv.setItem(g.slot, it); return; }
+        for (ItemStack x : p.isDead() ? List.of(it) : inv.addItem(it).values()) p.getWorld().dropItem(p.getLocation(), x, d -> { d.setOwner(p.getUniqueId()); d.setUnlimitedLifetime(true); });
     }
 
     // ======================= satin alma =======================

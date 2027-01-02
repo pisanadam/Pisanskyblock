@@ -158,7 +158,7 @@ public final class EventManager implements Listener, CommandExecutor, TabComplet
                 List<String> d = new ArrayList<>(); for (UUID u : e.done) d.add(u.toString()); y.set(k + ".done", d);
             }
         }
-        try { plugin.getDataFolder().mkdirs(); y.save(file); } catch (IOException ex) { plugin.getLogger().severe("events.yml: " + ex.getMessage()); }
+        try { plugin.getDataFolder().mkdirs(); Util.save(y, file); } catch (IOException ex) { plugin.getLogger().severe("events.yml: " + ex.getMessage()); }
     }
 
     // ======================= metinler =======================
@@ -335,7 +335,7 @@ public final class EventManager implements Listener, CommandExecutor, TabComplet
                 y.set(k + ".hopper-amount", c == null ? null : c[1]);
                 for (String s : List.of(k + ".ticks-per", k)) if (y.isConfigurationSection(s) && y.getConfigurationSection(s).getKeys(false).isEmpty()) y.set(s, null);
             }
-            y.save(f);
+            Util.save(y, f);
             plugin.getLogger().info("Huni ayari (" + mode + "): " + (c == null ? "genel" : "hopper-transfer=" + c[0] + " hopper-amount=" + c[1]) + " (yeniden baslatinca gecerli)");
             return true;
         } catch (Exception ex) {
@@ -389,8 +389,7 @@ public final class EventManager implements Listener, CommandExecutor, TabComplet
         if (n >= e.target) {
             e.done.add(p.getUniqueId());
             e.progress.remove(p.getUniqueId());
-            if (e.reward != null)
-                for (ItemStack left : p.getInventory().addItem(e.reward.clone()).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
+            if (e.reward != null) Util.give(p, e.reward.clone());
             p.sendTitle(PisanCore.color("&a&lGÖREV TAMAM!"), PisanCore.color("&7Ödül: &f" + rewardName(e.reward)), 5, 50, 10);
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
             broadcast(e.mode, "&a" + p.getName() + " &7görevi tamamladı ve &f" + rewardName(e.reward) + " &7kazandı!");

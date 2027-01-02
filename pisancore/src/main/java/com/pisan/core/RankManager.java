@@ -89,7 +89,7 @@ public final class RankManager implements Listener, CommandExecutor, TabComplete
         sky.forEach((id, r) -> y.set(id.toString(), r));
         smp.forEach((id, r) -> y.set("smp." + id, r));
         smpPlay.forEach((id, t) -> y.set("smp-play." + id, t));
-        try { plugin.getDataFolder().mkdirs(); y.save(file); } catch (IOException ex) { plugin.getLogger().severe("ranks.yml: " + ex.getMessage()); }
+        try { plugin.getDataFolder().mkdirs(); Util.save(y, file); } catch (IOException ex) { plugin.getLogger().severe("ranks.yml: " + ex.getMessage()); }
     }
 
     private int index(UUID id, String mode) {

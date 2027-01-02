@@ -152,7 +152,7 @@ public final class InventoryManager implements Listener {
         y.set(to, null);
         p.getPersistentDataContainer().set(ACTIVE, PersistentDataType.STRING, to);
         plugin.store().setMode(p.getUniqueId(), to);
-        try { dir.mkdirs(); y.save(f); } catch (IOException ex) { plugin.getLogger().severe("Envanter kaydedilemedi " + p.getName() + ": " + ex.getMessage()); }
+        try { dir.mkdirs(); Util.save(y, f); } catch (IOException ex) { plugin.getLogger().severe("Envanter kaydedilemedi " + p.getName() + ": " + ex.getMessage()); }
         try { p.saveData(); } catch (Throwable ignored) { }
         p.updateInventory();
         p.sendMessage(pre() + "§7Envanter ve cüzdan: §f" + modeName(to) + " §8(§6" + PisanCore.fmt(Math.floor(plugin.store().get(p.getUniqueId()))) + " Coin§8)" + (has ? "" : " §8(yeni, boş başladın)"));

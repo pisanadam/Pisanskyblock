@@ -41,6 +41,20 @@ final class Util {
         return CrateManager.pretty(it.getType().name());
     }
 
+    /** Once gecici dosyaya yazar, sonra tek hamlede yerine koyar: kayit sirasinda sunucu cokerse eski dosya saglam kalir. */
+    static synchronized void save(org.bukkit.configuration.file.YamlConfiguration y, java.io.File f) throws java.io.IOException {
+        java.io.File tmp = new java.io.File(f.getPath() + ".tmp");
+        y.save(tmp);
+        try { java.nio.file.Files.move(tmp.toPath(), f.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE); }
+        catch (java.nio.file.AtomicMoveNotSupportedException e) { java.nio.file.Files.move(tmp.toPath(), f.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
+    }
+
+    /** Esyayi verir, sigmayani yere birakir. Olum aninda envanter birazdan silinecegi icin dogrudan yere duser. */
+    static void give(org.bukkit.entity.Player p, ItemStack it) {
+        if (p.isDead()) { p.getWorld().dropItemNaturally(p.getLocation(), it); return; }
+        for (ItemStack left : p.getInventory().addItem(it).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
+    }
+
     static String encode(ItemStack it) { return Base64.getEncoder().encodeToString(it.serializeAsBytes()); }
 
     static ItemStack decode(String s) {

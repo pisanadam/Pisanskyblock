@@ -196,7 +196,7 @@ public final class CrateManager {
         int left = amt;
         while (left > 0) {
             int n = Math.min(64, left);
-            for (ItemStack over : p.getInventory().addItem(keyItem(c, n)).values()) {
+            for (ItemStack over : p.isDead() ? List.of(keyItem(c, n)) : p.getInventory().addItem(keyItem(c, n)).values()) { // olunun envanteri silinecek: yere
                 // lobide yerden esya alinamaz: sigmayani beklet
                 if (plugin.lobbyWorld(p.getWorld())) hold(id, mode, c.id(), over.getAmount());
                 else p.getWorld().dropItemNaturally(p.getLocation(), over);
@@ -232,7 +232,7 @@ public final class CrateManager {
         YamlConfiguration y = new YamlConfiguration();
         for (var e : pending.entrySet()) for (var k : e.getValue().entrySet()) y.set(e.getKey() + "." + k.getKey(), k.getValue());
         for (UUID id : smpStarter) y.set(id + ".smp-starter", true);
-        try { plugin.getDataFolder().mkdirs(); y.save(keysFile); dirty = false; }
+        try { plugin.getDataFolder().mkdirs(); Util.save(y, keysFile); dirty = false; }
         catch (IOException ex) { plugin.getLogger().severe("keys.yml kaydedilemedi: " + ex.getMessage()); }
     }
 
@@ -279,10 +279,7 @@ public final class CrateManager {
     }
 
     private void give(Player p, Reward r) {
-        if (r.item() != null) {
-            for (ItemStack left : p.getInventory().addItem(r.item().clone()).values())
-                p.getWorld().dropItemNaturally(p.getLocation(), left);
-        }
+        if (r.item() != null) Util.give(p, r.item().clone());
         if (r.coins() > 0) plugin.store().deposit(p.getUniqueId(), r.coins());
         for (String cmd : r.commands()) Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.replace("%player%", p.getName()));
     }

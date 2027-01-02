@@ -84,7 +84,7 @@ public final class SmpExtras implements Listener {
             y.set(k + ".kills", s.kills); y.set(k + ".deaths", s.deaths); y.set(k + ".mined", s.mined);
             y.set(k + ".life", s.life); y.set(k + ".best", s.best);
         }
-        try { plugin.getDataFolder().mkdirs(); y.save(file); } catch (IOException ex) { plugin.getLogger().severe("smp-stats.yml: " + ex.getMessage()); }
+        try { plugin.getDataFolder().mkdirs(); Util.save(y, file); } catch (IOException ex) { plugin.getLogger().severe("smp-stats.yml: " + ex.getMessage()); }
     }
 
     public long kills(UUID id) { Stats s = stats.get(id); return s == null ? 0 : s.kills; }

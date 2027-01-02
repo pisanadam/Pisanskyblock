@@ -100,7 +100,7 @@ public final class AuctionManager implements Listener, CommandExecutor, TabCompl
             for (ItemStack it : m.getValue()) out.add(encode(it));
             y.set("mailbox." + e.getKey() + "." + m.getKey(), out);
         }
-        try { plugin.getDataFolder().mkdirs(); y.save(file); } catch (IOException ex) { plugin.getLogger().severe("auction.yml: " + ex.getMessage()); }
+        try { plugin.getDataFolder().mkdirs(); Util.save(y, file); } catch (IOException ex) { plugin.getLogger().severe("auction.yml: " + ex.getMessage()); }
     }
 
     private static String encode(ItemStack it) { return Base64.getEncoder().encodeToString(it.serializeAsBytes()); }
@@ -333,7 +333,7 @@ public final class AuctionManager implements Listener, CommandExecutor, TabCompl
         dirty = true;
         double gain = l.price() * (1 - tax());
         plugin.store().deposit(l.seller(), l.mode(), gain);
-        for (ItemStack left : p.getInventory().addItem(l.item().clone()).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
+        Util.give(p, l.item().clone());
         save();
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f);
         p.sendMessage(pre() + "§a" + name(l.item()) + " §asatın alındı! §7(-" + PisanCore.fmt(l.price()) + " Coin)");

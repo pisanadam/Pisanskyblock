@@ -246,7 +246,7 @@ public final class FurnitureManager implements Listener, CommandExecutor, TabCom
             if (d > 4.5) continue;
             double hp = le.getHealth() + le.getAbsorptionAmount();
             le.damage(4 + 10 * (1 - d / 4.5), p);
-            if (le.getHealth() + le.getAbsorptionAmount() < hp) le.setVelocity(le.getVelocity().add(le.getLocation().toVector().subtract(l.toVector()).setY(0).normalize().multiply(.7).setY(.45)));
+            if (le.getHealth() + le.getAbsorptionAmount() < hp && le.getLocation().toVector().subtract(l.toVector()).setY(0).lengthSquared() > 1e-6) le.setVelocity(le.getVelocity().add(le.getLocation().toVector().subtract(l.toVector()).setY(0).normalize().multiply(.7).setY(.45)));
         }
     }
 

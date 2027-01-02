@@ -195,7 +195,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         List<Map<String, Object>> ws = new ArrayList<>();
         for (War w : wars) ws.add(Map.of("att", key(w.att.name), "def", key(w.def.name), "start", w.start, "end", w.end, "ka", w.killsA, "kd", w.killsD));
         y.set("wars", ws);
-        try { plugin.getDataFolder().mkdirs(); y.save(file); } catch (IOException ex) { dirty = true; plugin.getLogger().severe("kingdoms.yml: " + ex.getMessage()); }
+        try { plugin.getDataFolder().mkdirs(); Util.save(y, file); } catch (IOException ex) { dirty = true; plugin.getLogger().severe("kingdoms.yml: " + ex.getMessage()); }
     }
 
     /** Harita ve kayit guncellensin. */
@@ -581,7 +581,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         // arazi degistiren aletler (cakmak, kemik tozu, balta/kurek/capa, zirh askisi, vagon, tekne...)
         var it = e.getItem();
         if (it != null && ALTERS.matcher(it.getType().name()).matches() && !plugin.gear().mount(it)) e.setUseItemInHand(Event.Result.DENY);
-        if (b.getState() instanceof Sign || b.getType() == Material.CRAFTING_TABLE || b.getType() == Material.ENDER_CHEST) return; // sandik dukkani tabelalari acik
+        if (b.getState() instanceof Sign s && ChestShopManager.isShop(s) || b.getType() == Material.CRAFTING_TABLE || b.getType() == Material.ENDER_CHEST) return; // sandik dukkani tabelalari acik
         if (b.getType().isInteractable() && !canUse(e.getPlayer(), at)) { e.setUseInteractedBlock(Event.Result.DENY); warn(e.getPlayer(), at); }
     }
 
@@ -652,6 +652,35 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
     }
     @EventHandler(ignoreCancelled = true) public void onPiston(BlockPistonExtendEvent e) { if (crosses(e.getBlock(), e.getBlocks(), e.getDirection())) e.setCancelled(true); }
     @EventHandler(ignoreCancelled = true) public void onPiston(BlockPistonRetractEvent e) { if (crosses(e.getBlock(), e.getBlocks(), e.getDirection())) e.setCancelled(true); }
+
+    /** Sinirin disindaki bir bloktan gelen etki (ates, firlatici) bu topraga gecebilir mi: yalniz ayni krallik ya da savas. */
+    private boolean reaches(Location from, Location to) {
+        Kingdom k = ownerOf(provinceAt(to)), home = ownerOf(provinceAt(from));
+        return k == null || k == home || fighting(k, home) || home == null && raiderNear(from, k);
+    }
+    @EventHandler(ignoreCancelled = true)
+    public void onIgnite(BlockIgniteEvent e) {
+        if (e.getPlayer() != null) guard(e.getPlayer(), e.getBlock().getLocation(), e);
+        else if (e.getIgnitingBlock() != null && !reaches(e.getIgnitingBlock().getLocation(), e.getBlock().getLocation())) e.setCancelled(true);
+    }
+    @EventHandler(ignoreCancelled = true)
+    public void onBurn(BlockBurnEvent e) { if (e.getIgnitingBlock() != null && !reaches(e.getIgnitingBlock().getLocation(), e.getBlock().getLocation())) e.setCancelled(true); }
+    @EventHandler(ignoreCancelled = true)
+    public void onDispense(BlockDispenseEvent e) {
+        if (e.getBlock().getBlockData() instanceof org.bukkit.block.data.Directional d && !reaches(e.getBlock().getLocation(), e.getBlock().getRelative(d.getFacing()).getLocation())) e.setCancelled(true);
+    }
+    /** Wither, enderman, yikici; ve oyuncunun attigi seyin kirdigi bloklar (susu comlegi, sarkit). */
+    @EventHandler(ignoreCancelled = true)
+    public void onMobGrief(EntityChangeBlockEvent e) {
+        Entity t = e.getEntity(); Location l = e.getBlock().getLocation();
+        if (t instanceof Wither || t instanceof WitherSkull || t instanceof Enderman || t instanceof Ravager) { if (ownerOf(provinceAt(l)) != null) e.setCancelled(true); }
+        else if (t instanceof Projectile && source(t) instanceof Player p) guard(p, l, e);
+    }
+    @EventHandler(ignoreCancelled = true)
+    public void onSign(SignChangeEvent e) { guard(e.getPlayer(), e.getBlock().getLocation(), e); }
+    /** Sandikli tekne ve vagon (bos tekne herkesindir, sahibi geri alabilsin). */
+    @EventHandler(ignoreCancelled = true)
+    public void onVehicle(org.bukkit.event.vehicle.VehicleDamageEvent e) { if (e.getVehicle() instanceof InventoryHolder && e.getAttacker() != null && source(e.getAttacker()) instanceof Player p) guard(p, e.getVehicle().getLocation(), e); }
 
     @EventHandler(ignoreCancelled = true)
     public void onFlow(BlockFromToEvent e) {

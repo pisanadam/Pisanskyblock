@@ -130,7 +130,7 @@ public final class SkillManager implements Listener, CommandExecutor, TabComplet
         write(y, skyXp, "."); write(y, smpXp, ".smp.");
         YamlConfiguration p = new YamlConfiguration();
         synchronized (placed) { p.set("placed", new ArrayList<>(placed)); }
-        try { plugin.getDataFolder().mkdirs(); y.save(file); p.save(placedFile); dirty = false; }
+        try { plugin.getDataFolder().mkdirs(); Util.save(y, file); Util.save(p, placedFile); dirty = false; }
         catch (IOException ex) { plugin.getLogger().severe("skills.yml kaydedilemedi: " + ex.getMessage()); }
     }
 
@@ -272,7 +272,7 @@ public final class SkillManager implements Listener, CommandExecutor, TabComplet
         Player p = e.getPlayer();
         addXp(p, Skill.BALIKCILIK, 15);
         if (ThreadLocalRandom.current().nextDouble() * 100 < bonus(p.getUniqueId(), Skill.BALIKCILIK)) {
-            for (ItemStack left : p.getInventory().addItem(caught.getItemStack().clone()).values()) p.getWorld().dropItemNaturally(p.getLocation(), left);
+            Util.give(p, caught.getItemStack().clone());
             p.sendActionBar(PisanCore.color("&9Çift yakalama!"));
         }
     }

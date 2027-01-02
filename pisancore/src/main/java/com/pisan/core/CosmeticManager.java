@@ -96,7 +96,7 @@ public final class CosmeticManager implements Listener, CommandExecutor, TabComp
         dirty = false;
         YamlConfiguration y = new YamlConfiguration();
         data.forEach((id, d) -> { y.set(id + ".owned", new ArrayList<>(d.owned)); d.on.forEach((k, v) -> y.set(id + ".on." + k.name(), v)); });
-        try { plugin.getDataFolder().mkdirs(); y.save(file); } catch (IOException ex) { plugin.getLogger().severe("cosmetics.yml: " + ex.getMessage()); }
+        try { plugin.getDataFolder().mkdirs(); Util.save(y, file); } catch (IOException ex) { plugin.getLogger().severe("cosmetics.yml: " + ex.getMessage()); }
     }
 
     public void start() {
