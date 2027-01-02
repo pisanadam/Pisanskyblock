@@ -127,4 +127,4 @@ Bütün modeller, dokular, menü arka planları ve sesler `pisanpack/*.py` ile �
 ```
 cd pisancore && mvn package   # target/PisanCore-1.0.0.jar
 ```
-Ayarlar: `plugins/PisanCore/config.yml` (jeneratör şansları), `plugins/PisanCore/crates.yml` (kasa içerikleri).
+Ayarlar: `plugins/PisanCore/config.yml` (jeneratör şansları), `plugins/PisanCore/crates.yml` (kasa içerikleri; ödüle `mode: smp` / `mode: sky` yazılırsa yalnız o modda çıkar).

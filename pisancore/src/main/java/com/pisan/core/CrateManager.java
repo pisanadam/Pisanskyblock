@@ -20,10 +20,12 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class CrateManager {
 
     public record Reward(String id, double weight, ItemStack item, double coins, List<String> commands,
-                         String displayName, boolean broadcast) { }
+                         String displayName, boolean broadcast, String mode) { }
 
     public record Crate(String id, String name, String keyName, Material icon, int slot, List<String> lore, List<Reward> rewards) {
         double totalWeight() { double t = 0; for (Reward r : rewards) t += r.weight(); return t; }
+        /** Kasanin bu moddaki hali: yalniz diger modda cikan oduller (mode: sky / smp) olmadan. */
+        Crate in(String mode) { return new Crate(id, name, keyName, icon, slot, lore, rewards.stream().filter(r -> r.mode() == null || r.mode().equals(mode)).toList()); }
     }
 
     private final PisanCore plugin;
@@ -115,7 +117,7 @@ public final class CrateManager {
         String display = r.getString("display", null);
         if (display == null) display = item != null ? null : (coins > 0 ? "&6" + PisanCore.fmt(coins) + " Coin" : rid);
         if (item == null && coins <= 0 && cmds.isEmpty()) throw new IllegalArgumentException("odul bos");
-        return new Reward(rid, weight, item, coins, cmds, display, r.getBoolean("broadcast", false));
+        return new Reward(rid, weight, item, coins, cmds, display, r.getBoolean("broadcast", false), r.getString("mode", null));
     }
 
     // ---------------- anahtarlar ----------------
@@ -239,7 +241,8 @@ public final class CrateManager {
      * Kasayi acar. Odul hemen envantere girer; show ise paketi olana once acilis animasyonu, sonra odul yazisi gosterilir.
      * at: lobideki kasanin anahtari (yoksa animasyon oyuncunun onunde olur). after: gosteri bitince calisir.
      */
-    public boolean open(Player p, Crate c, String at, boolean show, Runnable after) {
+    public boolean open(Player p, Crate crate, String at, boolean show, Runnable after) {
+        Crate c = crate.in(plugin.store().mode(p.getUniqueId()));
         if (c.rewards().isEmpty()) { p.sendMessage(PisanCore.color("&cBu kasa boş.")); return false; }
         if (!takeKey(p, c.id())) {
             p.sendMessage(PisanCore.color(plugin.getConfig().getString("messages.prefix", "") + "&cBu kasa için anahtarın yok. &7Taş jeneratöründe taş kırarak bulabilirsin."));

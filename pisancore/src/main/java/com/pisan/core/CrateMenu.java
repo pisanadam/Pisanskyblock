@@ -61,7 +61,8 @@ public final class CrateMenu implements Listener, CommandExecutor, TabCompleter 
         p.openInventory(inv);
     }
 
-    public void openPreview(Player p, CrateManager.Crate c) {
+    public void openPreview(Player p, CrateManager.Crate crate) {
+        CrateManager.Crate c = crate.in(plugin.store().mode(p.getUniqueId()));
         Holder h = new Holder(c.id());
         int size = Math.min(54, ((c.rewards().size() + 9) / 9 + 1) * 9);
         Inventory inv = Bukkit.createInventory(h, size, PisanCore.color("&8İçerik: ") + PisanCore.color(c.name()));

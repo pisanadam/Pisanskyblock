@@ -5,6 +5,7 @@
 #  enchants: normalde alinamayan seviyeler de verilebilir (ornek: sharpness: 7)
 #  Komut ile anahtar ver: /kasa ver <oyuncu> <kasa> [adet]
 # =====================================================================
+# mode: smp / mode: sky = odul yalniz o modda cikar; yazilmazsa iki modda da.
 crates:
 
   # ---------------- 1. CAYLAK ----------------
@@ -24,6 +25,10 @@ crates:
       lava:     { weight: 6,  item: LAVA_BUCKET }
       bone:     { weight: 6,  item: BONE_MEAL, amount: 32 }
       book1:    { weight: 4,  item: ENCHANTED_BOOK, enchants: { efficiency: 2 } }
+      smp_et:    { weight: 12, mode: smp, item: COOKED_BEEF, amount: 16, display: "&f16x Pişmiş Et" }
+      smp_mesale: { weight: 12, mode: smp, item: TORCH, amount: 32, display: "&f32x Meşale" }
+      smp_kilic: { weight: 6,  mode: smp, item: IRON_SWORD, display: "&fDemir Kılıç" }
+      smp_kalkan: { weight: 6,  mode: smp, item: SHIELD, display: "&fKalkan" }
 
   # ---------------- 2. TASCI ----------------
   tasci:
@@ -42,6 +47,8 @@ crates:
       book_unb: { weight: 8,  item: ENCHANTED_BOOK, enchants: { unbreaking: 3 } }
       dpick:    { weight: 3,  item: DIAMOND_PICKAXE }
       key:      { weight: 2,  commands: ["kasa ver %player% caylak 2"], display: "&a2x Çaylak Anahtarı" }
+      smp_demir: { weight: 12, mode: smp, item: IRON_INGOT, amount: 32, display: "&f32x Demir Külçe" }
+      smp_inci:  { weight: 10, mode: smp, item: ENDER_PEARL, amount: 8, display: "&f8x Ender İncisi" }
 
   # ---------------- 3. MADENCI ----------------
   madenci:
@@ -61,6 +68,7 @@ crates:
       food:     { weight: 10, item: COOKED_BEEF, amount: 32 }
       key:      { weight: 3,  commands: ["kasa ver %player% tasci 1"], display: "&71x Taşçı Anahtarı" }
       minion:   { weight: 3,  commands: ["minyon ver %player% tas 1"], display: "&7Taş Minyonu [I]" }
+      smp_elma:  { weight: 10, mode: smp, item: GOLDEN_APPLE, amount: 2, display: "&62x Altın Elma" }
   # ---------------- 4. DEMIRCI ----------------
   demirci:
     name: "&f&lDemirci Sandığı"
@@ -99,6 +107,7 @@ crates:
       spawn:    { weight: 6,  item: COW_SPAWN_EGG, amount: 2 }
       key:      { weight: 3,  commands: ["kasa ver %player% demirci 1"], display: "&f1x Demirci Anahtarı" }
       minion:   { weight: 3,  commands: ["minyon ver %player% odun 1"], display: "&6Odun Minyonu [I]" }
+      smp_at:    { weight: 6,  mode: smp, item: DIAMOND_HORSE_ARMOR, commands: ["minecraft:give %player% minecraft:saddle"], display: "&bEyer + Elmas At Zırhı" }
   # ---------------- 6. SOVALYE ----------------
   sovalye:
     name: "&9&lŞövalye Sandığı"
@@ -119,6 +128,7 @@ crates:
       key:      { weight: 3,  commands: ["kasa ver %player% kasif 1"], display: "&b1x Kaşif Anahtarı" }
       minion:   { weight: 3,  commands: ["minyon ver %player% komur 1"], display: "&8Kömür Minyonu [I]" }
       horse:    { weight: 5,  commands: ["pisan ver %player% at"], display: "&b&lŞimşek At", broadcast: true }
+      smp_totem: { weight: 3,  mode: smp, item: TOTEM_OF_UNDYING, amount: 2, display: "&62x Ölümsüzlük Totemi" }
   # ---------------- 7. USTA ----------------
   usta:
     name: "&5&lUsta Sandığı"
