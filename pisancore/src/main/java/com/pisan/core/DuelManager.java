@@ -63,7 +63,7 @@ public final class DuelManager implements Listener, CommandExecutor, TabComplete
                     .generateStructures(false).createWorld();
         }
         world.setPVP(true);
-        world.setDifficulty(Difficulty.PEACEFUL);
+        world.setDifficulty(Difficulty.NORMAL); // PEACEFUL'da can saniyede bir kendiliginden doluyordu
         world.setGameRule(GameRule.DO_MOB_SPAWNING, false);
         world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
         world.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
@@ -85,6 +85,12 @@ public final class DuelManager implements Listener, CommandExecutor, TabComplete
                     w.getBlockAt(cx + x, y, z).setType(edge ? Material.BARRIER : Material.AIR, false);
                 w.getBlockAt(cx + x, FLOOR_Y + WALL + 1, z).setType(Material.BARRIER, false);
             }
+    }
+
+    /** Zorluk normal ama arenada canavar yok (canavar yumurtasi, wither yapma). */
+    @EventHandler(ignoreCancelled = true)
+    public void onMob(org.bukkit.event.entity.CreatureSpawnEvent e) {
+        if (world != null && e.getEntity().getWorld().equals(world) && e.getEntity().getSpawnCategory() == org.bukkit.entity.SpawnCategory.MONSTER) e.setCancelled(true);
     }
 
     private int freeSlot() { int i = 0; while (usedSlots.contains(i)) i++; usedSlots.add(i); return i; }

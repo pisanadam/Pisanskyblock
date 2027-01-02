@@ -2,6 +2,8 @@ package com.pisan.core;
 
 import org.bukkit.*;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.PistonMoveReaction;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.command.*;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -11,6 +13,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDropItemEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
@@ -214,6 +218,22 @@ public final class SkillManager implements Listener, CommandExecutor, TabComplet
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) {
         if (tracked(e.getBlockPlaced().getType())) synchronized (placed) { placed.add(key(e.getBlockPlaced())); dirty = true; }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPush(BlockPistonExtendEvent e) { moved(e.getBlocks(), e.getDirection()); }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPull(BlockPistonRetractEvent e) { moved(e.getBlocks(), e.getDirection()); }
+
+    /** Pistonla itilen konmus blok yeni yerinde de konmus sayilir; yoksa ayni cevher tekrar tekrar seviye/gorev verirdi. */
+    private void moved(List<Block> blocks, BlockFace to) {
+        if (blocks.isEmpty()) return;
+        List<String> now = new ArrayList<>();
+        synchronized (placed) {
+            for (Block b : blocks) if (placed.remove(key(b)) && b.getPistonMoveReaction() != PistonMoveReaction.BREAK) now.add(key(b.getRelative(to)));
+            for (Block b : blocks) if (placed.remove(key(b.getRelative(to)))) dirty = true;
+            if (placed.addAll(now)) dirty = true;
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

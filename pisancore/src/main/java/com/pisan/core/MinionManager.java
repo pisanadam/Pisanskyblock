@@ -339,6 +339,7 @@ public final class MinionManager implements Listener {
                 m.progress -= n;
                 if (t.breaker()) {
                     if (!mine(m, t, cap)) { m.progress = Math.min(m.progress + n, 1.0); continue; } // kazacak blok yok, bekle
+                    m.progress = Math.min(m.progress + n - 1, 1.0); // tek seferde bir blok kazar, fazlasi sonraki tura kalir
                 } else {
                     m.add(t.output(), Math.min(cap - m.total(), (long) n * t.amount()));
                     for (int i = 0; i < n; i++) minionKeyRoll(m, t);

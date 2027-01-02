@@ -176,8 +176,10 @@ public final class WorldMap {
     private void terrain(World w, File f) {
         try {
             int[] codes = new int[RES * RES];
-            if (f.exists()) {
-                BufferedImage img = ImageIO.read(f);
+            BufferedImage old = null;
+            if (f.exists()) try { old = ImageIO.read(f); } catch (java.io.IOException bad) { plugin.getLogger().warning("Harita resmi bozuk, yeniden cizilecek: " + bad.getMessage()); }
+            if (old != null && old.getWidth() >= RES && old.getHeight() >= RES) {
+                BufferedImage img = old;
                 img.getRGB(0, 0, RES, RES, codes, 0, RES);
                 for (int i = 0; i < codes.length; i++) codes[i] = Math.min(Terrain.values().length - 1, codes[i] & 0xff);
             } else {
@@ -193,7 +195,9 @@ public final class WorldMap {
                 }
                 BufferedImage img = new BufferedImage(RES, RES, BufferedImage.TYPE_INT_RGB);
                 img.setRGB(0, 0, RES, RES, codes, 0, RES);
-                ImageIO.write(img, "png", f);
+                File tmp = new File(f.getPath() + ".tmp"); // yarida kesilirse bozuk resim kalmasin
+                ImageIO.write(img, "png", tmp);
+                java.nio.file.Files.move(tmp.toPath(), f.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 plugin.getLogger().info("SMP haritasi olusturuldu (" + (System.currentTimeMillis() - t0) / 1000 + " sn)");
             }
             Terrain[] v = Terrain.values();

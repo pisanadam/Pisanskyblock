@@ -418,6 +418,25 @@ public final class LobbyManager implements Listener, CommandExecutor, TabComplet
     @EventHandler(ignoreCancelled = true)
     public void onBucket(PlayerBucketEmptyEvent e) { if (inLobby(e.getPlayer()) && !bypass(e.getPlayer())) e.setCancelled(true); }
 
+    /** Kurek, capa, balta, kemik tozu, tablo, zirh askisi, kristal, canavar yumurtasi... hicbiri lobiye dokunamaz. */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onUseItem(PlayerInteractEvent e) {
+        if (e.getItem() == null || e.getClickedBlock() == null || e.getAction() != Action.RIGHT_CLICK_BLOCK || !inLobby(e.getPlayer()) || bypass(e.getPlayer())) return;
+        e.setUseItemInHand(org.bukkit.event.Event.Result.DENY);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPlaceEntity(org.bukkit.event.entity.EntityPlaceEvent e) { if (inLobby(e.getEntity()) && (e.getPlayer() == null || !bypass(e.getPlayer()))) e.setCancelled(true); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onHang(org.bukkit.event.hanging.HangingPlaceEvent e) { if (inLobby(e.getEntity()) && (e.getPlayer() == null || !bypass(e.getPlayer()))) e.setCancelled(true); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onExplode(org.bukkit.event.entity.EntityExplodeEvent e) { if (inLobby(e.getEntity())) e.blockList().clear(); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onChange(org.bukkit.event.entity.EntityChangeBlockEvent e) { if (inLobby(e.getEntity()) && !(e.getEntity() instanceof Player p && bypass(p))) e.setCancelled(true); }
+
     @EventHandler(ignoreCancelled = true)
     public void onDamage(EntityDamageEvent e) { if (e.getEntity() instanceof Player p && inLobby(p)) e.setCancelled(true); }
 

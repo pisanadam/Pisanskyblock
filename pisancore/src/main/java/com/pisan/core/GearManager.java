@@ -355,7 +355,7 @@ public final class GearManager implements Listener, CommandExecutor, TabComplete
     @EventHandler
     public void onArmor(com.destroystokyo.paper.event.player.PlayerArmorChangeEvent e) { Bukkit.getScheduler().runTask(plugin, () -> { if (e.getPlayer().isOnline()) dress(e.getPlayer()); }); }
     @EventHandler
-    public void onQuit(PlayerQuitEvent e) { UUID id = e.getPlayer().getUniqueId(); shown.remove(id); wave.remove(id); shield.remove(id); }
+    public void onQuit(PlayerQuitEvent e) { UUID id = e.getPlayer().getUniqueId(); shown.remove(id); long now = System.currentTimeMillis(); wave.values().removeIf(t -> t < now); shield.values().removeIf(t -> t < now); } // cikip girince bekleme suresi sifirlanmasin
 
     /** Set gucu: can %30'un altina inince kalkan. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

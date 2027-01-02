@@ -1,6 +1,7 @@
 package com.pisan.core;
 
 import org.bukkit.*;
+import org.bukkit.block.Block;
 import org.bukkit.command.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -123,7 +124,15 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
     // ======================= giris / son konum =======================
     private void saveLast(Player p, Location l) {
         if (l == null || !isSmp(l.getWorld())) return;
-        p.getPersistentDataContainer().set(LAST, PersistentDataType.STRING, l.getWorld().getName() + ";" + l.getX() + ";" + l.getY() + ";" + l.getZ() + ";" + l.getYaw() + ";" + l.getPitch());
+        p.getPersistentDataContainer().set(LAST, PersistentDataType.STRING, l.getWorld().getName() + ";" + l.getX() + ";" + l.getY() + ";" + l.getZ() + ";" + l.getYaw() + ";" + l.getPitch() + ";" + l.getWorld().getUID());
+    }
+
+    /** Ayaginin altinda yakin bir zemin var mi, ustu acik mi. */
+    private static boolean ground(Location l) {
+        Block b = l.getBlock();
+        if (!b.isPassable() || !b.getRelative(0, 1, 0).isPassable()) return false;
+        for (int i = 1; i <= 4; i++) if (!b.getRelative(0, -i, 0).isPassable()) return true;
+        return false;
     }
 
     private Location last(Player p) {
@@ -134,6 +143,7 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
             World w = Bukkit.getWorld(a[0]);
             if (w == null || !isSmp(w)) return null;
             Location l = new Location(w, Double.parseDouble(a[1]), Double.parseDouble(a[2]), Double.parseDouble(a[3]), Float.parseFloat(a[4]), Float.parseFloat(a[5]));
+            if (w.equals(end) && !(a.length > 6 ? a[6].equals(w.getUID().toString()) : ground(l))) return null; // End sifirlanmis: o yer artik bosluk ya da tas ici
             return w.getWorldBorder().isInside(l) ? l : null;
         } catch (RuntimeException ex) { return null; }
     }
@@ -154,8 +164,8 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
         if (isSmp(p.getWorld())) { p.sendMessage(pre() + "§7Zaten SMP dünyasındasın."); return; }
         Location to = plugin.warWatch().entry(p);
         if (to == null) to = last(p);
-        boolean first = to == null;
-        if (first) to = spawn(p);
+        boolean first = to == null && !p.getPersistentDataContainer().has(LAST, PersistentDataType.STRING);
+        if (to == null) to = first ? spawn(p) : home(p);
         p.setFallDistance(0);
         p.teleportAsync(to).thenAccept(ok -> {
             if (!ok || !p.isOnline()) return;
@@ -171,7 +181,10 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onJoin(PlayerJoinEvent e) { saveLast(e.getPlayer(), e.getPlayer().getLocation()); }
+    public void onJoin(PlayerJoinEvent e) {
+        Player p = e.getPlayer(); // End'de ciktiysa cikistaki kayit kalsin: o sirada End sifirlanmis olabilir
+        if (!p.getWorld().equals(end) || !p.getPersistentDataContainer().has(LAST, PersistentDataType.STRING)) saveLast(p, p.getLocation());
+    }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent e) { saveLast(e.getPlayer(), e.getPlayer().getLocation()); }
@@ -203,7 +216,7 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
         } else if (cause == PlayerTeleportEvent.TeleportCause.END_PORTAL) {
             if (w.equals(world)) { if (end == null) return null; endPlatform(); return new Location(end, 100.5, 49, 0.5, 90, 0); }
             if (end != null && w.equals(end)) {
-                return p == null ? spawn() : home(p);
+                return p == null ? center() : home(p);
             }
         }
         return null;
