@@ -76,6 +76,7 @@ kingdoms:
   kill-coins-king: 500         # oldurulen kralsa
   kill-coins-war-multiplier: 2 # iki krallik savastayken
   keep-xp: true                # SMP'de olunce XP kaybolmaz
+  mob-death-xp-loss: 0.1       # canavar oldururse XP'nin bu kadari gider
   kill-xp-share: 0.5           # oldurene, olenin XP'sinin bu kadari verilir (olenden eksilmez, art arda ayni oyuncuda verilmez)
   kill-xp-max: 16000           # bir oldurmede en cok (yaklasik 100 seviyenin yarisi)
   king-bonus-hearts: 2         # kral kendi topragindayken fazladan kalp (0 = kapali)

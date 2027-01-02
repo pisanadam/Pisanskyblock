@@ -78,7 +78,7 @@ Nether'da üst dünyadaki karşılığı, SMP lobisinde kaldığın yer işaretl
 
 - Kurma: `/krallik kur <isim> <etiket>`. Para hazineye konur (`yatir`, `cek`). Sadece komşu bölgeler alınır; sınır 20 + üye başına 20. Birim alan fiyatı eskisiyle aynı: 4 bölge = eski 1 bölge.
 - Topraklarda yabancılar blok kıramaz/koyamaz, sandık açamaz. Bölgeler araziye göre 30 dakikada bir vergi getirir.
-- Oyuncu öldürme ödülü (SMP): oyuncu 100, bakan 250, kral 500 Coin; iki krallık savaştaysa 2 katı. Araya başka oyuncu girmeden aynı oyuncu ikinci kez ödül vermez. Öldüren ayrıca ölenin XP'sinin yarısı kadar XP alır (en çok 16.000); ölenin XP'si azalmaz, SMP'de ölünce XP düşmez. Ayar: `kingdoms.kill-coins*`, `kill-xp-*`, `keep-xp`.
+- Oyuncu öldürme ödülü (SMP): oyuncu 100, bakan 250, kral 500 Coin; iki krallık savaştaysa 2 katı. Araya başka oyuncu girmeden aynı oyuncu ikinci kez ödül vermez. Öldüren ayrıca ölenin XP'sinin yarısı kadar XP alır (en çok 16.000); ölenin XP'si azalmaz, SMP'de ölünce XP düşmez, yalnız canavar öldürürse %10'u gider. Ayar: `kingdoms.kill-coins*`, `kill-xp-*`, `keep-xp`, `mob-death-xp-loss`.
 - Savaş: `/krallik savas <krallık>` (düşmandan biri çevrimiçi olmalı), 5 dk hazırlık + 45 dk. Düşman bölgesinde 30 sn duran alır;
   başkent 240 sn sürer, düşerse savaş biter ve hazinenin %30'u yağmalanır. Toprağı kalmayan krallık yıkılır.
 - Kendi toprağında krala +2 kalp ve Hız I, bakanlara Hız I (`king-bonus-hearts`, `leader-speed`).

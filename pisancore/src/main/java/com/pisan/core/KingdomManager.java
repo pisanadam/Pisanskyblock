@@ -496,11 +496,17 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         a.sendMessage(pre() + "§c⚔ §f" + v.getName() + (king ? " §6(Kral)" : lead ? " §b(Bakan)" : "") + " §7öldürüldü: §a+" + coin(c) + (war ? " §c(savaş x" + PisanCore.fmt(cfg("kill-coins-war-multiplier", 2)) + ")" : ""));
     }
 
-    /** SMP'de olen XP'sini kaybetmez, yere de dusmez. */
-    @EventHandler(priority = EventPriority.HIGH)
+    /** SMP'de olen XP'sini kaybetmez, yere de dusmez; yalniz canavar oldururse onda biri gider. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDeathXp(PlayerDeathEvent e) {
         if (!plugin.smp().isSmp(e.getEntity().getWorld()) || !plugin.getConfig().getBoolean("kingdoms.keep-xp", true)) return;
         e.setKeepLevel(true); e.setDroppedExp(0);
+        Player v = e.getEntity();
+        if (v.getKiller() != null || !(e.getDamageSource().getCausingEntity() instanceof LivingEntity m) || m instanceof Player) return;
+        int xp = v.calculateTotalExperiencePoints(), loss = (int) Math.round(xp * clamp(cfg("mob-death-xp-loss", 0.1)));
+        if (loss <= 0) return;
+        v.setExperienceLevelAndProgress(xp - loss);
+        v.sendMessage(pre() + "§7Canavara yenildin, XP'nin %" + Math.round(cfg("mob-death-xp-loss", 0.1) * 100) + "'u gitti: §c-" + loss + " XP");
     }
 
     private static double clamp(double v) { return Math.max(0, Math.min(1, v)); }
