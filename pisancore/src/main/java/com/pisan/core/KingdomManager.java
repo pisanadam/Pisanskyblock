@@ -107,7 +107,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
     public String chatTag(UUID id) { return chatTags.getOrDefault(id, ""); }
 
     /** Birim alan fiyati sabit: 4 bolgenin toplami, bir buyuk bolgenin fiyati eder. */
-    public double claimCost(Kingdom k) { return Math.round(cfg("claim-cost", 1500) / WorldMap.PARTS * (1 + cfg("claim-cost-growth", 0.15) * (k.land.size() / WorldMap.PARTS))); }
+    public double claimCost(Kingdom k) { return Math.round(cfg("claim-cost", 3000) / WorldMap.PARTS * (1 + cfg("claim-cost-growth", 0.15) * (k.land.size() / WorldMap.PARTS))); }
     public int maxLand(Kingdom k) { return (int) (cfg("max-provinces-base", 5) + cfg("max-provinces-per-member", 5) * k.members.size()) * WorldMap.PARTS; }
     /** Bolgenin vergisi (k null olabilir); baskent ayrica iki tam buyuk bolge kadar getirir. */
     double income(Kingdom k, int id) { double t = map().terrain(id).income; return (t / WorldMap.PARTS + (k != null && k.capital == id ? t * 2 : 0)) * cfg("income-multiplier", 1); }

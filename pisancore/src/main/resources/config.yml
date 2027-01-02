@@ -60,7 +60,7 @@ kingdoms:
   create-cost: 5000
   max-members: 12
   # bolge sayisi, fiyat, gelir ve ele gecirme suresi 4 bolge (bir buyuk bolge) icindir; oyunda bolge basina dortte biri uygulanir
-  claim-cost: 1500             # x (1 + claim-cost-growth x mevcut bolge / 4)
+  claim-cost: 3000             # x (1 + claim-cost-growth x mevcut bolge / 4)
   claim-cost-growth: 0.15
   max-provinces-base: 5        # bolge siniri = (base + uye x per-member) x 4 (fetih siniri asabilir)
   max-provinces-per-member: 5
