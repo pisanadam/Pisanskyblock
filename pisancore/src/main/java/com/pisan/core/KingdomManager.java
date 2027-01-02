@@ -526,6 +526,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
     // ======================= toprak korumasi =======================
     /** Oyuncu bu konumda insa edebilir / kirabilir mi. */
     public boolean canBuild(Player p, Location l) {
+        if (p.getUniqueId().equals(ballUser)) return true;
         Kingdom k = ownerOf(provinceAt(l));
         return k == null || k.members.contains(p.getUniqueId()) || p.hasPermission("pisancore.admin");
     }
@@ -566,7 +567,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         if (canBuild(e.getPlayer(), at)) return;
         // arazi degistiren aletler (cakmak, kemik tozu, balta/kurek/capa, zirh askisi, vagon, tekne...)
         var it = e.getItem();
-        if (it != null && ALTERS.matcher(it.getType().name()).matches()) e.setUseItemInHand(Event.Result.DENY);
+        if (it != null && ALTERS.matcher(it.getType().name()).matches() && !plugin.gear().mount(it)) e.setUseItemInHand(Event.Result.DENY);
         if (b.getState() instanceof Sign || b.getType() == Material.CRAFTING_TABLE || b.getType() == Material.ENDER_CHEST) return; // sandik dukkani tabelalari acik
         if (b.getType().isInteractable() && !canUse(e.getPlayer(), at)) { e.setUseInteractedBlock(Event.Result.DENY); warn(e.getPlayer(), at); }
     }
@@ -575,8 +576,17 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
     public void onEntityUse(PlayerInteractEntityEvent e) {
         Entity t = e.getRightClicked();
         if (t instanceof Player || t instanceof Monster || plugin.ghasts().is(t)) return; // hizli ghasta her yerde binilir (kimin binecegine GhastRide bakar)
+        if (t instanceof Tameable pet && (e.getPlayer().getUniqueId().equals(pet.getOwnerUniqueId()) || t instanceof Wolf && !pet.isTamed())) return; // kendi hayvani ve yabani kurt
         if (!canUse(e.getPlayer(), t.getLocation())) { e.setCancelled(true); warn(e.getPlayer(), t.getLocation()); }
     }
+
+    /** At tasima topu (PisanAtTopu) HIGHEST'te canBuild sorar: at her krallikta topa alinip birakilabilsin diye yalniz o tiklama boyunca izin verilir. */
+    private UUID ballUser;
+    private void ball(Player p, org.bukkit.inventory.EquipmentSlot hand) { ballUser = hand == org.bukkit.inventory.EquipmentSlot.HAND && PackManager.isBall(p.getInventory().getItemInMainHand()) ? p.getUniqueId() : null; }
+    @EventHandler(priority = EventPriority.HIGH) public void onBall(PlayerInteractEvent e) { ball(e.getPlayer(), e.getHand()); }
+    @EventHandler(priority = EventPriority.HIGH) public void onBall(PlayerInteractEntityEvent e) { ball(e.getPlayer(), e.getHand()); }
+    @EventHandler(priority = EventPriority.MONITOR) public void onBallEnd(PlayerInteractEvent e) { ballUser = null; }
+    @EventHandler(priority = EventPriority.MONITOR) public void onBallEnd(PlayerInteractEntityEvent e) { ballUser = null; }
 
     @EventHandler(ignoreCancelled = true)
     public void onArmorStand(PlayerArmorStandManipulateEvent e) { guard(e.getPlayer(), e.getRightClicked().getLocation(), e); }

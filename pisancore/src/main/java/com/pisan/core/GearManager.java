@@ -209,6 +209,8 @@ public final class GearManager implements Listener, CommandExecutor, TabComplete
     public void onDrag(InventoryDragEvent e) { if (e.getInventory().getHolder() instanceof Menu) e.setCancelled(true); }
 
     private static boolean beast(Gear g) { return g == Gear.GHAST || g == Gear.AT; }
+    /** Simsek At ya da Hizli Ghast yumurtasi mi (krallik topraklarinda da birakilabilir). */
+    boolean mount(ItemStack it) { return beast(type(it)); }
     private static boolean dear(Gear g) { return g == Gear.SONSUZ || g == Gear.GHAST; }
 
     // ======================= binekler =======================

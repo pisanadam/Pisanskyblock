@@ -189,6 +189,7 @@ public final class PackManager implements Listener, CommandExecutor, TabComplete
 
     /** PisanAtTopu eklentisinin at tasima topu: bos ve dolu gorunumu. */
     private static final NamespacedKey BALL = new NamespacedKey("pisancore", "horse_ball");
+    static boolean isBall(ItemStack it) { return it != null && it.getType() == Material.HEART_OF_THE_SEA && it.hasItemMeta() && it.getItemMeta().getPersistentDataContainer().has(BALL); }
     private static String ball(ItemMeta m) {
         String v = m.getPersistentDataContainer().get(BALL, org.bukkit.persistence.PersistentDataType.STRING);
         String id = v == null ? null : v.equals("empty") ? "at_topu" : "at_topu_dolu";
