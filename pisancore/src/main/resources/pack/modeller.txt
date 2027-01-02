@@ -308,3 +308,12 @@ pisan_kask 7306 netherite_helmet 1
 pisan_gogusluk 7307 netherite_chestplate 1
 pisan_pantolon 7308 netherite_leggings 1
 pisan_bot 7309 netherite_boots 1
+usta_balta 7310 diamond_axe 1
+usta_kurek 7311 diamond_shovel 1
+usta_capa 7312 diamond_hoe 1
+efsane_balta 7313 diamond_axe 1
+efsane_kurek 7314 diamond_shovel 1
+efsane_capa 7315 diamond_hoe 1
+kozmik_balta 7316 netherite_axe 1
+kozmik_kurek 7317 netherite_shovel 1
+kozmik_capa 7318 netherite_hoe 1

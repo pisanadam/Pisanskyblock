@@ -6,25 +6,34 @@ from esyalar import handle, pick, sword
 BOW = {}   # yay cekilme modelleri: build.py esya tanimina koyar
 H, G, M, E, C = 'koyucelik', 'pembe', 'mor', 'ametist', 'ametistisik'
 
-def shards(s, pts):
-    for x, y, h, a in pts: s.box(x - .6, y, -.6, x + .6, y + h, .6, C, rot=('z', a, (x, y, 0)), glow=6)
-
 def tools():
     pick('pisan_sonsuz', 'netherite_pickaxe', 'siyah', 'altin', 'altin', 'elmas', 'ametistisik', 'ametistisik')
     sword('pisan_kilic', 'netherite_sword', H, G, M, E, C, C, 1.2, True)
 
+    gerecler('pisan', 'netherite', H, G, M, E, C, C)
+
+def gerecler(id, base, H, G, M, E, C, K):
+    """Balta, kurek, capa. H sap, G tutamak, M metal, E agiz, C isikli cekirdek, K diken (None: yok)."""
+    def shards(s, pts):
+        for x, y, h, a in pts if K else (): s.box(x - .6, y, -.6, x + .6, y + h, .6, K, rot=('z', a, (x, y, 0)), glow=6)
     s = Shape(); handle(s, H, -11, 10, 1.7, G, M); s.cube(0, 6, 0, 3.6, 5.6, 3, M); s.cube(0, 6, 0, 2.2, 2.2, 3.8, C, glow=10)     # balta
     s.box(-5, 3.4, -.9, -1.8, 8.6, .9, M); s.box(-7.4, 1.8, -.7, -4.8, 10.2, .7, E); s.box(-8.6, .6, -.45, -7.2, 11.4, .45, E); s.box(-9.3, 2.2, -.3, -8.5, 9.8, .3, C, glow=8)
     s.box(1.8, 4.4, -.9, 4.6, 7.6, .9, M); s.box(4.4, 5, -.5, 7, 7, .5, E, rot=('z', 22.5, (4.4, 6, 0))); shards(s, [(-2.8, 8.4, 3, 22.5), (2.4, 7.6, 2.6, -22.5)])
-    s.box(-.6, 10, -.5, .6, 12.6, .5, E); model('pisan_balta', s, 'netherite_axe', 'tool')
+    s.box(-.6, 10, -.5, .6, 12.6, .5, E); model(id + '_balta', s, base + '_axe', 'tool')
 
     s = Shape(); handle(s, H, -11, 3, 1.7, G, M); s.cube(0, 3.6, 0, 3.6, 2.6, 2.8, M); s.cube(0, 3.6, 0, 1.8, 1.8, 3.4, C, glow=10)   # kurek
     s.box(-3.4, 4.6, -.6, 3.4, 10.4, .6, E); s.box(-2.4, 10.4, -.5, 2.4, 12, .5, E); s.box(-1.2, 12, -.4, 1.2, 13.2, .4, E); s.box(-3.9, 4.4, -.8, -3, 9.4, .8, M); s.box(3, 4.4, -.8, 3.9, 9.4, .8, M)
-    s.box(-.5, 5, -.9, .5, 10.6, .9, C, glow=10); shards(s, [(-3.4, 9, 2, 22.5), (3.4, 9, 2, -22.5)]); model('pisan_kurek', s, 'netherite_shovel', 'tool')
+    s.box(-.5, 5, -.9, .5, 10.6, .9, C, glow=10); shards(s, [(-3.4, 9, 2, 22.5), (3.4, 9, 2, -22.5)]); model(id + '_kurek', s, base + '_shovel', 'tool')
 
     s = Shape(); handle(s, H, -11, 9, 1.7, G, M); s.cube(0, 8.4, 0, 3.4, 3.4, 3, M); s.cube(0, 8.4, 0, 2, 2, 3.8, C, glow=10)       # capa
     s.box(-6.4, 7.6, -.9, -1.6, 9.8, .9, M); s.box(-9.4, 5.4, -.7, -5.8, 9.4, .7, E, rot=('z', 22.5, (-6, 8.6, 0))); s.box(-10.4, 3.4, -.4, -7.6, 6, .4, E, rot=('z', 22.5, (-6, 8.6, 0)))
-    s.box(1.6, 7.8, -.7, 3.8, 9.2, .7, M); shards(s, [(-3.6, 9.6, 2.6, 22.5), (2.8, 9, 2, -22.5), (0, 10, 2.6, 0)]); model('pisan_capa', s, 'netherite_hoe', 'tool')
+    s.box(1.6, 7.8, -.7, 3.8, 9.2, .7, M); shards(s, [(-3.6, 9.6, 2.6, 22.5), (2.8, 9, 2, -22.5), (0, 10, 2.6, 0)]); model(id + '_capa', s, base + '_hoe', 'tool')
+
+def kasa():
+    """Kasa odulu balta, kurek ve capalar: renkleri esyalar.tools() icindeki kilic ve kazmalarla ayni. Numaralar kaymasin diye en sona eklenir."""
+    gerecler('usta', 'diamond', 'koyukahve', 'mavi', 'celik', 'elmas', 'enerji', None)
+    gerecler('efsane', 'diamond', 'koyukirmizi', 'altin2', 'altin', 'demir', 'ates', None)
+    gerecler('kozmik', 'netherite', 'siyah', 'pembe', 'lacivert', 'acikametist', 'kozmik', 'kozmik')
 
 def bow(d):
     """d: kirisin cekilme miktari (piksel). Yay -x'e bakar, kiris +x tarafinda."""
@@ -130,4 +139,4 @@ def worn():
     eq = {'layers': {'humanoid': [{'texture': 'pisan:pisan'}], 'humanoid_leggings': [{'texture': 'pisan:pisan'}]}}
     put_json('pisan/equipment/pisan.json', eq); put_json('pisan/models/equipment/pisan.json', eq)       # 1.21.4+ / 1.21.2-3
 
-def all(): tools(); bows(); armor(); worn()
+def all(): tools(); bows(); armor(); worn(); kasa()
