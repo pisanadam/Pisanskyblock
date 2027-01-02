@@ -33,7 +33,7 @@ final class Talk {
     private final Map<UUID, String> lastTopic = new HashMap<>();
     private final Map<String, Long> momentAt = new HashMap<>();
     private final Random rnd = new Random();
-    private long tick, nextIdle = 1200;
+    private long tick, nextIdle = 1200; private String fix;
 
     Talk(PisanBots p) {
         pl = p;
@@ -160,7 +160,7 @@ final class Talk {
         if (st.contains("l")) for (String[] r : LAZ) if (rnd.nextInt(4) > 0) s = s.replace(r[0], r[1]);
         if (st.contains("l") && rnd.nextInt(4) == 0) s = (rnd.nextBoolean() ? "ula " : "uy ") + s;
         if (st.contains("u") && rnd.nextInt(3) == 0) s = s.replaceAll("([aeıioöuü])(\\W*)$", "$1$1$1$2");
-        if (st.contains("y") && s.length() > 12 && rnd.nextInt(4) == 0) { int i = 2 + rnd.nextInt(s.length() - 5); if (Character.isLetter(s.charAt(i)) && Character.isLetter(s.charAt(i + 1))) s = s.substring(0, i) + s.charAt(i + 1) + s.charAt(i) + s.substring(i + 2); }
+        if (st.contains("y") && s.length() > 12 && rnd.nextInt(4) == 0) { int i = 2 + rnd.nextInt(s.length() - 5); if (Character.isLetter(s.charAt(i)) && Character.isLetter(s.charAt(i + 1)) && s.charAt(i) != s.charAt(i + 1)) { int w0 = s.lastIndexOf(' ', i) + 1, w1 = s.indexOf(' ', i); fix = s.substring(w0, w1 < 0 ? s.length() : w1).replaceAll("\\W+$", ""); s = s.substring(0, i) + s.charAt(i + 1) + s.charAt(i) + s.substring(i + 2); } }
         if (st.contains("n") || st.contains("r")) { s = s.substring(0, 1).toUpperCase(TR) + s.substring(1); if (!s.matches(".*[.!?:)]$") && !s.startsWith("/")) s += st.contains("r") || rnd.nextInt(3) == 0 ? "." : ""; }
         else if (st.contains("d")) { if (!s.matches(".*[.!?]$")) s += rnd.nextInt(3) == 0 ? ".." : ""; }
         else if (st.contains("k") && rnd.nextInt(4) > 0) s = s.replaceAll("[,.]$", "").replace(",", "");
@@ -172,9 +172,12 @@ final class Talk {
     /** Bota soyletir: dusunme + yazma suresi kadar sonra. */
     private long say(Bot b, String s, int think, String to) {
         if (s == null || s.isBlank()) return tick;
-        String t = voice(b.who, s);
-        long at = Math.max(tick, busy.getOrDefault(b.who.id, 0L)) + think + 14 + (long) (t.length() * (1.5 + (b.who.name.hashCode() & 3) * 0.35));
-        busy.put(b.who.id, at); queue.add(new Say(at, b.who.id, t, to)); return at;
+        fix = null; String t = voice(b.who, s), word = fix; double speed = 1.5 + (b.who.name.hashCode() & 3) * 0.35;
+        long at = Math.max(tick, busy.getOrDefault(b.who.id, 0L)) + think + 14, from = at; at += (long) (t.length() * speed);
+        b.habits.types((int) (from - tick) - 8, (int) (at - from) + 8);
+        queue.add(new Say(at, b.who.id, t, to));
+        if (word != null && word.length() > 2 && to == null && rnd.nextInt(5) < 2) { at += 22 + rnd.nextInt(20); queue.add(new Say(at, b.who.id, "*" + word.toLowerCase(TR), null)); } // yazim hatasini gorup duzeltir
+        busy.put(b.who.id, at); return at;
     }
 
     void tick() {
@@ -185,11 +188,11 @@ final class Talk {
         }
         if (tick < nextIdle) return;
         boolean real = false; for (Player p : Bukkit.getOnlinePlayers()) if (PisanBots.real(p)) real = true;
-        nextIdle = tick + 20L * (40 + rnd.nextInt(130));
+        nextIdle = tick + 20L * (rnd.nextInt(10) < 3 ? 12 + rnd.nextInt(25) : 60 + rnd.nextInt(190)); // bazen pes pese, bazen uzun sessizlik
         List<Bot> l = ready(); if (l.isEmpty() || !real && !pl.debugging()) return;
         if (l.size() > 1 && rnd.nextInt(10) < 5) dialogue(l); else { Bot b = weighted(l); say(b, pick("dusunce", b, facts(b, null)), 0, null); }
     }
-    private List<Bot> ready() { List<Bot> l = new ArrayList<>(); for (Bot b : pl.bots()) if (b.settled() && b.foe == null && b.until != Long.MAX_VALUE) l.add(b); return l; }
+    private List<Bot> ready() { List<Bot> l = new ArrayList<>(); for (Bot b : pl.bots()) if (b.settled() && b.foe == null && !b.life.afk && b.until != Long.MAX_VALUE) l.add(b); return l; }
     private Bot weighted(List<Bot> l) { double sum = 0; for (Bot b : l) sum += b.who.chatty; double r = rnd.nextDouble() * sum; for (Bot b : l) if ((r -= b.who.chatty) <= 0) return b; return l.get(0); }
 
     /** Iki bot arasinda kisa konusma: A|B|A... Butun satirlarin gercekleri varsa yapilir. */
@@ -225,7 +228,7 @@ final class Talk {
     /** Botun basindan bir sey gecti; bazen soyler. */
     void moment(Bot b, String what) {
         Runnable r = () -> {
-            String[] w = what.split(":", 2); Integer ch = Map.of("elmas", 7, "basladi", 4, "bitti", 9, "krallik", 10, "savasilan", 10, "oldu", 7, "oldurdu", 9, "vurdu", 9, "gorev", 4, "katildi", 9).get(w[0]);
+            String[] w = what.split(":", 2); Integer ch = Map.of("elmas", 7, "basladi", 4, "bitti", 9, "krallik", 10, "savasilan", 10, "oldu", 7, "oldurdu", 9, "vurdu", 9, "gorev", 4, "katildi", 9).getOrDefault(w[0], Map.of("kurtardi", 7, "gitti", 6).get(w[0]));
             if (ch == null || rnd.nextInt(10) >= ch) return;
             Long t = momentAt.get(w[0] + b.name()); if (t != null && tick - t < 2400 && !w[0].equals("vurdu")) return; momentAt.put(w[0] + b.name(), tick);
             Map<String, String> f = facts(b, w[0].equals("oldurdu") || w[0].equals("vurdu") ? w[1] : null);
@@ -237,7 +240,18 @@ final class Talk {
         if (Bukkit.isPrimaryThread()) r.run(); else b.main(r);
     }
 
+    /** Tek satir: konuya uygun kalip varsa soyler. */
+    void line(Bot b, String key, String other) { say(b, pick(key, b, facts(b, other)), 6 + rnd.nextInt(25), null); }
+
     // ======================= gercek oyuncularla =======================
+    /** Gercek oyuncu dibine gelip yuzune bakiyor. */
+    void near(Bot b, Player p) { line(b, "yakin", p.getName()); partner.put(p.getUniqueId(), b.who.id); partnerAt.put(p.getUniqueId(), tick); }
+    private long aboutAt = -99999;
+    /** Gercek oyuncunun basina gelen herkesin gordugu bir sey: olum, basarim. */
+    void about(Player p, String key) {
+        if (tick - aboutAt < 900 || rnd.nextInt(10) > 4) return; List<Bot> l = ready(); if (l.isEmpty()) return; aboutAt = tick;
+        Bot b = weighted(l); say(b, pick(key, b, facts(b, p.getName())), 30 + rnd.nextInt(60), null);
+    }
     static String plain(String text) {
         String s = text.toLowerCase(TR).replace('ı', 'i').replace('ş', 's').replace('ç', 'c').replace('ğ', 'g').replace('ü', 'u').replace('ö', 'o').replace('â', 'a');
         return " " + s.replaceAll("([a-z])\\1{2,}", "$1").replaceAll("[^a-z0-9?]+", " ").replace("?", " ? ").replaceAll(" {2,}", " ").trim() + " ";
@@ -245,7 +259,7 @@ final class Talk {
 
     /** Gercek oyuncu yazdi (pm: ozel mesaj attigi bot). Ana is parcaciginda. */
     void heard(Player p, String msg, Bot pm) {
-        String t = plain(msg); List<Bot> all = new ArrayList<>(); for (Bot b : pl.bots()) if (b.settled()) all.add(b);
+        String t = plain(msg); List<Bot> all = new ArrayList<>(); for (Bot b : pl.bots()) if (b.settled() && !b.life.afk) all.add(b); if (pm != null && pm.life.afk) return; // basinda degil
         if (all.isEmpty() && pm == null) return;
         List<Bot> named = new ArrayList<>();
         for (Bot b : all) { String sn = plain(shortName(b.name())).trim(), full = plain(b.name()).trim(); if (t.matches(".* " + Pattern.quote(sn) + "(a|e|i|u|ya|ye|yi|yu|in|un|da|de|cim|cum|m)? .*") || t.contains(" " + full + " ")) named.add(b); }

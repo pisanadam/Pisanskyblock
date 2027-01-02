@@ -82,6 +82,8 @@ final class Nav {
     private Goal goal; private boolean dig, put;
     S state = S.IDLE;
     boolean sprint = true;
+    /** Duz yolda ziplayarak kosma huyu (0: hic). */
+    double hop; private int hopFor, hopWait; private boolean flying;
     // arama
     private Long2ObjectOpenHashMap<Node> nodes; private PriorityQueue<Node> open; private Node best, start; private double bestScore; private int expanded, max; private int blocksLeft;
     private final Map<BlockState, Integer> digCost = new IdentityHashMap<>();
@@ -318,6 +320,7 @@ final class Nav {
         Step s = path.get(idx);
         double cx = s.x + 0.5, cz = s.z + 0.5, dx = cx - me.getX(), dz = cz - me.getZ(), h = Math.sqrt(dx * dx + dz * dz), dy = s.y - me.getY();
         boolean wet = me.isInWater(), last = idx == path.size() - 1;
+        if (me.onGround() || wet) flying = false;
 
         // 1) onundeki bloklari kaz
         for (BlockPos b : s.dig) {
@@ -364,7 +367,7 @@ final class Nav {
         double tol = last ? 0.35 : 0.5;
         // merdivenden yana cikilacaksa once tam o kata inilir: erken donen, kafasini tavana dayayip geri tirmanir
         boolean turn = !wet && me.onClimbable() && !last && (path.get(idx + 1).x != s.x || path.get(idx + 1).z != s.z);
-        boolean yok = wet || me.onClimbable() ? dy < 0.9 && dy > (wet && water(idx) ? -1.9 : turn ? -0.25 : -0.9) : dy < 0.6 && dy > -0.6 && (me.onGround() || h < 0.3);
+        boolean yok = wet || me.onClimbable() ? dy < 0.9 && dy > (wet && water(idx) ? -1.9 : turn ? -0.25 : -0.9) : dy < 0.6 && dy > (flying ? -1.45 : -0.6) && (me.onGround() || flying || h < 0.3);
         if (h < tol && yok) { next(); return; }
 
         // 6) yuru
@@ -377,6 +380,7 @@ final class Nav {
         else if (climb) { me.jump = dy > 0.1; if (dy < -0.1 && h < 0.8) shaft(s, cx, cz); }
         else if (dy > 0.55 && me.onGround() && h < 1.45 && (view.cell(f.getX(), f.getY(), f.getZ()) & Cells.HALF) == 0) me.jump = true;
         else if (dy > 0.55 && me.onGround() && me.horizontalCollision) me.jump = true;
+        else if (me.sprint && hop > 0 && hopNow(s)) { me.jump = true; flying = true; }
         // bakis: yolun biraz ilerisine
         if (!me.isUsingItem() || true) {
             Step far = path.get(Math.min(path.size() - 1, idx + 4));
@@ -387,6 +391,20 @@ final class Nav {
         double d = h + Math.abs(dy) * 0.5;
         if (d < lastDist - 0.03) { lastDist = d; still = 0; } else if (++still > 45) { if (still > 46 || !me.onGround() && !wet) { still = 0; again(); } else { me.jump = true; } }
         if (h > 3.5 || dy > 2.5 || dy < -6 && me.onGround()) again();
+    }
+
+    /** Uzun duz yolda bir sure ziplayarak kosar: onundeki alti adim ayni dogrultuda, ayni yukseklikte ve ustu acik olmali. */
+    private boolean hopNow(Step s) {
+        if (hopWait > 0) { hopWait--; return false; }
+        if (hopFor <= 0) { hopWait = 60 + me.getRandom().nextInt(200); if (me.getRandom().nextDouble() < hop) { hopFor = 40 + me.getRandom().nextInt(120); hopWait = 0; } return false; }
+        hopFor--;
+        if (!me.onGround() || me.getFoodData().getFoodLevel() < 12 || idx + 6 >= path.size()) return false;
+        Step n = path.get(idx + 1); int dx = n.x - s.x, dz = n.z - s.z;
+        for (int i = 0; i < 6; i++) {
+            Step a = path.get(idx + i); if (i > 0 && (a.x - path.get(idx + i - 1).x != dx || a.z - path.get(idx + i - 1).z != dz)) return false;
+            if (a.y != s.y || a.put != null || !a.dig.isEmpty() || (view.cell(a.x, a.y + 2, a.z) & Cells.PASS) == 0 || (view.cell(a.x, a.y - 1, a.z) & Cells.FLOOR) == 0) return false;
+        }
+        return Math.abs(Math.hypot(me.getDeltaMovement().x, me.getDeltaMovement().z)) > 0.1;
     }
 
     /** Merdiven boslugundan inis: delik bir blok, govde 0.6; tam ortalanmazsa kenara takilip inemez. */

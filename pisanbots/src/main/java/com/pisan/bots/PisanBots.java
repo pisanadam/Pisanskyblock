@@ -228,6 +228,10 @@ public final class PisanBots extends JavaPlugin implements Listener {
         Long t = greeted.put(p.getUniqueId(), System.currentTimeMillis()); if (t == null || System.currentTimeMillis() - t > 900_000) later(80, () -> { if (p.isOnline()) talk.welcome(p); });
     }
     private final Map<UUID, Long> greeted = new HashMap<>();
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDeath(org.bukkit.event.entity.PlayerDeathEvent e) { Player p = e.getEntity(); if (real(p) && p.getWorld().getName().startsWith("pisan_smp") && (p.getKiller() == null || real(p.getKiller()))) talk.about(p, "gercek.olum"); }
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onAdvance(org.bukkit.event.player.PlayerAdvancementDoneEvent e) { Player p = e.getPlayer(); var d = e.getAdvancement().getDisplay(); if (d != null && d.doesAnnounceToChat() && real(p) && p.getWorld().getName().startsWith("pisan_smp")) talk.about(p, "gercek.basarim"); }
 
     /** Ayrinti acikken: botun yapisinda kirdigi her blogu ve hangi adimin kirdigini yazar. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -262,7 +266,7 @@ public final class PisanBots extends JavaPlugin implements Listener {
                 if (spawn == null) spawn = realm.core.smp().spawn();
                 s.sendMessage("SMP saati " + spawn.getWorld().getTime() + ". Oyunda " + online.size() + "/" + target(clock()) + ", " + (getConfig().getBoolean("acik", true) ? "açık" : "kapalı") + String.format(", tik ort %.2f ms en çok %.1f ms (yol %.2f ms)", tickNanos / 1e6 / Math.max(1, ticks), worst / 1e6, Nav.nanos / 1e6 / Math.max(1, ticks)));
                 tickNanos = ticks = worst = 0; Nav.nanos = 0;
-                for (Bot x : online.values()) s.sendMessage(" " + x.name() + " [" + x.doing + "] b" + province(x) + (realm.owner(province(x)) == null ? "" : ":" + realm.owner(province(x)).name()) + " " + x.body.getBlockX() + "," + x.body.getBlockY() + "," + x.body.getBlockZ() + " can=" + (int) x.body.getHealth() + " aclik=" + x.body.getFoodData().getFoodLevel() + " coin=" + (int) realm.coins(x.who.id) + (debug ? " nav=" + x.nav.debug() + " " + inv(x) : ""));
+                for (Bot x : online.values()) s.sendMessage(" " + x.name() + " [" + x.doing + "] b" + province(x) + (realm.owner(province(x)) == null ? "" : ":" + realm.owner(province(x)).name()) + " " + x.body.getBlockX() + "," + x.body.getBlockY() + "," + x.body.getBlockZ() + " can=" + (int) x.body.getHealth() + " aclik=" + x.body.getFoodData().getFoodLevel() + " coin=" + (int) realm.coins(x.who.id) + (debug ? " hal=" + x.habits.log + " nav=" + x.nav.debug() + " " + inv(x) : ""));
             }
         }
         return true;

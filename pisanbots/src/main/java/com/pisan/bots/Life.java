@@ -109,6 +109,7 @@ final class Life {
     }
 
     record Job(String name, double w, Runnable run) { }
+    private String focus = ""; private long focusEnd;
 
     private Job pick() {
         long now = System.currentTimeMillis();
@@ -122,9 +123,9 @@ final class Life {
         if (!smp()) return new Job("giris", 1, this::lobbyWait);
         if (mem.home && dist(mem.hx, mem.hz) > 350 && !cooling("don")) return new Job("don", 1, this::goHome);
         Location sp = b.plugin.spawn;
+        if (deadAt > now - 240_000 && (!bare || who.brave || dist(deadX, deadZ) < 25) && smp() && (dist(deadX, deadZ) < 500 || mem.home && Math.hypot(mem.hx - deadX, mem.hz - deadZ) < 400) && b.player().getWorld().getName().equals("pisan_smp")) return new Job("esya", 1, this::recover);
         if (bare && smp() && hands.count(m -> m.name().endsWith("_PICKAXE")) == 0) return new Job("dinlen", 1, this::rest); // sabahi spawnda ya da evde bekler
         if (hands.count(m -> m.name().endsWith("_PICKAXE")) == 0 || hands.count(m -> m.name().endsWith("_AXE")) == 0) return new Job("alet", 1, this::tools);
-        if (deadAt > now - 230_000 && (!bare || dist(deadX, deadZ) < 25) && smp() && dist(deadX, deadZ) < 260 && b.player().getWorld().getName().equals("pisan_smp")) return new Job("esya", 1, this::recover);
         if (me.getFoodData().getFoodLevel() < 12 && foodStock() < 3) return new Job("yemek", 1, this::getFood);
         if (bare && !mem.home) return new Job("maden", 1, this::mineTrip);
         if (!mem.home) return new Job("yurt", 1, this::settle);
@@ -142,18 +143,24 @@ final class Life {
         add(l, "gezi", 0.5 * who.like("gezi") * (night ? 0.3 : 1), this::explore);
         add(l, "ziyaret", 0.7 * who.like("sohbet"), this::visit);
         add(l, "krallik", 1.4 * (who.king() || k != null && k.leads(who.id) ? 2 : k != null ? 0.7 : 0), this::politics);
+        int full = 36 - hands.free();
+        if (mem.home && dist(mem.hx, mem.hz) < 350) add(l, "depo", full > 20 ? 1.6 : full > 12 ? 0.5 : 0, this::depot);
+        add(l, "misafir", guest() == null ? 0 : 0.9 * who.like("sohbet"), this::drop);
+        add(l, "afk", since("afkzamani", 50 * 60_000L) && System.currentTimeMillis() - b.joined > 20 * 60_000L ? 0.35 : 0, this::away);
         add(l, "dinlen", 0.35 * who.like("sohbet") + (night ? 0.5 : 0), this::rest);
         if (night && !cooling("uyku")) add(l, "uyku", 0.7, this::sleepNight);
-        if (bare) l.removeIf(j -> Set.of("odun", "tarla", "balik", "av", "gezi", "ziyaret").contains(j.name) || j.name.equals("insaat") && rnd.nextInt(4) > 0);
+        if (bare) l.removeIf(j -> Set.of("odun", "tarla", "balik", "av", "gezi", "ziyaret", "misafir").contains(j.name) || j.name.equals("insaat") && rnd.nextInt(4) > 0);
         l.removeIf(j -> cooling(j.name) || j.w <= 0);
         if (l.isEmpty()) return new Job("dinlen", 1, this::rest);
+        if (now < focusEnd) { List<Job> f = new ArrayList<>(); for (Job j : l) f.add(j.name.equals(focus) ? new Job(j.name, j.w * 4, j.run) : j); l = f; } // bir ise takilinca bir sure onu surdurur
         double sum = 0; for (Job j : l) sum += j.w;
         double r = rnd.nextDouble() * sum;
-        for (Job j : l) if ((r -= j.w) <= 0) return j;
-        return l.get(l.size() - 1);
+        Job c = l.get(l.size() - 1); for (Job j : l) if ((r -= j.w) <= 0) { c = j; break; }
+        if (now >= focusEnd && Set.of("maden", "odun", "insaat", "tarla", "balik", "av").contains(c.name)) { focus = c.name; focusEnd = now + (12 + rnd.nextInt(25)) * 60_000L; }
+        return c;
     }
     private Job forced(String f) {
-        return new Job(f, 1, switch (f) { case "maden" -> this::mineTrip; case "odun" -> () -> chopSome(24); case "tarla" -> this::farmWork; case "balik" -> this::fish; case "av" -> this::hunt; case "gezi", "uzak" -> this::explore; case "kazma" -> this::mineTrip; case "aksesuar" -> this::treat; case "pazar" -> this::market; case "alim" -> this::bargain; case "ziyaret" -> this::visit; case "krallik", "savasac" -> this::politics; case "dinlen" -> this::rest; case "don" -> this::goHome; case "uyku" -> this::sleepNight; default -> this::buildJob; });
+        return new Job(f, 1, switch (f) { case "maden" -> this::mineTrip; case "odun" -> () -> chopSome(24); case "tarla" -> this::farmWork; case "balik" -> this::fish; case "av" -> this::hunt; case "gezi", "uzak" -> this::explore; case "kazma" -> this::mineTrip; case "aksesuar" -> this::treat; case "pazar" -> this::market; case "depo" -> this::depot; case "misafir" -> this::drop; case "afk" -> this::away; case "alim" -> this::bargain; case "ziyaret" -> this::visit; case "krallik", "savasac" -> this::politics; case "dinlen" -> this::rest; case "don" -> this::goHome; case "uyku" -> this::sleepNight; default -> this::buildJob; });
     }
     private void add(List<Job> l, String n, double w, Runnable r) { l.add(new Job(n, w, r)); }
     private boolean cooling(String n) { return cool.getOrDefault(n, 0L) > System.currentTimeMillis(); }
@@ -459,20 +466,29 @@ final class Life {
     private int tier(String tool) { for (int i = 0; i < 4; i++) if (hands.count(Material.valueOf(TIER[i] + "_" + tool)) > 0 || i == 0 && hands.count(Material.valueOf("NETHERITE_" + tool)) > 0) return 4 - i; return 0; }
     private boolean geared() { return tier("PICKAXE") >= 3 && armoured(); }
 
-    /** Parasi varsa kaybettigi aleti ve zirhi herkes gibi dukkandan alir; sifirdan odun toplamakla ugrasmaz. */
+    /** Dukkana ne zaman bakar: her gidiste birkac parca alir, sonra isine doner. Olunce hemen kosup takim dizmez. */
+    private long nextShop;
+    /** Parasi varsa eksik aletini ve zirhini herkes gibi dukkandan, agir agir tamamlar; o arada elindekiyle ya da yaptigiyla idare eder. */
     private void outfit() {
-        if (realm.coins(who.id) < 700) return;
-        for (String t : List.of("PICKAXE", "SWORD", "AXE")) if (tier(t) < 3) buy(Material.valueOf("IRON_" + t), 1);
-        if (tier("SHOVEL") < 2) buy(Material.STONE_SHOVEL, 1);
-        if (b.player().getInventory().getItemInOffHand().getType().isAir() && (hands.count(Material.SHIELD) > 0 || buy(Material.SHIELD, 1))) b.main(() -> { var v = b.player().getInventory(); int s = hands.find(i -> i.getType() == Material.SHIELD); if (s >= 0) { v.setItemInOffHand(v.getItem(s)); v.setItem(s, null); } });
-        String[] part = {"BOOTS", "LEGGINGS", "CHESTPLATE", "HELMET"}; var inv = b.player().getInventory();
-        for (int i = 3; i >= 0; i--) {
-            int slot = 36 + i; ItemStack cur = inv.getItem(slot); if (cur != null && !cur.getType().isAir()) continue;
-            Material m = Material.valueOf("IRON_" + part[i]); if (hands.count(m) == 0 && !buy(m, 1)) continue;
-            b.sleep(8); b.main(() -> { int s = hands.find(x -> x.getType() == m); if (s < 0) return; inv.setItem(slot, inv.getItem(s)); inv.setItem(s, null); b.player().getWorld().playSound(b.player().getLocation(), org.bukkit.Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 1f); });
+        long now = System.currentTimeMillis(); if (realm.coins(who.id) < 700 || now < nextShop) return;
+        List<Runnable> want = new ArrayList<>();
+        for (String t : List.of("PICKAXE", "SWORD", "AXE")) if (tier(t) < 3) want.add(() -> buy(Material.valueOf("IRON_" + t), 1));
+        for (String part : List.of("CHESTPLATE", "HELMET", "LEGGINGS", "BOOTS")) {
+            ItemStack cur = b.player().getInventory().getItem(slotOf(part)); if (cur != null && !cur.getType().isAir()) continue;
+            Material m = Material.valueOf("IRON_" + part); want.add(() -> { if (hands.count(m) > 0 || buy(m, 1)) put(m, part); });
         }
-        if (foodStock() < 4) buy(Material.COOKED_BEEF, 8);
-        if (hands.count(Material.TORCH) < 8) buy(Material.TORCH, 16);
+        if (b.player().getInventory().getItemInOffHand().getType().isAir()) want.add(() -> { if (hands.count(Material.SHIELD) > 0 || buy(Material.SHIELD, 1)) b.main(() -> { var v = b.player().getInventory(); int s = hands.find(i -> i.getType() == Material.SHIELD); if (s >= 0) { v.setItemInOffHand(v.getItem(s)); v.setItem(s, null); } }); });
+        if (tier("SHOVEL") < 2) want.add(() -> buy(Material.STONE_SHOVEL, 1));
+        if (foodStock() < 4) want.add(() -> buy(Material.COOKED_BEEF, 8));
+        if (hands.count(Material.TORCH) < 8) want.add(() -> buy(Material.TORCH, 16));
+        if (want.isEmpty()) return;
+        int n = 1 + rnd.nextInt(3); for (Runnable r : want.subList(0, Math.min(n, want.size()))) { r.run(); b.sleep(10 + rnd.nextInt(30)); }
+        nextShop = System.currentTimeMillis() + 60_000 + rnd.nextInt(130_000);
+    }
+    private static int slotOf(String part) { return 36 + List.of("BOOTS", "LEGGINGS", "CHESTPLATE", "HELMET").indexOf(part); }
+    private void put(Material m, String part) {
+        b.sleep(8); var inv = b.player().getInventory();
+        b.main(() -> { int s = hands.find(x -> x.getType() == m); if (s < 0) return; inv.setItem(slotOf(part), inv.getItem(s)); inv.setItem(s, null); b.player().getWorld().playSound(b.player().getLocation(), org.bukkit.Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 1f); });
     }
     private void tools() {
         outfit();
@@ -669,7 +685,7 @@ final class Life {
         return null;
     }
     private void idle(int ticks) {
-        switch (rnd.nextInt(5)) { case 0 -> lookAround(ticks); case 1 -> { for (int i = 0; i < 6; i++) { boolean s = i % 2 == 0; b.until(new Repeat(4, () -> me.sneak = s)); } b.sleep(ticks / 2); } default -> { if (rnd.nextInt(3) == 0) lookAround(ticks); else b.sleep(ticks); } }
+        switch (rnd.nextInt(7)) { case 5 -> { int s = b.player().getInventory().getHeldItemSlot(); for (int i = 1 + rnd.nextInt(5); i > 0; i--) { int q = rnd.nextInt(9); b.main(() -> b.player().getInventory().setHeldItemSlot(q)); b.sleep(4 + rnd.nextInt(9)); } b.main(() -> b.player().getInventory().setHeldItemSlot(s)); b.sleep(ticks / 2); } case 6 -> { int n = 1 + rnd.nextInt(3); for (int i = 0; i < n; i++) { b.until(new Repeat(2, () -> me.jump = me.onGround())); b.sleep(12 + rnd.nextInt(8)); } b.sleep(ticks / 2); } case 0 -> lookAround(ticks); case 1 -> { for (int i = 0; i < 6; i++) { boolean s = i % 2 == 0; b.until(new Repeat(4, () -> me.sneak = s)); } b.sleep(ticks / 2); } default -> { if (rnd.nextInt(3) == 0) lookAround(ticks); else b.sleep(ticks); } }
     }
     /** n tik boyunca her tik ayni istegi verir (egilme gibi tutulan tuslar icin). */
     static final class Repeat implements java.util.function.Supplier<Boolean> { int n; final Runnable r; Repeat(int n, Runnable r) { this.n = n; this.r = r; } public Boolean get() { r.run(); return n-- <= 0 ? Boolean.TRUE : null; } }
@@ -1133,7 +1149,7 @@ final class Life {
                 StringBuilder ws = new StringBuilder(wt[0]); for (int i = 1; i < wt.length; i++) if (!wt[i].startsWith("~")) ws.append(":").append(wt[i]); for (var e : sub.entrySet()) ws.append(":~").append(e.getKey()).append(">").append(e.getValue());
                 b.main(() -> { for (int i = 0; i < mem.works.size(); i++) { Memory.Work o = mem.works.get(i); if (o.seed() == w.seed()) mem.works.set(i, new Memory.Work(o.kind(), o.x(), o.y(), o.z(), o.w(), o.d(), o.seed(), ws.toString(), o.done(), o.at())); } mem.save(); });
             }
-            if (rnd.nextInt(90) == 0) lookAround(20 + rnd.nextInt(30));
+            if (rnd.nextInt(90) == 0) { if (rnd.nextBoolean()) lookAround(20 + rnd.nextInt(30)); else { BlockPos mid = origin.offset(p.w / 2, Math.min(4, p.h / 2), p.d / 2); b.until(new Repeat(30 + rnd.nextInt(40), () -> me.look(mid))); } }
             if (hands.free() < 2) sell();
         }
         int left = 0; for (Plans.Cell c : all) if (!done(c) && !(tried && (c.m == Material.FARMLAND || c.m == Material.WHEAT))) left++;
@@ -1301,6 +1317,7 @@ final class Life {
         String s = m.name(); int n = Math.max(1, need); Plans keep = plan; List<BlockPos> sc = new ArrayList<>(scaffold); scaffold.clear(); // yapinin iskelesi yolda sokulmesin
         b.plugin.debug(b, "topluyor: " + m + " x" + need);
         try {
+            if (fetch(m, n)) return true;
             if (s.endsWith("_LOG")) { chopSome(logs() + Math.min(n, 48)); return hands.count(m) > 0; }
             if (woodPart(m)) {
                 double per = s.endsWith("_PLANKS") ? 4 : s.endsWith("_SLAB") ? 8 : s.endsWith("_STAIRS") ? 2.6 : s.endsWith("_DOOR") ? 2 : 2; int logs = (int) Math.ceil(Math.min(n, 128) / per) + 1;
@@ -1421,8 +1438,104 @@ final class Life {
             if (o.body.distanceTo(me) > 7) { if (!go(Nav.near(o.at(), 4), false, false, 25)) break; }
             else { b.until(new Repeat(30, () -> me.look(o.body.getEyePosition()))); idle(40); }
         }
+        if (rnd.nextInt(3) == 0 && !o.dead() && !o.body.gone() && o.body.distanceTo(me) < 8 && present(o.body)) b.main(() -> b.plugin.talk.line(b, "hediye", o.name()));
         mem.bond(o.name(), 1); mem.event("ziyaret", o.name());
         if (mem.home && rnd.nextBoolean()) goHome();
+    }
+    /** Bilgisayar basindan kalkar: haber verir, hic kipirdamadan durur, donunce yazar. */
+    volatile boolean afk;
+    private void away() {
+        still = true; if (b.foe != null || night() && !armoured()) return;
+        if (mem.home && dist(mem.hx, mem.hz) < 200) goHome();
+        if (me.isInWater() || !me.onGround()) return;
+        mark("afkzamani"); b.main(() -> b.plugin.talk.line(b, "an.afk", null)); b.sleep(60);
+        afk = true;
+        try { long end = System.currentTimeMillis() + 90_000 + rnd.nextInt(240_000); while (System.currentTimeMillis() < end && b.foe == null && b.hp() > 0.5) b.sleep(20); }
+        finally { afk = false; }
+        b.sleep(20); lookAround(20); b.main(() -> b.plugin.talk.line(b, "an.dondu", null));
+    }
+
+    /** Yakindaki gercek oyuncu (dusman degilse). */
+    private static volatile long lastGuest;
+    private org.bukkit.entity.Player guest() {
+        long now = System.currentTimeMillis(); if (!smp() || !force("misafir") && (now - lastGuest < 8 * 60_000L || !since("misafirzamani", 40 * 60_000L))) return null;
+        return b.until(() -> {
+            org.bukkit.entity.Player best = null; double bd = 170; // null donerse until sonsuza dek bekler: kutuya konur
+            for (org.bukkit.entity.Player p : b.player().getWorld().getPlayers()) {
+                if (!PisanBots.real(p) || p.getGameMode() != org.bukkit.GameMode.SURVIVAL || p.isDead() || enemy(((org.bukkit.craftbukkit.entity.CraftPlayer) p).getHandle()) || mem.bond(p.getName()) < -2 || Math.abs(p.getLocation().getY() - me.getY()) > 30) continue;
+                double d = p.getLocation().distance(b.player().getLocation()); if (d < bd) { bd = d; best = p; }
+            }
+            return Optional.ofNullable(best);
+        }).orElse(null);
+    }
+    /** Gecerken bir oyuncuya ugrar: iki laf eder, biraz izler, fazlasi varsa bir sey birakir. */
+    private void drop() {
+        org.bukkit.entity.Player p = guest(); if (p == null) return;
+        lastGuest = System.currentTimeMillis(); mark("misafirzamani"); still = true; var h = ((org.bukkit.craftbukkit.entity.CraftPlayer) p).getHandle();
+        if (!go(Nav.near(h.blockPosition(), 5), false, false, 45) && h.distanceTo(me) > 9) throw give("yanina varilamadi");
+        b.main(() -> b.plugin.talk.line(b, "misafir", p.getName()));
+        boolean gift = rnd.nextInt(5) < 2; long end = System.currentTimeMillis() + 15_000 + rnd.nextInt(25_000);
+        while (System.currentTimeMillis() < end && p.isOnline() && h.level() == me.level() && h.distanceTo(me) < 20) {
+            if (h.distanceTo(me) > 7 && !go(Nav.near(h.blockPosition(), 4), false, false, 15)) break;
+            b.until(new Repeat(30, () -> me.look(h.getEyePosition()))); idle(30);
+            if (gift) { gift = false; if (present(h)) b.main(() -> b.plugin.talk.line(b, "hediye", p.getName())); }
+        }
+        mem.bond(p.getName(), 1); mem.event("ziyaret", p.getName());
+    }
+    /** Fazlasindan bir avuc onune atar. */
+    private boolean present(net.minecraft.world.entity.LivingEntity to) {
+        record G(Predicate<ItemStack> f, int min, int n) { }
+        for (G g : List.of(new G(i -> Hands.food(i.getType()) > 4, 9, 4), new G(i -> i.getType() == Material.TORCH, 20, 8), new G(i -> i.getType() == Material.IRON_INGOT, 14, 3), new G(i -> i.getType() == Material.COAL, 20, 8))) {
+            int s = hands.find(g.f); if (s < 0 || hands.inv().getItem(s).getAmount() < g.min || !Craft.plain(hands.inv().getItem(s))) continue;
+            if (to.distanceTo(me) > 3.5) go(Nav.near(to.blockPosition(), 2.6), false, false, 10); if (to.distanceTo(me) > 6) return false;
+            b.main(() -> hands.hold(s)); b.until(new Repeat(14, () -> me.look(to.getEyePosition())));
+            return b.until(() -> {
+                ItemStack it = b.player().getInventory().getItemInMainHand(); if (!g.f.test(it) || it.getAmount() < g.min) return false;
+                ItemStack part = it.clone(); part.setAmount(g.n); it.setAmount(it.getAmount() - g.n); b.player().getInventory().setItemInMainHand(it);
+                org.bukkit.entity.Player q = b.player(); var d = q.getWorld().dropItem(q.getEyeLocation().subtract(0, 0.3, 0), part); d.setVelocity(q.getLocation().getDirection().multiply(0.3).add(new org.bukkit.util.Vector(0, 0.1, 0))); d.setThrower(q.getUniqueId()); d.setPickupDelay(40); b.player().swingMainHand(); return true;
+            });
+        }
+        return false;
+    }
+
+    /** Evdeki sandik (yapinin parcasi olarak konan). */
+    private BlockPos chest() {
+        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(mem.hx - 24, mem.hy - 6, mem.hz - 24), new BlockPos(mem.hx + 24, mem.hy + 10, mem.hz + 24))) { BlockState s = nav.view.state(p); if (s != null && s.is(Blocks.CHEST) && b.plugin.mine(p, mem)) return p.immutable(); }
+        return null;
+    }
+    /** Evdeki sandikta ne oldugunu en son actiginda gordugu kadariyla bilir. */
+    private final Map<Material, Integer> stock = new EnumMap<>(Material.class);
+    private org.bukkit.inventory.Inventory open() {
+        BlockPos c = chest(); if (c == null || !go(Nav.near(c, 2.6), true, true, 30)) return null;
+        b.until(new Repeat(8, () -> me.look(Vec3.atCenterOf(c)))); b.main(() -> hands.use(c)); b.sleep(12 + rnd.nextInt(15));
+        return b.until(() -> { var t = b.player().getOpenInventory().getTopInventory(); return Optional.ofNullable(t.getType() == org.bukkit.event.inventory.InventoryType.CHEST && t.getLocation() != null ? t : null); }).orElse(null);
+    }
+    private void shut(org.bukkit.inventory.Inventory t) { b.main(() -> { stock.clear(); for (ItemStack i : t.getContents()) if (i != null) stock.merge(i.getType(), i.getAmount(), Integer::sum); }); b.sleep(5); close(); }
+    /** Cantayi eve bosaltir: fazla malzeme sandiga, gerisi satisa. */
+    private void depot() {
+        if (!goHome()) throw give("eve donulemedi");
+        var top = open(); cool.put("depo", System.currentTimeMillis() + 15 * 60_000L + rnd.nextInt(25 * 60_000)); if (top == null) throw give("sandik yok");
+        Map<Material, Integer> seen = new HashMap<>(); int moved = 0;
+        for (int i = 35; i >= 0 && moved < 14; i--) {
+            ItemStack it = hands.inv().getItem(i); if (it == null || !Craft.plain(it) || it.getType().getMaxDurability() > 0) continue; Material m = it.getType();
+            int have = seen.merge(m, it.getAmount(), Integer::sum), lim = switch (m) { case COBBLESTONE -> 64; case IRON_INGOT, TORCH, STICK -> 24; case COAL -> 32; case DIAMOND -> 6; case DIRT -> 16; case CRAFTING_TABLE, FURNACE, BUCKET, WATER_BUCKET -> 64; default -> Hands.food(m) > 0 ? 16 : log(m) ? 16 : 12; };
+            if (have <= lim) continue; boolean req = false; if (unfinished()) for (Plans.Cell c : need) if (c.m == m) { req = true; break; } if (req) continue;
+            int s = i; if (!b.until(() -> { if (b.player().getOpenInventory().getTopInventory() != top && !top.equals(b.player().getOpenInventory().getTopInventory())) return false; ItemStack x = hands.inv().getItem(s); if (x == null) return true; var rest = top.addItem(x.clone()); hands.inv().setItem(s, rest.isEmpty() ? null : rest.get(0)); return rest.isEmpty(); })) break;
+            moved++; b.sleep(4 + rnd.nextInt(8));
+        }
+        shut(top); if (moved > 0) mem.event("depo", ""); b.plugin.debug(b, "sandiga koydu: " + moved + " yigin " + stock);
+    }
+    /** Sandikta oldugunu bildigi malzemeyi yeniden toplamak yerine gidip alir. */
+    private boolean fetch(Material m, int n) {
+        if (stock.getOrDefault(m, 0) < Math.min(n, 4) || !mem.home || dist(mem.hx, mem.hz) > 60 || hands.free() < 2) return false;
+        var top = open(); if (top == null) { stock.clear(); return false; }
+        int left = Math.min(n, 64);
+        for (int i = 0; i < top.getSize() && left > 0; i++) {
+            int s = i, want = left; ItemStack it = top.getItem(i); if (it == null || it.getType() != m) continue; int k = Math.min(want, it.getAmount());
+            b.main(() -> { ItemStack x = top.getItem(s); if (x == null || x.getType() != m || x.getAmount() < k) return; ItemStack a = x.clone(); a.setAmount(k); x.setAmount(x.getAmount() - k); top.setItem(s, x.getAmount() <= 0 ? null : x); craft.give(a); });
+            left -= k; b.sleep(5 + rnd.nextInt(6));
+        }
+        shut(top); b.plugin.debug(b, "sandiktan aldi: " + m + " x" + (Math.min(n, 64) - left)); return hands.count(m) > 0;
     }
     private void rest() {
         still = true;
@@ -1585,15 +1698,30 @@ final class Life {
     }
 
     private long deadAt; private int deadX, deadY, deadZ;
-    /** Olunen yere donup esyalari toplar. */
+    /** Olunen yere donup esyalari toplar: yakinsa kosar, evi daha yakinsa once /home. Yetisemezse bastan baslar. */
     private void recover() {
         long t = deadAt; deadAt = 0; if (t == 0) return;
-        if (night() && dist(deadX, deadZ) > 70) return;
-        travel(deadX, deadZ, 6, 100);
-        if (dist(deadX, deadZ) < 30) { near(new BlockPos(deadX, deadY, deadZ), 2.5); collect(9, 15); }
+        if (night() && dist(deadX, deadZ) > (who.brave ? 160 : 70)) { nextShop = System.currentTimeMillis() + 30_000 + rnd.nextInt(60_000); return; }
+        int before = goods();
+        if (mem.home && Math.hypot(mem.hx - deadX, mem.hz - deadZ) + 40 < dist(deadX, deadZ)) goHome();
+        travel(deadX, deadZ, 6, 150);
+        if (dist(deadX, deadZ) < 30) { BlockPos d = new BlockPos(deadX, deadY, deadZ); if (Math.abs(me.getY() - deadY) > 5) go(Nav.near(d, 2), true, true, 90); else near(d, 2.5); collect(9, 15); }
+        boolean got = goods() > before + 8; b.plugin.debug(b, "esyalarina dondu: " + before + " -> " + goods());
+        b.plugin.talk.moment(b, got ? "kurtardi" : "gitti");
+        if (got) dress();
+    }
+    private int goods() { int n = 0; for (int i = 0; i < 36; i++) { ItemStack it = hands.inv().getItem(i); if (it != null) n += it.getAmount(); } return n; }
+    /** Yerden toplanan zirhi ve kalkani yeniden kusanir. */
+    private void dress() {
+        for (String part : List.of("HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS")) for (String k : List.of("NETHERITE", "DIAMOND", "IRON", "CHAINMAIL", "GOLDEN", "LEATHER")) {
+            ItemStack cur = b.player().getInventory().getItem(slotOf(part)); Material m = Material.valueOf(k + "_" + part);
+            if (cur != null && !cur.getType().isAir()) break; if (hands.count(m) > 0) put(m, part);
+        }
+        if (hands.count(Material.SHIELD) > 0 && b.player().getInventory().getItemInOffHand().getType().isAir()) b.main(() -> { var v = b.player().getInventory(); int s = hands.find(i -> i.getType() == Material.SHIELD); v.setItemInOffHand(v.getItem(s)); v.setItem(s, null); });
     }
 
     void died() {
+        nextShop = System.currentTimeMillis() + (rnd.nextInt(8) == 0 ? 60_000 : 200_000 + rnd.nextInt(280_000)); // once esyasinin pesine duser
         deadAt = System.currentTimeMillis(); deadX = me.getBlockX(); deadY = me.getBlockY(); deadZ = me.getBlockZ();
         LivingEntity k = me.getLastHurtByMob();
         mem.event("oldu", k instanceof Player p ? p.getScoreboardName() : k == null ? "" : b.plugin.talk.mob(k));

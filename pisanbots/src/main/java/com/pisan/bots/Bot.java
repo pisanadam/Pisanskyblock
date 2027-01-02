@@ -36,6 +36,7 @@ final class Bot {
     final Hands hands;
     final Nav nav;
     final Life life;
+    final Habits habits;
     final long joined = System.currentTimeMillis();
     long until; // oturum sonu
     volatile String doing = "geldi";
@@ -48,7 +49,7 @@ final class Bot {
 
     Bot(PisanBots plugin, Persona who, Memory mem, Body body) {
         this.plugin = plugin; this.who = who; this.mem = mem; this.body = body;
-        hands = new Hands(body); nav = new Nav(body, hands); life = new Life(this);
+        hands = new Hands(body); nav = new Nav(body, hands); life = new Life(this); habits = new Habits(this);
         body.turnSpeed = 18 + (who.name.hashCode() & 15);
     }
 
@@ -110,7 +111,9 @@ final class Bot {
         if (body.tickCount % 20 == 0) watch();
         if (nav.view.level != body.level()) nav.view = new Cells.View(body.level());
         if (reflex()) return;
+        if (habits.before()) return;
         step();
+        habits.after();
         if (nav.idle() && body.isInWater() && !body.jump) body.tread(); // suda beklerken batmaz
     }
 
@@ -221,10 +224,25 @@ final class Bot {
             else bad = l instanceof Enemy && (d < 8.5 || l == hit);
             if (bad && body.isInWater() && l instanceof net.minecraft.world.entity.monster.zombie.Drowned && d > 3) continue; // suda bogulanla ugrasmaz, yuzup gider
             if (!bad || !body.hasLineOfSight(l)) continue;
+            if (l != hit && !noticed(l, d)) continue;
             if (l != hit && d > 5 && (l instanceof net.minecraft.world.entity.monster.RangedAttackMob || l instanceof Creeper) && body.getArmorValue() < 8) continue; // zirhsizken bulasmaz
             if (d < bd) { bd = d; best = l; }
         }
         if (best != foe) { foe = best; foeFor = 0; blocked = 0; foeDist = 1e9; }
+    }
+
+    private final Map<Integer, Integer> seen = new HashMap<>();
+    /** Insan tepkisi: arkasindakini ancak dibine gelince (ya da fitili yaninca) duyar, gordugune de hemen degil biraz sonra doner. */
+    private boolean noticed(LivingEntity l, double d) {
+        int now = body.tickCount; Integer t = seen.get(l.getId());
+        if (t != null && now - t > 200) t = null;
+        if (t == null) {
+            Vec3 to = l.position().subtract(body.position()).normalize(); boolean behind = to.dot(Vec3.directionFromRotation(0, body.getYRot())) < -0.2;
+            if (behind && d > (l instanceof Creeper c && c.getSwellDir() <= 0 ? 2.5 : 4.5)) return false;
+            if (seen.size() > 60) seen.values().removeIf(x -> now - x > 200);
+            seen.put(l.getId(), t = now + (int) ((1 - who.skill) * 14) + body.getRandom().nextInt(7));
+        }
+        return now >= t;
     }
 
     /** Kalkan: iskelet yayini gererken ve creeper patlarken kalkani kaldirip ona doner; ok gecince indirir. */
@@ -282,7 +300,7 @@ final class Bot {
         if (body.isInWater()) body.tread();
         if (reach && hands.charged() && body.facing(30)) {
             if (pvp && body.onGround() && who.skill > 0.6 && body.getRandom().nextInt(4) == 0) body.jump = true; // kritik denemesi
-            hands.hit(foe);
+            if (body.getRandom().nextDouble() < (1 - who.skill) * 0.22) hands.miss(); else hands.hit(foe);
         }
         return Math.abs(dy) < 6;
     }

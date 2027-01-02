@@ -47,6 +47,28 @@ kavga var; ayrılın ya; {isim} yanındayım; kim vurdu; izliyorum
 görev bitti; {gorev} görevi tamam; bir görev daha gitti; görev parası cebe; {gorev} tamamlandı sıradaki; günlük görev bitti rahatım
 [tepki.gorev]
 benimki duruyor daha; helal; kaç coin verdi; ben unuttum görevleri; bana zor görev çıktı
+[an.kurtardi]
+eşyaları kurtardım; aldım eşyaları oh; yetiştim eşyalara; hepsi duruyormuş; neyse ki eşyalar yerindeydi; topladım geri; ucuz atlattım
+[tepki.kurtardi]
+iyi bari; şanslısın; helal; geçmiş olsun yine de
+[an.gitti]
+eşyalar gitmiş; gitti güzelim zırh; yetişemedim eşyalara; sıfırdan başlıyoruz; yok olmuş hepsi; neyse yenisini yaparız; yandık baştan
+[tepki.gitti]
+üzüldüm; olur öyle; demir lazımsa kaz biraz; geçmiş olsun; bende de oldu o
+[an.afk]
+afk; bi afk; afk birazdan gelirim; biraz afk; geliyorum birazdan; afk kalıyorum biraz; 5 dk afk
+[an.dondu]
+geldim; döndüm; buradayım; geldim ne kaçırdım; tekrar geldim; re
+[misafir]
+kolay gelsin {isim}; ne yapıyorsun {isim}; geçiyordum uğradım {isim}; selam {isim} ne var ne yok; buralarda mıydın {isim}; {isim} güzel yer bulmuşsun; seni gördüm geldim {isim}; {suanyapiyi} bıraktım biraz dolaşıyorum; naber {isim}
+[hediye]
+al bu sende kalsın {isim}; {isim} bunu al lazım olur; bende fazla al {isim}; {isim} yere attım al; ufak bir hediye {isim}; al {isim} helal olsun; paylaşmak lazım {isim}
+[yakin]
+efendim {isim}; buyur {isim}; ne oldu {isim}; bir şey mi lazım {isim}; {isim} niye bakıyorsun öyle; evet {isim}; söyle {isim}; {is} şu an {isim}
+[gercek.olum]
+geçmiş olsun {isim}; eşyaların durur koş {isim}; {isim} ne oldu; olur öyle {isim}; {isim} koş beş dakika durur; ya {isim}; {isim} nerede öldün; üzüldüm {isim}
+[gercek.basarim]
+gg {isim}; helal {isim}; tebrikler {isim}; oo {isim}; gg; güzel {isim}; {isim} ilerliyor; hızlısın {isim}
 [an.katildi]
 {krallik} krallığına katıldım; {kral} sağ ol davet için; artık {krallik} üyesiyim; {krallik} için oynuyorum; {kral} evimi yakına kuruyorum
 [tepki.katildi]

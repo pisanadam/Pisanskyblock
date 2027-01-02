@@ -33,6 +33,9 @@ final class Hands {
 
     void tick() { if (cool > 0) cool--; if (placeCool > 0) placeCool--; }
 
+    /** Bir blogu kirmanin ortasinda. */
+    boolean busy() { return digging != null; }
+
     boolean reach(BlockPos p) { return me.isWithinBlockInteractionRange(p, 0.3); }
 
     // ======================= esya =======================
@@ -252,6 +255,9 @@ final class Hands {
         me.getBukkitEntity().swingMainHand();
         me.resetAttackStrengthTicker();
     }
+
+    /** Iskaladi: kilici bosa sallar. */
+    void miss() { me.getBukkitEntity().swingMainHand(); me.resetAttackStrengthTicker(); }
 
     static int swordRank(Material m) {
         return switch (m) { case NETHERITE_SWORD -> 12; case DIAMOND_SWORD -> 11; case NETHERITE_AXE -> 10; case DIAMOND_AXE -> 9; case IRON_SWORD -> 8; case IRON_AXE -> 7; case STONE_SWORD -> 6; case STONE_AXE -> 5; case GOLDEN_SWORD, WOODEN_SWORD -> 4; case WOODEN_AXE -> 3; default -> 0; };

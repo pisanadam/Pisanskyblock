@@ -51,6 +51,7 @@ final class Body extends ServerPlayer {
     boolean jump, sneak, sprint, dive;
     private float wantYaw, wantPitch;
     private boolean turning;
+    private float overYaw, overPitch; // hizli donuste hedefi biraz kacirip duzeltir
     float turnSpeed = 28;
 
     private Body(MinecraftServer server, ServerLevel level, GameProfile profile, ClientInformation info, Link link) {
@@ -145,13 +146,17 @@ final class Body extends ServerPlayer {
         look(h < 1e-4 ? getYRot() : (float) (Mth.atan2(dz, dx) * 180 / Math.PI) - 90, (float) (-(Mth.atan2(dy, h) * 180 / Math.PI)));
     }
     void look(BlockPos p) { look(Vec3.atCenterOf(p)); }
-    void look(float yaw, float pitch) { wantYaw = yaw; wantPitch = Mth.clamp(pitch, -90, 90); turning = true; }
+    void look(float yaw, float pitch) {
+        float d = Mth.wrapDegrees(yaw - wantYaw);
+        if (Math.abs(d) > 35) { overYaw = Mth.clamp((float) getRandom().nextGaussian() * 0.05f * d, -7, 7); overPitch = Mth.clamp((float) getRandom().nextGaussian() * 2, -4, 4); }
+        wantYaw = yaw; wantPitch = Mth.clamp(pitch, -90, 90); turning = true; }
     /** Bakis su an istenen yere yeterince donuk mu. */
     boolean facing(float tolerance) { return Math.abs(Mth.wrapDegrees(wantYaw - getYRot())) <= tolerance && Math.abs(wantPitch - getXRot()) <= tolerance; }
 
     private void turn() {
         if (!turning) return;
-        float dy = Mth.wrapDegrees(wantYaw - getYRot()), dp = wantPitch - getXRot();
+        overYaw *= 0.84f; overPitch *= 0.84f;
+        float dy = Mth.wrapDegrees(wantYaw + overYaw - getYRot()), dp = Mth.clamp(wantPitch + overPitch, -90, 90) - getXRot();
         float d = (float) Math.sqrt(dy * dy + dp * dp);
         if (d < 0.5f) { turning = false; return; }
         float step = Math.min(d, Math.max(2.5f, Math.min(turnSpeed, d * 0.45f))); // once hizli, yaklasinca yavas: insan eli gibi
