@@ -13,7 +13,7 @@ import java.lang.reflect.Field;
 import java.util.*;
 
 /**
- * Hizli Mutlu Ghast sahibine baglidir: yalniz sahibi ve sahibinin krali surer, digerleri yolcu olarak biner.
+ * Hizli Mutlu Ghast sahibine baglidir: yalniz sahibi ve sahibinin krali surer, ayni krallikta olanlar yolcu olarak biner, baskasi binemez.
  * Oyunda en ondeki oyuncu surer; yetkili yoksa on koltuga gorunmez bir nesne oturur, ghast da yerinde bekler.
  */
 final class GhastRide implements Listener {
@@ -36,6 +36,13 @@ final class GhastRide implements Listener {
         if (o == null || p.getUniqueId().equals(o)) return o != null;
         KingdomManager.Kingdom k = plugin.kingdoms() == null ? null : plugin.kingdoms().of(o);
         return k != null && p.getUniqueId().equals(k.king);
+    }
+
+    /** Binebilir mi: sahibi ya da onunla ayni krallikta olan. */
+    boolean rides(Player p, Entity g) {
+        if (drives(p, g)) return true;
+        KingdomManager.Kingdom k = plugin.kingdoms() == null ? null : plugin.kingdoms().of(owner(g));
+        return k != null && k.equals(plugin.kingdoms().of(p.getUniqueId()));
     }
 
     // ======================= koltuklar =======================
@@ -74,6 +81,12 @@ final class GhastRide implements Listener {
         } catch (ReflectiveOperationException | RuntimeException ex) { plugin.getLogger().warning("Ghast koltugu siralanamadi: " + ex); }
     }
 
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBoard(EntityMountEvent e) {
+        if (!(e.getEntity() instanceof Player p) || !is(e.getMount()) || rides(p, e.getMount())) return;
+        e.setCancelled(true);
+        p.sendActionBar(PisanCore.color("&cBu ghasta sadece &f" + plugin.store().name(owner(e.getMount())) + " &cve krallığındakiler binebilir."));
+    }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMount(EntityMountEvent e) {
         if (!(e.getEntity() instanceof Player p) || !is(e.getMount())) return;

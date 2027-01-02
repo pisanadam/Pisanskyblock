@@ -43,7 +43,7 @@ public final class GearManager implements Listener, CommandExecutor, TabComplete
         KUREK("Pisan Kürek", Material.NETHERITE_SHOVEL, null, 15, 5000, "&dBaktığın yüzde 3x3 = 9 blok kazar.", "&7Eğilirken (SHIFT) tek blok kazar."),
         CAPA("Pisan Çapa", Material.NETHERITE_HOE, null, 16, 5000, "&d3x3 olgun ekini biçer ve yeniden eker.", "&7Olgunlaşmamış ekine dokunmaz."),
         SONSUZ("Sonsuz Pisan Kazma", Material.NETHERITE_PICKAXE, null, 22, 500000, "&dDerin taşı bile tek vuruşta kırar.", "&7Tek blok kırar.", "&aSilinmez, kırılmaz, ölünce düşmez."),
-        GHAST("Hızlı Mutlu Ghast", Util.mat("HAPPY_GHAST_SPAWN_EGG", Material.GHAST_SPAWN_EGG), null, 12, 35000, "&dNormalinden 2 kat hızlı uçar.", "&74 kişi taşır, koşumu takılı gelir.", "&aSana bağlıdır: sen ve kralın sürer,", "&aherkes yolcu olarak binebilir.", "&eYere sağ tıkla: ghastın çıkar.", "&7Eğilip (SHIFT) sağ tıkla: envanterine geri al.", "&8Ölürse geri gelmez."),
+        GHAST("Hızlı Mutlu Ghast", Util.mat("HAPPY_GHAST_SPAWN_EGG", Material.GHAST_SPAWN_EGG), null, 12, 35000, "&dNormalinden 2 kat hızlı uçar.", "&74 kişi taşır, koşumu takılı gelir.", "&aSana bağlıdır: sen ve kralın sürer,", "&akrallığındakiler yolcu olarak biner.", "&eYere sağ tıkla: ghastın çıkar.", "&7Eğilip (SHIFT) sağ tıkla: envanterine geri al.", "&8Ölürse geri gelmez."),
         /** Menude yok, yalniz kasadan. */
         AT("Şimşek At", Material.HORSE_SPAWN_EGG, null, -5, 0, "&dÇok hızlı koşar, 7 blok zıplar.", "&7Evcil ve eyeri takılı gelir.", "&eYere sağ tıkla: atın çıkar.", "&8Ölürse geri gelmez.");
 
@@ -264,7 +264,6 @@ public final class GearManager implements Listener, CommandExecutor, TabComplete
 
     /** Sahibi egilip bos elle tiklayinca ghast yumurtaya doner; kosumunun rengi ve adi korunur. */
     void pocket(Player p, LivingEntity g) {
-        if (g.getPassengers().stream().anyMatch(Player.class::isInstance)) { p.sendMessage(pre() + "§cÜstünde biri varken alamazsın."); return; }
         if (plugin.combat() != null && plugin.combat().inCombat(p)) { p.sendMessage(pre() + "§cSavaştayken ghastını alamazsın."); return; }
         ItemStack h = g.getEquipment().getItem(EquipmentSlot.BODY);
         if (!h.getType().name().endsWith("_HARNESS")) { p.sendMessage(pre() + "§cÖnce koşumunu tak."); return; } // yoksa her alista bedava kosum cikardi
@@ -274,7 +273,11 @@ public final class GearManager implements Listener, CommandExecutor, TabComplete
         if (g.getCustomName() != null) m.getPersistentDataContainer().set(label, PersistentDataType.STRING, g.getCustomName());
         it.setItemMeta(m);
         if (g.isLeashed()) { g.setLeashHolder(null); g.getWorld().dropItem(g.getLocation(), new ItemStack(Material.LEAD)); }
-        g.getPassengers().forEach(Entity::remove); g.remove();
+        for (Entity x : List.copyOf(g.getPassengers())) { // binenler duser, gorunmez koltuk silinir
+            if (x instanceof Player r) { r.leaveVehicle(); if (r != p) r.sendMessage(pre() + "§f" + p.getName() + " §cghastını envanterine aldı, düşüyorsun!"); }
+            else if (x instanceof LivingEntity) x.leaveVehicle(); else x.remove();
+        }
+        g.remove();
         p.getInventory().addItem(it);
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1f, .8f);
         p.sendMessage(pre() + "§dGhastın envanterinde. §7Yere sağ tıklayınca tekrar çıkar.");
