@@ -40,7 +40,7 @@ Ada koruma alanı: 500x500 (protection-range 250).
 | `/kasa anahtar` | Anahtarlarını listeler |
 | `/duel <oyuncu>` | Eşyalı duel isteği (`/duel kabul`, `/duel red`, `/duel pes`). Kazanan kaybedenin tüm eşyalarını alır |
 | `/takas <oyuncu>` | Takas isteği (`/takas kabul`, `/takas red`). Eşya + Coin, iki taraf onaylayınca 3 sn sonra tamamlanır |
-| `/minyon` | Minyon marketi. Minyonu adanda ya da SMP'de (boş arazi veya kendi krallığının toprağı; boss toprağı ve doğma noktası hariç) bir bloğa sağ tıklayarak koy, sağ tıkla menüsünü aç (topla / yükselt / al) |
+| `/minyon` | Minyon marketi. Minyonu adanda ya da SMP'de (boş arazi veya kendi krallığının toprağı; boss toprağı hariç) bir bloğa sağ tıklayarak koy, sağ tıkla menüsünü aç (topla / yükselt / al) |
 | `/skill [oyuncu]` | Bulunduğun modun skill menüsü (Madencilik, Çiftçilik, Odunculuk, Savaş, Balıkçılık) |
 | `/siralama [para\|ada\|skill]` | Sıralamalar |
 | `/is level`, `/is top` | Ada puanını hesapla / ada sıralaması (BentoBox Level) |

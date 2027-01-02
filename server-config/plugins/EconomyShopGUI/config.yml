@@ -642,10 +642,10 @@ sellgui-nav-bar:
 #---------------------------------------------ItemSettings----------------------------------------------
 
 # Allows items with a different name to be sold to the shop
-allow-renamed-items: true
+allow-renamed-items: false
 
 # Allows items with different lore to be sold to the shop
-allow-lore-items: true
+allow-lore-items: false
 
 # When disabled, all sold items will be sold regardless of their item meta(name, lore, enchantments, armor color, potion types, spawner types, recipes, etc...)
 # and will only be matched according the item type

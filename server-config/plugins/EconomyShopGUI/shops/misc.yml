@@ -264,3 +264,1071 @@ pages:
         buy: -1
         sell: 24.73
         hidden: true
+  page4:
+    items:
+      acacia_shelf:
+        material: ACACIA_SHELF
+        buy: 10
+        sell: 0.05
+      bamboo_shelf:
+        material: BAMBOO_SHELF
+        buy: 10
+        sell: 0.05
+      birch_shelf:
+        material: BIRCH_SHELF
+        buy: 10
+        sell: 0.05
+      black_concrete_slab:
+        material: BLACK_CONCRETE_SLAB
+        buy: 12
+        sell: 0.05
+      black_concrete_stairs:
+        material: BLACK_CONCRETE_STAIRS
+        buy: 12
+        sell: 0.05
+      black_cushion:
+        material: BLACK_CUSHION
+        buy: 120
+        sell: 0.05
+      black_harness:
+        material: BLACK_HARNESS
+        buy: 120
+        sell: 9.6
+      black_wool_slab:
+        material: BLACK_WOOL_SLAB
+        buy: 32
+        sell: 0.05
+      black_wool_stairs:
+        material: BLACK_WOOL_STAIRS
+        buy: 32
+        sell: 0.05
+      blue_concrete_slab:
+        material: BLUE_CONCRETE_SLAB
+        buy: 12
+        sell: 0.05
+      blue_concrete_stairs:
+        material: BLUE_CONCRETE_STAIRS
+        buy: 12
+        sell: 0.05
+      blue_cushion:
+        material: BLUE_CUSHION
+        buy: 120
+        sell: 0.05
+      blue_egg:
+        material: BLUE_EGG
+        buy: 10
+        sell: 0.05
+      blue_harness:
+        material: BLUE_HARNESS
+        buy: 120
+        sell: 9.6
+      blue_wool_slab:
+        material: BLUE_WOOL_SLAB
+        buy: 32
+        sell: 0.05
+      blue_wool_stairs:
+        material: BLUE_WOOL_STAIRS
+        buy: 32
+        sell: 0.05
+      brown_concrete_slab:
+        material: BROWN_CONCRETE_SLAB
+        buy: 12
+        sell: 0.05
+      brown_concrete_stairs:
+        material: BROWN_CONCRETE_STAIRS
+        buy: 12
+        sell: 0.05
+      brown_cushion:
+        material: BROWN_CUSHION
+        buy: 120
+        sell: 0.05
+      brown_egg:
+        material: BROWN_EGG
+        buy: 10
+        sell: 0.05
+      brown_harness:
+        material: BROWN_HARNESS
+        buy: 120
+        sell: 9.6
+      brown_wool_slab:
+        material: BROWN_WOOL_SLAB
+        buy: 32
+        sell: 0.05
+      brown_wool_stairs:
+        material: BROWN_WOOL_STAIRS
+        buy: 32
+        sell: 0.05
+      bush:
+        material: BUSH
+        buy: 10
+        sell: 0.8
+      cactus_flower:
+        material: CACTUS_FLOWER
+        buy: 10
+        sell: 0.8
+      camel_husk_spawn_egg:
+        material: CAMEL_HUSK_SPAWN_EGG
+        buy: 15000
+        sell: 100
+      cherry_shelf:
+        material: CHERRY_SHELF
+        buy: 10
+        sell: 0.05
+      chiseled_cinnabar:
+        material: CHISELED_CINNABAR
+        buy: 4
+        sell: 0.32
+  page5:
+    items:
+      chiseled_resin_bricks:
+        material: CHISELED_RESIN_BRICKS
+        buy: 18
+        sell: 1.44
+      chiseled_sulfur:
+        material: CHISELED_SULFUR
+        buy: 4
+        sell: 0.32
+      cinnabar:
+        material: CINNABAR
+        buy: 4
+        sell: 0.32
+      cinnabar_bricks:
+        material: CINNABAR_BRICKS
+        buy: 4
+        sell: 0.32
+      cinnabar_brick_slab:
+        material: CINNABAR_BRICK_SLAB
+        buy: 4
+        sell: 0.03
+      cinnabar_brick_stairs:
+        material: CINNABAR_BRICK_STAIRS
+        buy: 4
+        sell: 0.32
+      cinnabar_brick_wall:
+        material: CINNABAR_BRICK_WALL
+        buy: 4
+        sell: 0.32
+      cinnabar_slab:
+        material: CINNABAR_SLAB
+        buy: 4
+        sell: 0.03
+      cinnabar_stairs:
+        material: CINNABAR_STAIRS
+        buy: 4
+        sell: 0.32
+      cinnabar_wall:
+        material: CINNABAR_WALL
+        buy: 4
+        sell: 0.32
+      closed_eyeblossom:
+        material: CLOSED_EYEBLOSSOM
+        buy: 10
+        sell: 0.8
+      copper_bars:
+        material: COPPER_BARS
+        buy: 5
+        sell: 0.05
+      copper_chain:
+        material: COPPER_CHAIN
+        buy: 5
+        sell: 0.05
+      copper_golem_spawn_egg:
+        material: COPPER_GOLEM_SPAWN_EGG
+        buy: 15000
+        sell: 100
+      copper_golem_statue:
+        material: COPPER_GOLEM_STATUE
+        buy: 25
+        sell: 0.05
+      copper_lantern:
+        material: COPPER_LANTERN
+        buy: 5
+        sell: 0.05
+      copper_nugget:
+        material: COPPER_NUGGET
+        buy: 0.18
+        sell: 0.01
+      copper_spear:
+        material: COPPER_SPEAR
+        buy: 3
+        sell: 0.54
+      copper_torch:
+        material: COPPER_TORCH
+        buy: 5
+        sell: 0.05
+      creaking_heart:
+        material: CREAKING_HEART
+        buy: 600
+        sell: 48.0
+      creaking_spawn_egg:
+        material: CREAKING_SPAWN_EGG
+        buy: 15000
+        sell: 100
+      crimson_shelf:
+        material: CRIMSON_SHELF
+        buy: 10
+        sell: 0.05
+      cyan_concrete_slab:
+        material: CYAN_CONCRETE_SLAB
+        buy: 12
+        sell: 0.05
+      cyan_concrete_stairs:
+        material: CYAN_CONCRETE_STAIRS
+        buy: 12
+        sell: 0.05
+      cyan_cushion:
+        material: CYAN_CUSHION
+        buy: 120
+        sell: 0.05
+      cyan_harness:
+        material: CYAN_HARNESS
+        buy: 120
+        sell: 9.6
+      cyan_wool_slab:
+        material: CYAN_WOOL_SLAB
+        buy: 32
+        sell: 0.05
+      cyan_wool_stairs:
+        material: CYAN_WOOL_STAIRS
+        buy: 32
+        sell: 0.05
+  page6:
+    items:
+      dark_oak_shelf:
+        material: DARK_OAK_SHELF
+        buy: 10
+        sell: 0.05
+      diamond_spear:
+        material: DIAMOND_SPEAR
+        buy: 71
+        sell: 14.09
+      dried_ghast:
+        material: DRIED_GHAST
+        buy: 600
+        sell: 48.0
+      exposed_copper_bars:
+        material: EXPOSED_COPPER_BARS
+        buy: 5
+        sell: 0.05
+      exposed_copper_chain:
+        material: EXPOSED_COPPER_CHAIN
+        buy: 5
+        sell: 0.05
+      exposed_copper_chest:
+        material: EXPOSED_COPPER_CHEST
+        buy: 25
+        sell: 0.05
+      exposed_copper_golem_statue:
+        material: EXPOSED_COPPER_GOLEM_STATUE
+        buy: 25
+        sell: 0.05
+      exposed_copper_lantern:
+        material: EXPOSED_COPPER_LANTERN
+        buy: 5
+        sell: 0.05
+      exposed_lightning_rod:
+        material: EXPOSED_LIGHTNING_ROD
+        buy: 9
+        sell: 0.05
+      firefly_bush:
+        material: FIREFLY_BUSH
+        buy: 10
+        sell: 0.8
+      golden_dandelion:
+        material: GOLDEN_DANDELION
+        buy: 10
+        sell: 0.8
+      golden_spear:
+        material: GOLDEN_SPEAR
+        buy: 13
+        sell: 2.48
+      gray_concrete_slab:
+        material: GRAY_CONCRETE_SLAB
+        buy: 12
+        sell: 0.05
+      gray_concrete_stairs:
+        material: GRAY_CONCRETE_STAIRS
+        buy: 12
+        sell: 0.05
+      gray_cushion:
+        material: GRAY_CUSHION
+        buy: 120
+        sell: 0.05
+      gray_harness:
+        material: GRAY_HARNESS
+        buy: 120
+        sell: 9.6
+      gray_wool_slab:
+        material: GRAY_WOOL_SLAB
+        buy: 32
+        sell: 0.05
+      gray_wool_stairs:
+        material: GRAY_WOOL_STAIRS
+        buy: 32
+        sell: 0.05
+      green_concrete_slab:
+        material: GREEN_CONCRETE_SLAB
+        buy: 12
+        sell: 0.05
+      green_concrete_stairs:
+        material: GREEN_CONCRETE_STAIRS
+        buy: 12
+        sell: 0.05
+      green_cushion:
+        material: GREEN_CUSHION
+        buy: 120
+        sell: 0.05
+      green_harness:
+        material: GREEN_HARNESS
+        buy: 120
+        sell: 9.6
+      green_wool_slab:
+        material: GREEN_WOOL_SLAB
+        buy: 32
+        sell: 0.05
+      green_wool_stairs:
+        material: GREEN_WOOL_STAIRS
+        buy: 32
+        sell: 0.05
+      happy_ghast_spawn_egg:
+        material: HAPPY_GHAST_SPAWN_EGG
+        buy: 15000
+        sell: 100
+      iron_chain:
+        material: IRON_CHAIN
+        buy: 10
+        sell: 0.05
+      iron_spear:
+        material: IRON_SPEAR
+        buy: 9
+        sell: 1.76
+      jungle_shelf:
+        material: JUNGLE_SHELF
+        buy: 10
+        sell: 0.05
+  page7:
+    items:
+      leaf_litter:
+        material: LEAF_LITTER
+        buy: 10
+        sell: 0.8
+      light_blue_concrete_slab:
+        material: LIGHT_BLUE_CONCRETE_SLAB
+        buy: 12
+        sell: 0.05
+      light_blue_concrete_stairs:
+        material: LIGHT_BLUE_CONCRETE_STAIRS
+        buy: 12
+        sell: 0.05
+      light_blue_cushion:
+        material: LIGHT_BLUE_CUSHION
+        buy: 120
+        sell: 0.05
+      light_blue_harness:
+        material: LIGHT_BLUE_HARNESS
+        buy: 120
+        sell: 9.6
+      light_blue_wool_slab:
+        material: LIGHT_BLUE_WOOL_SLAB
+        buy: 32
+        sell: 0.05
+      light_blue_wool_stairs:
+        material: LIGHT_BLUE_WOOL_STAIRS
+        buy: 32
+        sell: 0.05
+      light_gray_concrete_slab:
+        material: LIGHT_GRAY_CONCRETE_SLAB
+        buy: 12
+        sell: 0.05
+      light_gray_concrete_stairs:
+        material: LIGHT_GRAY_CONCRETE_STAIRS
+        buy: 12
+        sell: 0.05
+      light_gray_cushion:
+        material: LIGHT_GRAY_CUSHION
+        buy: 120
+        sell: 0.05
+      light_gray_harness:
+        material: LIGHT_GRAY_HARNESS
+        buy: 120
+        sell: 9.6
+      light_gray_wool_slab:
+        material: LIGHT_GRAY_WOOL_SLAB
+        buy: 32
+        sell: 0.05
+      light_gray_wool_stairs:
+        material: LIGHT_GRAY_WOOL_STAIRS
+        buy: 32
+        sell: 0.05
+      lime_concrete_slab:
+        material: LIME_CONCRETE_SLAB
+        buy: 12
+        sell: 0.05
+      lime_concrete_stairs:
+        material: LIME_CONCRETE_STAIRS
+        buy: 12
+        sell: 0.05
+      lime_cushion:
+        material: LIME_CUSHION
+        buy: 120
+        sell: 0.05
+      lime_harness:
+        material: LIME_HARNESS
+        buy: 120
+        sell: 9.6
+      lime_wool_slab:
+        material: LIME_WOOL_SLAB
+        buy: 32
+        sell: 0.05
+      lime_wool_stairs:
+        material: LIME_WOOL_STAIRS
+        buy: 32
+        sell: 0.05
+      magenta_concrete_slab:
+        material: MAGENTA_CONCRETE_SLAB
+        buy: 12
+        sell: 0.05
+      magenta_concrete_stairs:
+        material: MAGENTA_CONCRETE_STAIRS
+        buy: 12
+        sell: 0.05
+      magenta_cushion:
+        material: MAGENTA_CUSHION
+        buy: 120
+        sell: 0.05
+      magenta_harness:
+        material: MAGENTA_HARNESS
+        buy: 120
+        sell: 9.6
+      magenta_wool_slab:
+        material: MAGENTA_WOOL_SLAB
+        buy: 32
+        sell: 0.05
+      magenta_wool_stairs:
+        material: MAGENTA_WOOL_STAIRS
+        buy: 32
+        sell: 0.05
+      mangrove_shelf:
+        material: MANGROVE_SHELF
+        buy: 10
+        sell: 0.05
+      music_disc_bounce:
+        material: MUSIC_DISC_BOUNCE
+        buy: 400
+        sell: 32.0
+      music_disc_lava_chicken:
+        material: MUSIC_DISC_LAVA_CHICKEN
+        buy: 400
+        sell: 32.0
+  page8:
+    items:
+      music_disc_tears:
+        material: MUSIC_DISC_TEARS
+        buy: 400
+        sell: 32.0
+      nautilus_spawn_egg:
+        material: NAUTILUS_SPAWN_EGG
+        buy: 15000
+        sell: 100
+      netherite_horse_armor:
+        material: NETHERITE_HORSE_ARMOR
+        buy: 4355
+        sell: 871
+      netherite_nautilus_armor:
+        material: NETHERITE_NAUTILUS_ARMOR
+        buy: 6250
+        sell: 1250
+      netherite_spear:
+        material: NETHERITE_SPEAR
+        buy: 3182
+        sell: 636.29
+      oak_shelf:
+        material: OAK_SHELF
+        buy: 10
+        sell: 0.05
+      open_eyeblossom:
+        material: OPEN_EYEBLOSSOM
+        buy: 10
+        sell: 0.8
+      orange_concrete_slab:
+        material: ORANGE_CONCRETE_SLAB
+        buy: 12
+        sell: 0.05
+      orange_concrete_stairs:
+        material: ORANGE_CONCRETE_STAIRS
+        buy: 12
+        sell: 0.05
+      orange_cushion:
+        material: ORANGE_CUSHION
+        buy: 120
+        sell: 0.05
+      orange_harness:
+        material: ORANGE_HARNESS
+        buy: 120
+        sell: 9.6
+      orange_poplar_leaves:
+        material: ORANGE_POPLAR_LEAVES
+        buy: 5
+        sell: 0.05
+      orange_wool_slab:
+        material: ORANGE_WOOL_SLAB
+        buy: 32
+        sell: 0.05
+      orange_wool_stairs:
+        material: ORANGE_WOOL_STAIRS
+        buy: 32
+        sell: 0.05
+      oxidized_copper_bars:
+        material: OXIDIZED_COPPER_BARS
+        buy: 5
+        sell: 0.05
+      oxidized_copper_chain:
+        material: OXIDIZED_COPPER_CHAIN
+        buy: 5
+        sell: 0.05
+      oxidized_copper_chest:
+        material: OXIDIZED_COPPER_CHEST
+        buy: 25
+        sell: 0.05
+      oxidized_copper_golem_statue:
+        material: OXIDIZED_COPPER_GOLEM_STATUE
+        buy: 25
+        sell: 0.05
+      oxidized_copper_lantern:
+        material: OXIDIZED_COPPER_LANTERN
+        buy: 5
+        sell: 0.05
+      oxidized_lightning_rod:
+        material: OXIDIZED_LIGHTNING_ROD
+        buy: 9
+        sell: 0.05
+      pale_hanging_moss:
+        material: PALE_HANGING_MOSS
+        buy: 10
+        sell: 0.8
+      pale_moss_block:
+        material: PALE_MOSS_BLOCK
+        buy: 10
+        sell: 0.8
+      pale_moss_carpet:
+        material: PALE_MOSS_CARPET
+        buy: 10
+        sell: 0.8
+      pale_oak_boat:
+        material: PALE_OAK_BOAT
+        buy: 5.79
+        sell: 0.05
+      pale_oak_button:
+        material: PALE_OAK_BUTTON
+        buy: 3
+        sell: 0.05
+      pale_oak_chest_boat:
+        material: PALE_OAK_CHEST_BOAT
+        buy: 15.81
+        sell: 0.05
+      pale_oak_door:
+        material: PALE_OAK_DOOR
+        buy: 3
+        sell: 0.05
+      pale_oak_hanging_sign:
+        material: PALE_OAK_HANGING_SIGN
+        buy: 3.62
+        sell: 0.05
+  page9:
+    items:
+      pale_oak_leaves:
+        material: PALE_OAK_LEAVES
+        buy: 3
+        sell: 0.05
+      pale_oak_pressure_plate:
+        material: PALE_OAK_PRESSURE_PLATE
+        buy: 3
+        sell: 0.05
+      pale_oak_sapling:
+        material: PALE_OAK_SAPLING
+        buy: 3
+        sell: 0.05
+      pale_oak_shelf:
+        material: PALE_OAK_SHELF
+        buy: 10
+        sell: 0.05
+      pale_oak_sign:
+        material: PALE_OAK_SIGN
+        buy: 3
+        sell: 0.05
+      pale_oak_trapdoor:
+        material: PALE_OAK_TRAPDOOR
+        buy: 3.48
+        sell: 0.05
+      parched_spawn_egg:
+        material: PARCHED_SPAWN_EGG
+        buy: 15000
+        sell: 100
+      pink_concrete_slab:
+        material: PINK_CONCRETE_SLAB
+        buy: 12
+        sell: 0.05
+      pink_concrete_stairs:
+        material: PINK_CONCRETE_STAIRS
+        buy: 12
+        sell: 0.05
+      pink_cushion:
+        material: PINK_CUSHION
+        buy: 120
+        sell: 0.05
+      pink_harness:
+        material: PINK_HARNESS
+        buy: 120
+        sell: 9.6
+      pink_wool_slab:
+        material: PINK_WOOL_SLAB
+        buy: 32
+        sell: 0.05
+      pink_wool_stairs:
+        material: PINK_WOOL_STAIRS
+        buy: 32
+        sell: 0.05
+      polished_cinnabar:
+        material: POLISHED_CINNABAR
+        buy: 4
+        sell: 0.32
+      polished_cinnabar_slab:
+        material: POLISHED_CINNABAR_SLAB
+        buy: 4
+        sell: 0.03
+      polished_cinnabar_stairs:
+        material: POLISHED_CINNABAR_STAIRS
+        buy: 4
+        sell: 0.32
+      polished_cinnabar_wall:
+        material: POLISHED_CINNABAR_WALL
+        buy: 4
+        sell: 0.32
+      polished_sulfur:
+        material: POLISHED_SULFUR
+        buy: 4
+        sell: 0.32
+      polished_sulfur_slab:
+        material: POLISHED_SULFUR_SLAB
+        buy: 4
+        sell: 0.03
+      polished_sulfur_stairs:
+        material: POLISHED_SULFUR_STAIRS
+        buy: 4
+        sell: 0.32
+      polished_sulfur_wall:
+        material: POLISHED_SULFUR_WALL
+        buy: 4
+        sell: 0.32
+      poplar_boat:
+        material: POPLAR_BOAT
+        buy: 5.79
+        sell: 0.05
+      poplar_button:
+        material: POPLAR_BUTTON
+        buy: 3
+        sell: 0.05
+      poplar_chest_boat:
+        material: POPLAR_CHEST_BOAT
+        buy: 15.81
+        sell: 0.05
+      poplar_door:
+        material: POPLAR_DOOR
+        buy: 3
+        sell: 0.05
+      poplar_fence:
+        material: POPLAR_FENCE
+        buy: 5.85
+        sell: 0.05
+      poplar_fence_gate:
+        material: POPLAR_FENCE_GATE
+        buy: 4.75
+        sell: 0.05
+      poplar_hanging_sign:
+        material: POPLAR_HANGING_SIGN
+        buy: 3.62
+        sell: 0.05
+  page10:
+    items:
+      poplar_log:
+        material: POPLAR_LOG
+        buy: 3
+        sell: 0.05
+      poplar_planks:
+        material: POPLAR_PLANKS
+        buy: 4.44
+        sell: 0.05
+      poplar_pressure_plate:
+        material: POPLAR_PRESSURE_PLATE
+        buy: 3
+        sell: 0.05
+      poplar_sapling:
+        material: POPLAR_SAPLING
+        buy: 3
+        sell: 0.05
+      poplar_shelf:
+        material: POPLAR_SHELF
+        buy: 10
+        sell: 0.05
+      poplar_sign:
+        material: POPLAR_SIGN
+        buy: 3
+        sell: 0.05
+      poplar_slab:
+        material: POPLAR_SLAB
+        buy: 3.48
+        sell: 0.05
+      poplar_stairs:
+        material: POPLAR_STAIRS
+        buy: 6.96
+        sell: 0.05
+      poplar_trapdoor:
+        material: POPLAR_TRAPDOOR
+        buy: 3.48
+        sell: 0.05
+      poplar_wood:
+        material: POPLAR_WOOD
+        buy: 4.2
+        sell: 0.05
+      potent_sulfur:
+        material: POTENT_SULFUR
+        buy: 4
+        sell: 0.32
+      purple_concrete_slab:
+        material: PURPLE_CONCRETE_SLAB
+        buy: 12
+        sell: 0.05
+      purple_concrete_stairs:
+        material: PURPLE_CONCRETE_STAIRS
+        buy: 12
+        sell: 0.05
+      purple_cushion:
+        material: PURPLE_CUSHION
+        buy: 120
+        sell: 0.05
+      purple_harness:
+        material: PURPLE_HARNESS
+        buy: 120
+        sell: 9.6
+      purple_wool_slab:
+        material: PURPLE_WOOL_SLAB
+        buy: 32
+        sell: 0.05
+      purple_wool_stairs:
+        material: PURPLE_WOOL_STAIRS
+        buy: 32
+        sell: 0.05
+      red_concrete_slab:
+        material: RED_CONCRETE_SLAB
+        buy: 12
+        sell: 0.05
+      red_concrete_stairs:
+        material: RED_CONCRETE_STAIRS
+        buy: 12
+        sell: 0.05
+      red_cushion:
+        material: RED_CUSHION
+        buy: 120
+        sell: 0.05
+      red_harness:
+        material: RED_HARNESS
+        buy: 120
+        sell: 9.6
+      red_poplar_leaves:
+        material: RED_POPLAR_LEAVES
+        buy: 5
+        sell: 0.05
+      red_shrub:
+        material: RED_SHRUB
+        buy: 10
+        sell: 0.8
+      red_wool_slab:
+        material: RED_WOOL_SLAB
+        buy: 32
+        sell: 0.05
+      red_wool_stairs:
+        material: RED_WOOL_STAIRS
+        buy: 32
+        sell: 0.05
+      resin_brick_wall:
+        material: RESIN_BRICK_WALL
+        buy: 18
+        sell: 1.44
+      shelf_mushroom:
+        material: SHELF_MUSHROOM
+        buy: 10
+        sell: 0.8
+      short_dry_grass:
+        material: SHORT_DRY_GRASS
+        buy: 10
+        sell: 0.8
+  page11:
+    items:
+      spruce_shelf:
+        material: SPRUCE_SHELF
+        buy: 10
+        sell: 0.05
+      stone_spear:
+        material: STONE_SPEAR
+        buy: 3
+        sell: 0.49
+      straw_bed:
+        material: STRAW_BED
+        buy: 120
+        sell: 9.6
+      stripped_pale_oak_log:
+        material: STRIPPED_PALE_OAK_LOG
+        buy: 3.15
+        sell: 0.05
+      stripped_pale_oak_wood:
+        material: STRIPPED_PALE_OAK_WOOD
+        buy: 4.41
+        sell: 0.05
+      stripped_poplar_log:
+        material: STRIPPED_POPLAR_LOG
+        buy: 3.15
+        sell: 0.05
+      stripped_poplar_wood:
+        material: STRIPPED_POPLAR_WOOD
+        buy: 4.41
+        sell: 0.05
+      sulfur:
+        material: SULFUR
+        buy: 4
+        sell: 0.32
+      sulfur_bricks:
+        material: SULFUR_BRICKS
+        buy: 4
+        sell: 0.32
+      sulfur_brick_slab:
+        material: SULFUR_BRICK_SLAB
+        buy: 4
+        sell: 0.03
+      sulfur_brick_stairs:
+        material: SULFUR_BRICK_STAIRS
+        buy: 4
+        sell: 0.32
+      sulfur_brick_wall:
+        material: SULFUR_BRICK_WALL
+        buy: 4
+        sell: 0.32
+      sulfur_cube_bucket:
+        material: SULFUR_CUBE_BUCKET
+        buy: 600
+        sell: 48.0
+      sulfur_cube_spawn_egg:
+        material: SULFUR_CUBE_SPAWN_EGG
+        buy: 15000
+        sell: 100
+      sulfur_slab:
+        material: SULFUR_SLAB
+        buy: 4
+        sell: 0.03
+      sulfur_spike:
+        material: SULFUR_SPIKE
+        buy: 4
+        sell: 0.32
+      sulfur_stairs:
+        material: SULFUR_STAIRS
+        buy: 4
+        sell: 0.32
+      sulfur_wall:
+        material: SULFUR_WALL
+        buy: 4
+        sell: 0.32
+      tall_dry_grass:
+        material: TALL_DRY_GRASS
+        buy: 10
+        sell: 0.8
+      warped_shelf:
+        material: WARPED_SHELF
+        buy: 10
+        sell: 0.05
+      waxed_copper_bars:
+        material: WAXED_COPPER_BARS
+        buy: 5
+        sell: 0.05
+      waxed_copper_chain:
+        material: WAXED_COPPER_CHAIN
+        buy: 5
+        sell: 0.05
+      waxed_copper_chest:
+        material: WAXED_COPPER_CHEST
+        buy: 25
+        sell: 0.05
+      waxed_copper_golem_statue:
+        material: WAXED_COPPER_GOLEM_STATUE
+        buy: 25
+        sell: 0.05
+      waxed_copper_lantern:
+        material: WAXED_COPPER_LANTERN
+        buy: 5
+        sell: 0.05
+      waxed_exposed_copper_bars:
+        material: WAXED_EXPOSED_COPPER_BARS
+        buy: 5
+        sell: 0.05
+      waxed_exposed_copper_chain:
+        material: WAXED_EXPOSED_COPPER_CHAIN
+        buy: 5
+        sell: 0.05
+      waxed_exposed_copper_chest:
+        material: WAXED_EXPOSED_COPPER_CHEST
+        buy: 25
+        sell: 0.05
+  page12:
+    items:
+      waxed_exposed_copper_golem_statue:
+        material: WAXED_EXPOSED_COPPER_GOLEM_STATUE
+        buy: 25
+        sell: 0.05
+      waxed_exposed_copper_lantern:
+        material: WAXED_EXPOSED_COPPER_LANTERN
+        buy: 5
+        sell: 0.05
+      waxed_exposed_lightning_rod:
+        material: WAXED_EXPOSED_LIGHTNING_ROD
+        buy: 9
+        sell: 0.05
+      waxed_lightning_rod:
+        material: WAXED_LIGHTNING_ROD
+        buy: 9
+        sell: 0.05
+      waxed_oxidized_copper_bars:
+        material: WAXED_OXIDIZED_COPPER_BARS
+        buy: 5
+        sell: 0.05
+      waxed_oxidized_copper_chain:
+        material: WAXED_OXIDIZED_COPPER_CHAIN
+        buy: 5
+        sell: 0.05
+      waxed_oxidized_copper_chest:
+        material: WAXED_OXIDIZED_COPPER_CHEST
+        buy: 25
+        sell: 0.05
+      waxed_oxidized_copper_golem_statue:
+        material: WAXED_OXIDIZED_COPPER_GOLEM_STATUE
+        buy: 25
+        sell: 0.05
+      waxed_oxidized_copper_lantern:
+        material: WAXED_OXIDIZED_COPPER_LANTERN
+        buy: 5
+        sell: 0.05
+      waxed_oxidized_lightning_rod:
+        material: WAXED_OXIDIZED_LIGHTNING_ROD
+        buy: 9
+        sell: 0.05
+      waxed_weathered_copper_bars:
+        material: WAXED_WEATHERED_COPPER_BARS
+        buy: 5
+        sell: 0.05
+      waxed_weathered_copper_chain:
+        material: WAXED_WEATHERED_COPPER_CHAIN
+        buy: 5
+        sell: 0.05
+      waxed_weathered_copper_chest:
+        material: WAXED_WEATHERED_COPPER_CHEST
+        buy: 25
+        sell: 0.05
+      waxed_weathered_copper_golem_statue:
+        material: WAXED_WEATHERED_COPPER_GOLEM_STATUE
+        buy: 25
+        sell: 0.05
+      waxed_weathered_copper_lantern:
+        material: WAXED_WEATHERED_COPPER_LANTERN
+        buy: 5
+        sell: 0.05
+      waxed_weathered_lightning_rod:
+        material: WAXED_WEATHERED_LIGHTNING_ROD
+        buy: 9
+        sell: 0.05
+      weathered_copper_bars:
+        material: WEATHERED_COPPER_BARS
+        buy: 5
+        sell: 0.05
+      weathered_copper_chain:
+        material: WEATHERED_COPPER_CHAIN
+        buy: 5
+        sell: 0.05
+      weathered_copper_chest:
+        material: WEATHERED_COPPER_CHEST
+        buy: 25
+        sell: 0.05
+      weathered_copper_golem_statue:
+        material: WEATHERED_COPPER_GOLEM_STATUE
+        buy: 25
+        sell: 0.05
+      weathered_copper_lantern:
+        material: WEATHERED_COPPER_LANTERN
+        buy: 5
+        sell: 0.05
+      weathered_lightning_rod:
+        material: WEATHERED_LIGHTNING_ROD
+        buy: 9
+        sell: 0.05
+      white_concrete_slab:
+        material: WHITE_CONCRETE_SLAB
+        buy: 12
+        sell: 0.05
+      white_concrete_stairs:
+        material: WHITE_CONCRETE_STAIRS
+        buy: 12
+        sell: 0.05
+      white_cushion:
+        material: WHITE_CUSHION
+        buy: 120
+        sell: 0.05
+      white_harness:
+        material: WHITE_HARNESS
+        buy: 120
+        sell: 9.6
+      white_wool_slab:
+        material: WHITE_WOOL_SLAB
+        buy: 32
+        sell: 0.05
+      white_wool_stairs:
+        material: WHITE_WOOL_STAIRS
+        buy: 32
+        sell: 0.05
+  page13:
+    items:
+      wildflowers:
+        material: WILDFLOWERS
+        buy: 10
+        sell: 0.8
+      wooden_spear:
+        material: WOODEN_SPEAR
+        buy: 3
+        sell: 0.45
+      yellow_concrete_slab:
+        material: YELLOW_CONCRETE_SLAB
+        buy: 12
+        sell: 0.05
+      yellow_concrete_stairs:
+        material: YELLOW_CONCRETE_STAIRS
+        buy: 12
+        sell: 0.05
+      yellow_cushion:
+        material: YELLOW_CUSHION
+        buy: 120
+        sell: 0.05
+      yellow_harness:
+        material: YELLOW_HARNESS
+        buy: 120
+        sell: 9.6
+      yellow_poplar_leaves:
+        material: YELLOW_POPLAR_LEAVES
+        buy: 5
+        sell: 0.05
+      yellow_wool_slab:
+        material: YELLOW_WOOL_SLAB
+        buy: 32
+        sell: 0.05
+      yellow_wool_stairs:
+        material: YELLOW_WOOL_STAIRS
+        buy: 32
+        sell: 0.05
+      zombie_nautilus_spawn_egg:
+        material: ZOMBIE_NAUTILUS_SPAWN_EGG
+        buy: 15000
+        sell: 100
