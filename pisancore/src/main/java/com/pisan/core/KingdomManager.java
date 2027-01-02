@@ -94,6 +94,10 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
     public Kingdom ownerOf(int province) { return province < 0 ? null : owner[province]; }
     public Collection<Kingdom> kingdoms() { return all.values(); }
     public War warOf(Kingdom k) { for (War w : wars) if (w.att == k || w.def == k) return w; return null; }
+    /** Baslamis savasi (hazirlik sayilmaz), yoksa null. */
+    War activeWar(UUID id) { Kingdom k = of(id); War w = k == null ? null : warOf(k); return w != null && w.active() ? w : null; }
+    /** Burasi savasan iki kralliktan birinin topragi mi. */
+    boolean field(War w, Location l) { Kingdom o = ownerOf(provinceAt(l)); return o != null && (o == w.att || o == w.def); }
     public boolean atWar(Kingdom a, Kingdom b) { War w = a == null ? null : warOf(a); return w != null && b != null && w.other(a) == b; }
 
     public int provinceAt(Location l) {
@@ -728,6 +732,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
     public void onDeathLoad(PlayerDeathEvent e) { if (plugin.smp().isSmp(e.getEntity().getWorld())) preload(of(e.getEntity().getUniqueId())); }
 
     private boolean centered(Kingdom k) { return k.center != null && plugin.smp().world().equals(k.center.getWorld()) && ownerOf(provinceAt(k.center)) == k; }
+    void preload(UUID id) { preload(of(id)); }
     private void preload(Kingdom k) {
         World w = plugin.smp().world();
         if (k == null || w == null || !centered(k) && k.capital < 0) return;

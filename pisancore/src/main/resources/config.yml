@@ -71,6 +71,7 @@ kingdoms:
   after-war-shield-hours: 24
   war-cost: 2000
   war-prepare-minutes: 5
+  war-spectate-minutes: 5      # savasta olen bu kadar dakika izleyici modunda savasi izler (0 = kapali)
   war-minutes: 45
   capture-seconds: 120         # tek kisiyle; fazla saldiran hizlandirir (en cok 3x), baskent 2 kat uzun
   capital-loot: 0.3            # baskent dusunce hazineden alinan pay

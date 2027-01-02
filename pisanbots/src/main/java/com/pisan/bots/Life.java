@@ -1735,7 +1735,7 @@ final class Life {
         if (d > 160 && (c == null || !mine(k, c) ? !mine(k, loc()) : Math.hypot(c.getX() - x, c.getZ() - z) + 120 < d)) muster(k);
     }
     private Player foeNear() {
-        return b.until(() -> { Player best = null; double d = 1e9; for (ServerPlayer p : me.level().players()) if (p != me && enemy(p) && p.isAlive() && p.distanceTo(me) < d && p.distanceTo(me) < 90) { d = p.distanceTo(me); best = p; } return Optional.ofNullable(best); }).orElse(null);
+        return b.until(() -> { Player best = null; double d = 1e9; for (ServerPlayer p : me.level().players()) if (p != me && !p.isSpectator() && enemy(p) && p.isAlive() && p.distanceTo(me) < d && p.distanceTo(me) < 90) { d = p.distanceTo(me); best = p; } return Optional.ofNullable(best); }).orElse(null);
     }
 
     /** Savas: hazirlikta silahlanip merkezde toplanir. Baslayinca topraga giren dusmanin ustune gider; dusman yoksa sinirdaki dusman bolgesini almaya calisir. */

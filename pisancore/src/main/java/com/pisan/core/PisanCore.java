@@ -42,6 +42,8 @@ public final class PisanCore extends JavaPlugin {
     private PickaxeManager pickaxe;
     private GearManager gear;
     private GhastRide ghasts;
+    private WarWatch warWatch;
+    public WarWatch warWatch() { return warWatch; }
     private PackManager pack;
     private CrateShow crateShow;
     private CosmeticManager cosmetics;
@@ -202,6 +204,9 @@ public final class PisanCore extends JavaPlugin {
         gear = new GearManager(this);
         reg(gear, "pisan");
         gear.start();
+        warWatch = new WarWatch(this);
+        Bukkit.getPluginManager().registerEvents(warWatch, this);
+        warWatch.start();
         ghasts = new GhastRide(this);
         Bukkit.getPluginManager().registerEvents(ghasts, this);
         ghasts.start();

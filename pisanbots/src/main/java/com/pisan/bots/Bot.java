@@ -107,6 +107,7 @@ final class Bot {
             return;
         }
         deadFor = 0;
+        if (body.isSpectator()) { nav.stop(); foe = null; cut = true; return; } // savasta oldu: suresi dolana kadar yalniz izler
         if (body.tickCount % 100 == 0 && working && !doing.equals("savas") && settled() && plugin.realm.war(plugin.realm.of(who.id)) != null) cut = true;
         if (body.tickCount % 20 == 0) watch();
         if (nav.view.level != body.level()) nav.view = new Cells.View(body.level());

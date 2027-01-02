@@ -71,6 +71,7 @@ public final class HomeManager implements Listener, CommandExecutor, TabComplete
     // ======================= bekleme + isinlanma =======================
     void warmup(Player p, String what, java.util.function.Supplier<Location> target) {
         if (plugin.combat() != null && plugin.combat().inCombat(p)) { p.sendMessage(pre() + "§cSavaştayken ışınlanamazsın."); return; }
+        if (plugin.warWatch().watching(p)) { p.sendMessage(pre() + "§cSavaşı izlerken ışınlanamazsın."); return; }
         cancelWarmup(p, null);
         int secs = plugin.getConfig().getInt("homes.warmup-seconds", 3);
         if (secs <= 0 || p.hasPermission("pisancore.admin")) { go(p, what, target.get()); return; }
@@ -86,6 +87,7 @@ public final class HomeManager implements Listener, CommandExecutor, TabComplete
 
     private void go(Player p, String what, Location to) {
         if (to == null) { p.sendMessage(pre() + "§cHedef bulunamadı."); return; }
+        if (plugin.warWatch().watching(p)) return; // beklerken savasta oldu
         p.setFallDistance(0);
         p.teleportAsync(to).thenAccept(ok -> { if (ok) p.sendMessage(pre() + "§a" + what + " §aışınlandın."); });
     }
@@ -168,6 +170,7 @@ public final class HomeManager implements Listener, CommandExecutor, TabComplete
                 Player t = plugin.peer(p, a[0]);
                 if (t == null || t.equals(p)) { p.sendMessage(pre() + "§cOyuncu bulunamadı."); return true; }
                 if (!inSmp(p) || !inSmp(t)) { p.sendMessage(pre() + "§cIşınlanma isteği için ikiniz de SMP dünyasında olmalısınız."); return true; }
+                if (plugin.warWatch().watching(t)) { p.sendMessage(pre() + "§c" + t.getName() + " savaşta öldü, şu an izleyici."); return true; }
                 tpa.put(t.getUniqueId(), new Req(p.getUniqueId(), c.equals("tpahere"), System.currentTimeMillis()));
                 p.sendMessage(pre() + "§a" + t.getName() + " oyuncusuna istek gönderildi. §8(60 sn)");
                 t.sendMessage(pre() + "§6" + p.getName() + (c.equals("tpahere") ? " §eseni yanına çağırıyor." : " §esana ışınlanmak istiyor.")
@@ -179,6 +182,7 @@ public final class HomeManager implements Listener, CommandExecutor, TabComplete
                 Player f = Bukkit.getPlayer(r.from());
                 if (f == null) { p.sendMessage(pre() + "§cOyuncu çıkmış."); return true; }
                 if (!inSmp(p) || !inSmp(f)) { p.sendMessage(pre() + "§cİkiniz de SMP'de olmalısınız."); return true; }
+                if (plugin.warWatch().watching(p) || plugin.warWatch().watching(f)) { p.sendMessage(pre() + "§cBiriniz savaşı izliyor, ışınlanılamaz."); return true; }
                 p.sendMessage(pre() + "§aİstek kabul edildi.");
                 if (r.here()) warmup(p, f.getName() + " yanına", f::getLocation);
                 else { f.sendMessage(pre() + "§a" + p.getName() + " isteğini kabul etti."); warmup(f, p.getName() + " yanına", p::getLocation); }

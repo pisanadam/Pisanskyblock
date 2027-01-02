@@ -109,6 +109,9 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
         return l == null ? spawn() : l;
     }
 
+    /** Olunce dogacagi yer: SMP'deki yatagi, yoksa krallik merkezi, o da yoksa rastgele. */
+    Location home(Player p) { Location bed = p.getRespawnLocation(); return bed != null && isSmp(bed.getWorld()) ? bed : spawn(p); }
+
     /** Dunyanin ortasi (hazir rastgele yer yoksa). */
     Location center() {
         Location l = world.getSpawnLocation().clone();
@@ -149,7 +152,8 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
     public void enter(Player p) {
         if (world == null) { p.sendMessage(pre() + "§cSMP dünyası henüz yüklenmedi."); return; }
         if (isSmp(p.getWorld())) { p.sendMessage(pre() + "§7Zaten SMP dünyasındasın."); return; }
-        Location to = last(p);
+        Location to = plugin.warWatch().entry(p);
+        if (to == null) to = last(p);
         boolean first = to == null;
         if (first) to = spawn(p);
         p.setFallDistance(0);
@@ -178,6 +182,8 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
         if (world == null) return;
         if (BossManager.arenaMode(e.getPlayer().getWorld()) != null) return; // boss arenasi kendi dogma noktasini kullanir
         boolean diedInSmp = isSmp(e.getPlayer().getWorld());
+        Location watch = diedInSmp ? plugin.warWatch().spot(e.getPlayer()) : null;
+        if (watch != null) { e.setRespawnLocation(watch); return; } // savasta oldu: once izler
         boolean toSmp = isSmp(e.getRespawnLocation().getWorld());
         if (diedInSmp && (!toSmp || !e.isBedSpawn() && !e.isAnchorSpawn())) { // SMP'de yatak yoksa rastgele bir yer
             Location home = plugin.kingdoms() == null ? null : plugin.kingdoms().spawnSpot(e.getPlayer().getUniqueId());
@@ -197,8 +203,7 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
         } else if (cause == PlayerTeleportEvent.TeleportCause.END_PORTAL) {
             if (w.equals(world)) { if (end == null) return null; endPlatform(); return new Location(end, 100.5, 49, 0.5, 90, 0); }
             if (end != null && w.equals(end)) {
-                Location bed = p == null ? null : p.getRespawnLocation();
-                return bed != null && isSmp(bed.getWorld()) ? bed : p == null ? spawn() : spawn(p);
+                return p == null ? spawn() : home(p);
             }
         }
         return null;
