@@ -389,7 +389,7 @@ public final class BossLands implements Listener, CommandExecutor, TabCompleter 
         e.getDrops().clear(); e.setDroppedExp(m.called ? 0 : 4 + m.level * 2);
         Player p = e.getEntity().getKiller();
         if (p != null && !m.called && r.nextDouble() * 100 < cfg("creatures.key-chance", .8) * m.level * (plugin.ranks() == null ? 1 : plugin.ranks().keyMult(p.getUniqueId(), InventoryManager.SMP))) { // seviye arttikca hem sans hem anahtar iyilesir
-            String found = KEYS[m.level - 1], key = plugin.generator().rankUp(p, InventoryManager.SMP, found);
+            String found = KEYS[m.level - 1], key = plugin.generator().rankUp(p.getUniqueId(), InventoryManager.SMP, found);
             plugin.giveKey(p.getUniqueId(), InventoryManager.SMP, key, 1);
             p.sendMessage(pre() + e.getEntity().getCustomName() + " §eanahtar düşürdü: " + PisanCore.color(plugin.crates().keyName(plugin.crates().crate(key)) + (key.equals(found) ? "" : GeneratorListener.UP)));
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, .8f, 1.5f);

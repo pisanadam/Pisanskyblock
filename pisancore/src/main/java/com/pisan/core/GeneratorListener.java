@@ -132,11 +132,10 @@ public final class GeneratorListener implements Listener {
      */
     public ItemStack rollKey(Player p, double mult) {
         String mode = plugin.store().mode(p.getUniqueId());
-        Key k = rollKeyDef(mode, mult * (plugin.ranks() == null ? 1 : plugin.ranks().keyMult(p.getUniqueId(), mode)));
+        Key k = rollKeyDef(mode, mult * rankMult(p.getUniqueId(), mode));
         if (k == null) return null;
-        String up = rankUp(p, mode, k.id());
-        boolean better = !up.equals(k.id());
-        if (better) for (Key x : keys) if (x.id().equals(up)) k = x;
+        Key found = k; k = upgrade(p.getUniqueId(), mode, k);
+        boolean better = k != found;
         CrateManager.Crate crate = plugin.crates().crate(k.id());
         if (crate == null) return null;
         String pre = plugin.getConfig().getString("messages.prefix", "");
@@ -149,9 +148,12 @@ public final class GeneratorListener implements Listener {
 
     static final String UP = " &8(&erütben sayesinde bir üst anahtar!&8)";
 
+    private double rankMult(UUID p, String mode) { return plugin.ranks() == null ? 1 : plugin.ranks().keyMult(p, mode); }
+    private Key upgrade(UUID p, String mode, Key k) { String up = rankUp(p, mode, k.id()); for (Key x : keys) if (!up.equals(k.id()) && x.id().equals(up)) return x; return k; }
+
     /** Oyuncunun rutbesine gore bulunan anahtar bazen bir ust kasaninkine doner. */
-    String rankUp(Player p, String mode, String id) {
-        if (plugin.ranks() == null || ThreadLocalRandom.current().nextDouble() * 100 >= plugin.ranks().keyUp(p.getUniqueId(), mode)) return id;
+    String rankUp(UUID p, String mode, String id) {
+        if (plugin.ranks() == null || ThreadLocalRandom.current().nextDouble() * 100 >= plugin.ranks().keyUp(p, mode)) return id;
         List<Key> sorted = new ArrayList<>(keys);
         sorted.sort(Comparator.comparingDouble(Key::chance).reversed()); // degersizden degerliye
         for (int i = 0; i + 1 < sorted.size(); i++) if (sorted.get(i).id().equals(id)) { String n = sorted.get(i + 1).id(); return plugin.crates().crate(n) == null ? id : n; }
@@ -160,11 +162,12 @@ public final class GeneratorListener implements Listener {
 
     /** Minyon icin anahtar zari: cikarsa kasa id'si (sahibine bildirim + nadirse duyuru). */
     public String rollKeyForMinion(String mode, java.util.UUID owner, String ownerName, String minionName, double mult) {
-        Key k = rollKeyDef(mode, mult);
-        if (k == null || plugin.crates().crate(k.id()) == null) return null;
+        Key found = rollKeyDef(mode, mult * rankMult(owner, mode));
+        if (found == null || plugin.crates().crate(found.id()) == null) return null;
+        Key k = upgrade(owner, mode, found);
         String pre = plugin.getConfig().getString("messages.prefix", "");
         Player o = plugin.in(mode, owner);
-        if (o != null) o.sendMessage(PisanCore.color(pre + minionName + " &eminyonun &f" + k.name() + " &ebuldu! &7(minyon deposunda)"));
+        if (o != null) o.sendMessage(PisanCore.color(pre + minionName + " &eminyonun &f" + k.name() + " &ebuldu! &7(minyon deposunda)" + (k == found ? "" : UP)));
         if (k.broadcast()) plugin.broadcast(mode, PisanCore.color(pre + "&6" + ownerName + " &eadlı oyuncunun minyonu &f" + k.name() + " &ebuldu!"));
         return k.id();
     }

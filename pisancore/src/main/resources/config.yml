@@ -102,7 +102,7 @@ auction:
 
 # Rutbeler: sira onemli. hours = gereken oynama suresi, cost = coin.
 # homes = SMP ev hakki, minions = ek minyon hakki, daily-mult = gunluk odul carpani
-# key-mult = oyuncunun anahtar bulma sansi carpani, key-up = bulunan anahtarin bir ust kasaninkine donusme ihtimali (%); minyonlara uygulanmaz
+# key-mult = oyuncunun anahtar bulma sansi carpani, key-up = bulunan anahtarin bir ust kasaninkine donusme ihtimali (%); minyonlari da bu rutbeyi kullanir
 ranks:
   caylak: { prefix: "&7[Çaylak]",  icon: WOODEN_SWORD,    hours: 0,   cost: 0,       homes: 3, minions: 0, daily-mult: 1.0, key-mult: 1.0, key-up: 0 }
   oyuncu: { prefix: "&a[Oyuncu]",  icon: STONE_SWORD,     hours: 5,   cost: 10000,   homes: 4, minions: 1, daily-mult: 1.25, key-mult: 1.1, key-up: 5 }

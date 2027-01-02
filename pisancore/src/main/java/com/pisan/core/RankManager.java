@@ -111,7 +111,7 @@ public final class RankManager implements Listener, CommandExecutor, TabComplete
     public int homes(UUID id) { return rank(id, InventoryManager.SMP).homes(); }
     public int minionBonus(UUID id, String mode) { return rank(id, mode).minions(); }
     public double dailyMult(UUID id) { return rank(id).dailyMult(); }
-    /** Oyuncunun buldugu anahtarlar icin: sans carpani ve anahtarin bir ust kasaninkine donusme ihtimali (%). Minyonlara uygulanmaz. */
+    /** Oyuncunun buldugu anahtarlar icin: sans carpani ve anahtarin bir ust kasaninkine donusme ihtimali (%). Minyonlari da sahibinin rutbesini kullanir. */
     public double keyMult(UUID id, String mode) { return rank(id, mode).keyMult(); }
     public double keyUp(UUID id, String mode) { return rank(id, mode).keyUp(); }
 
