@@ -59,7 +59,7 @@ Ada koruma alanı: 500x500 (protection-range 250).
 | `/harita` veya **SHIFT + F** | SMP dünya haritası (6400 bölge) |
 | `/rehber` | SMP yönlendirmesi: sıradaki adımlar (ödül, ev, 5.000 Coin, krallık, ilk toprak). SMP'ye girişte ve 10 dakikada bir sohbete de yazılır; `/rehber kapat`, `/rehber ac` |
 | `/krallik` (`/kr`) | SMP krallığı: kur, bölge al, hazine, ittifak, savaş |
-| `/rutbe` | Bulunduğun modun rütbeleri (Çaylak → Oyuncu → Usta → Elit → Efsane): oynama süresi + coin. Sohbet etiketi, günlük ödül çarpanı; ikisi de ek minyon, SMP rütbesi ayrıca ev hakkı verir |
+| `/rutbe` | Bulunduğun modun rütbeleri (Çaylak → Oyuncu → Usta → Elit → Efsane): oynama süresi + coin. Sohbet etiketi, günlük ödül çarpanı, daha çok ve daha değerli anahtar (`key-mult`, `key-up`); ikisi de ek minyon, SMP rütbesi ayrıca ev hakkı verir |
 | `/klan` | Klan: `kur <isim> <etiket>` (10.000 Coin), `davet`, `kabul`, `red`, `ayril`, `at`, `lider`, `sil`, `sohbet`, `liste`, `sira`, `bilgi`. `/kc <mesaj>` klan sohbeti. Klan üyeleri birbirine vuramaz |
 | `/sethome [ad]`, `/home [ad]`, `/delhome`, `/homes` | SMP evleri (rütbeye göre 3–8) |
 | `/tpa`, `/tpahere`, `/tpkabul`, `/tpred` | SMP'de oyuncuya ışınlanma isteği |

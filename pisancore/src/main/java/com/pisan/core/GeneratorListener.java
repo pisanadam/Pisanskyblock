@@ -131,16 +131,31 @@ public final class GeneratorListener implements Listener {
      * Cikarsa anahtar esyasini dondurur ve mesaj/duyuru yapar; cikmazsa null.
      */
     public ItemStack rollKey(Player p, double mult) {
-        Key k = rollKeyDef(plugin.store().mode(p.getUniqueId()), mult);
+        String mode = plugin.store().mode(p.getUniqueId());
+        Key k = rollKeyDef(mode, mult * (plugin.ranks() == null ? 1 : plugin.ranks().keyMult(p.getUniqueId(), mode)));
         if (k == null) return null;
+        String up = rankUp(p, mode, k.id());
+        boolean better = !up.equals(k.id());
+        if (better) for (Key x : keys) if (x.id().equals(up)) k = x;
         CrateManager.Crate crate = plugin.crates().crate(k.id());
         if (crate == null) return null;
         String pre = plugin.getConfig().getString("messages.prefix", "");
-        p.sendMessage(PisanCore.color(pre + plugin.getConfig().getString("messages.key-drop", "").replace("%key%", k.name())));
+        p.sendMessage(PisanCore.color(pre + plugin.getConfig().getString("messages.key-drop", "").replace("%key%", k.name()) + (better ? UP : "")));
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.4f);
         if (k.broadcast()) plugin.broadcast(plugin.store().mode(p.getUniqueId()), PisanCore.color(pre + plugin.getConfig().getString("messages.key-broadcast", "")
                 .replace("%player%", p.getName()).replace("%key%", k.name())));
         return plugin.crates().keyItem(crate, 1);
+    }
+
+    static final String UP = " &8(&erütben sayesinde bir üst anahtar!&8)";
+
+    /** Oyuncunun rutbesine gore bulunan anahtar bazen bir ust kasaninkine doner. */
+    String rankUp(Player p, String mode, String id) {
+        if (plugin.ranks() == null || ThreadLocalRandom.current().nextDouble() * 100 >= plugin.ranks().keyUp(p.getUniqueId(), mode)) return id;
+        List<Key> sorted = new ArrayList<>(keys);
+        sorted.sort(Comparator.comparingDouble(Key::chance).reversed()); // degersizden degerliye
+        for (int i = 0; i + 1 < sorted.size(); i++) if (sorted.get(i).id().equals(id)) { String n = sorted.get(i + 1).id(); return plugin.crates().crate(n) == null ? id : n; }
+        return id;
     }
 
     /** Minyon icin anahtar zari: cikarsa kasa id'si (sahibine bildirim + nadirse duyuru). */

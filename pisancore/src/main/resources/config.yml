@@ -102,12 +102,13 @@ auction:
 
 # Rutbeler: sira onemli. hours = gereken oynama suresi, cost = coin.
 # homes = SMP ev hakki, minions = ek minyon hakki, daily-mult = gunluk odul carpani
+# key-mult = oyuncunun anahtar bulma sansi carpani, key-up = bulunan anahtarin bir ust kasaninkine donusme ihtimali (%); minyonlara uygulanmaz
 ranks:
-  caylak: { prefix: "&7[Çaylak]",  icon: WOODEN_SWORD,    hours: 0,   cost: 0,       homes: 3, minions: 0, daily-mult: 1.0 }
-  oyuncu: { prefix: "&a[Oyuncu]",  icon: STONE_SWORD,     hours: 5,   cost: 10000,   homes: 4, minions: 1, daily-mult: 1.25 }
-  usta:   { prefix: "&b[Usta]",    icon: IRON_SWORD,      hours: 20,  cost: 50000,   homes: 5, minions: 2, daily-mult: 1.5 }
-  elit:   { prefix: "&d[Elit]",    icon: DIAMOND_SWORD,   hours: 50,  cost: 200000,  homes: 6, minions: 3, daily-mult: 1.75 }
-  efsane: { prefix: "&6[Efsane]",  icon: NETHERITE_SWORD, hours: 100, cost: 750000,  homes: 8, minions: 4, daily-mult: 2.0 }
+  caylak: { prefix: "&7[Çaylak]",  icon: WOODEN_SWORD,    hours: 0,   cost: 0,       homes: 3, minions: 0, daily-mult: 1.0, key-mult: 1.0, key-up: 0 }
+  oyuncu: { prefix: "&a[Oyuncu]",  icon: STONE_SWORD,     hours: 5,   cost: 10000,   homes: 4, minions: 1, daily-mult: 1.25, key-mult: 1.1, key-up: 5 }
+  usta:   { prefix: "&b[Usta]",    icon: IRON_SWORD,      hours: 20,  cost: 50000,   homes: 5, minions: 2, daily-mult: 1.5, key-mult: 1.2, key-up: 10 }
+  elit:   { prefix: "&d[Elit]",    icon: DIAMOND_SWORD,   hours: 50,  cost: 200000,  homes: 6, minions: 3, daily-mult: 1.75, key-mult: 1.35, key-up: 15 }
+  efsane: { prefix: "&6[Efsane]",  icon: NETHERITE_SWORD, hours: 100, cost: 750000,  homes: 8, minions: 4, daily-mult: 2.0, key-mult: 1.5, key-up: 25 }
 
 clans:
   create-cost: 10000

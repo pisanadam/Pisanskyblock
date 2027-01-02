@@ -29,7 +29,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class RankManager implements Listener, CommandExecutor, TabCompleter {
 
-    public record Rank(String id, String prefix, Material icon, double hours, double cost, int homes, int minions, double dailyMult) { }
+    public record Rank(String id, String prefix, Material icon, double hours, double cost, int homes, int minions, double dailyMult,
+                       double keyMult, double keyUp) { }
 
     private final PisanCore plugin;
     private final File file;
@@ -68,9 +69,10 @@ public final class RankManager implements Listener, CommandExecutor, TabComplete
             ConfigurationSection r = cs.getConfigurationSection(id);
             Material icon = Material.matchMaterial(r.getString("icon", "PAPER"));
             ranks.add(new Rank(id, r.getString("prefix", "&7[" + id + "]"), icon == null ? Material.PAPER : icon,
-                    r.getDouble("hours"), r.getDouble("cost"), r.getInt("homes", 3), r.getInt("minions", 0), r.getDouble("daily-mult", 1.0)));
+                    r.getDouble("hours"), r.getDouble("cost"), r.getInt("homes", 3), r.getInt("minions", 0), r.getDouble("daily-mult", 1.0),
+                    r.getDouble("key-mult") <= 0 ? 1 : r.getDouble("key-mult"), r.getDouble("key-up"))); // dosyada yoksa jar icindeki varsayilan
         }
-        if (ranks.isEmpty()) ranks.add(new Rank("caylak", "&7[Çaylak]", Material.WOODEN_SWORD, 0, 0, 3, 0, 1.0));
+        if (ranks.isEmpty()) ranks.add(new Rank("caylak", "&7[Çaylak]", Material.WOODEN_SWORD, 0, 0, 3, 0, 1.0, 1.0, 0));
         sky.clear(); smp.clear(); smpPlay.clear();
         if (file.exists()) {
             YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
@@ -109,6 +111,9 @@ public final class RankManager implements Listener, CommandExecutor, TabComplete
     public int homes(UUID id) { return rank(id, InventoryManager.SMP).homes(); }
     public int minionBonus(UUID id, String mode) { return rank(id, mode).minions(); }
     public double dailyMult(UUID id) { return rank(id).dailyMult(); }
+    /** Oyuncunun buldugu anahtarlar icin: sans carpani ve anahtarin bir ust kasaninkine donusme ihtimali (%). Minyonlara uygulanmaz. */
+    public double keyMult(UUID id, String mode) { return rank(id, mode).keyMult(); }
+    public double keyUp(UUID id, String mode) { return rank(id, mode).keyUp(); }
 
     /** Oyuncunun o modda oynadigi saat. */
     public double hours(OfflinePlayer p, String mode) {
@@ -140,6 +145,8 @@ public final class RankManager implements Listener, CommandExecutor, TabComplete
             if (isSmp(mode)) lore.add(" &7• SMP ev hakkı: &f" + r.homes());
             if (r.minions() > 0) lore.add(" &7• Ek minyon hakkı: &f+" + r.minions());
             lore.add(" &7• Günlük ödül: &fx" + r.dailyMult());
+            if (r.keyMult() != 1) lore.add(" &7• Anahtar bulma şansı: &fx" + r.keyMult());
+            if (r.keyUp() > 0) lore.add(" &7• Anahtarın bir üst kasaya çıkma şansı: &f%" + PisanCore.fmt(r.keyUp()));
             lore.add("");
             if (i < cur) lore.add("&8Geçildi");
             else if (i == cur) lore.add("&a&lŞU ANKİ RÜTBEN");
