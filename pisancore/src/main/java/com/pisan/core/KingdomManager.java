@@ -381,7 +381,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         if (from >= 0 && k == old) { p.sendActionBar("§7⚑ " + (k == null ? "§fSahipsiz" : k.title()) + " §8• §f" + map().name(id)); return; }
         if (bossLand(id)) return; // girisi BossLands yazar
         if (k == null) { p.sendActionBar("§7Sahipsiz topraklar §8• §f" + map().name(id)); return; }
-        String rel = k == mine ? "§aKendi toprağın" : atWar(mine, k) ? "§4§lDÜŞMAN TOPRAĞI" : mine != null && mine.allies.contains(key(k.name)) ? "§bMüttefik toprağı" : "§7Yabancı toprak";
+        String rel = k == mine ? "§aKendi toprağın" : atWar(mine, k) ? raids(p, k) ? "§4§lDÜŞMAN TOPRAĞI §c(her şey serbest)" : "§4§lDÜŞMAN TOPRAĞI" : mine != null && mine.allies.contains(key(k.name)) ? "§bMüttefik toprağı" : "§7Yabancı toprak";
         p.sendTitle(k.title(), rel + " §8• §f" + map().name(id) + (id == k.capital ? " §6★ Başkent" : ""), 5, 30, 10);
     }
 
@@ -442,7 +442,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
             w.bar.setProgress(clamp(left / Math.max(1, cfg("war-prepare-minutes", 5) * 60)));
             return;
         }
-        if (!w.announced) { w.announced = true; announce("§4§l⚔ SAVAŞ BAŞLADI! " + vs + " §7Düşman bölgelerine girip dur, bölgeyi ele geçir!"); }
+        if (!w.announced) { w.announced = true; announce("§4§l⚔ SAVAŞ BAŞLADI! " + vs + " §7Düşman bölgelerine girip dur, bölgeyi ele geçir! §cSavaş bitene kadar düşman toprağında kırmak, koymak ve sandık açmak serbest."); }
         if (now >= w.end) { endWar(w, "Süre doldu, " + vs + " §7savaşı ateşkesle bitti. Alınan bölgeler alanda kalır.", null); return; }
         w.bar.setColor(BarColor.RED);
         w.bar.setTitle(vs + " §7kalan: §f" + Util.time((w.end - now) / 1000) + " §8| §7" + w.killsA + " - " + w.killsD);
@@ -528,7 +528,16 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
     public boolean canBuild(Player p, Location l) {
         if (p.getUniqueId().equals(ballUser)) return true;
         Kingdom k = ownerOf(provinceAt(l));
-        return k == null || k.members.contains(p.getUniqueId()) || p.hasPermission("pisancore.admin");
+        return k == null || k.members.contains(p.getUniqueId()) || raids(p, k) || p.hasPermission("pisancore.admin");
+    }
+
+    /** Hazirlik bitip savas basladiysa iki krallik birbirinin topraginda sahipsiz arazideki gibi serbesttir (kirma, koyma, sandik, TNT). Botlar haric: yol acarken ev yikmasinlar. */
+    private boolean raids(Player p, Kingdom o) {
+        Kingdom k = of(p.getUniqueId()); War w = k == null ? null : warOf(k);
+        return w != null && w.other(k) == o && w.active() && System.currentTimeMillis() < w.end && !bot(p);
+    }
+    private static boolean bot(Player p) {
+        try { return p.getClass().getMethod("getHandle").invoke(p).getClass().getName().startsWith("com.pisan.bots."); } catch (ReflectiveOperationException ex) { return false; }
     }
 
     private boolean canUse(Player p, Location l) {
@@ -615,7 +624,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
     }
 
     private void explode(List<Block> blocks, Player by) {
-        blocks.removeIf(b -> { Kingdom k = ownerOf(provinceAt(b.getLocation())); return k != null && (by == null || !k.members.contains(by.getUniqueId())); });
+        blocks.removeIf(b -> { Kingdom k = ownerOf(provinceAt(b.getLocation())); return k != null && (by == null || !k.members.contains(by.getUniqueId()) && !raids(by, k)); });
     }
 
     @EventHandler(ignoreCancelled = true) public void onExplode(EntityExplodeEvent e) { explode(e.blockList(), source(e.getEntity())); }
