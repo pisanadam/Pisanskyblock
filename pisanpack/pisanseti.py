@@ -158,6 +158,6 @@ def toplar():
             for z, h in ((-3.6, 7), (-1.6, 8.4), (.4, 8), (2.4, 7.2), (4.2, 6.2)): s.box(-.9, 2, z - 1.1, .9, h, z + 1, 'yele')
             s.box(-.8, 5, -5.2, .8, 6.6, -4.2, 'yele')
         else: s.box(-1.2, 5.6, -1.2, 1.2, 6.9, 1.2, 'altin')                                                                                                 # bos: tepe dugmesi
-        model('at_topu_dolu' if dolu else 'at_topu', s, 'heart_of_the_sea', center=(0, 0, 0), disp={'firstperson_righthand': T((0, 170, 0), (-1.5, 4.2, 0), .34), 'firstperson_lefthand': T((0, 190, 0), (-1.5, 4.2, 0), .34)})
+        model('at_topu_dolu' if dolu else 'at_topu', s, 'heart_of_the_sea', center=(0, 0, 0), disp={'firstperson_righthand': T((0, 170, 0), (-1, 3.8, 0), .27), 'firstperson_lefthand': T((0, 190, 0), (-1, 3.8, 0), .27)})
 
 def all(): tools(); bows(); armor(); worn(); kasa(); toplar()
