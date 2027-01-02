@@ -272,6 +272,7 @@ final class Bot {
         boolean pvp = foe instanceof Player;
         boolean flee = !pvp ? (hp() < 0.35 || !armed && hp() < 0.55 && !who.brave) : hp() < 0.28 && !who.brave;
         if (foe instanceof Creeper c && c.getSwellDir() > 0 && d < 5) flee = true;
+        if (hp() < 0.45 && hands.apple()) { eating = true; fighting = false; return true; }
         if (!pvp && shield(d)) return true;
         if (!fighting) { fighting = true; nav.hands.stop(); hands.weapon(); strafe = ThreadLocalRandom.current().nextBoolean() ? 1 : -1; }
         foeFor++;

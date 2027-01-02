@@ -160,7 +160,7 @@ final class Life {
         return c;
     }
     private Job forced(String f) {
-        return new Job(f, 1, switch (f) { case "maden" -> this::mineTrip; case "odun" -> () -> chopSome(24); case "tarla" -> this::farmWork; case "balik" -> this::fish; case "av" -> this::hunt; case "gezi", "uzak" -> this::explore; case "kazma" -> this::mineTrip; case "aksesuar" -> this::treat; case "pazar" -> this::market; case "depo" -> this::depot; case "misafir" -> this::drop; case "afk" -> this::away; case "alim" -> this::bargain; case "ziyaret" -> this::visit; case "krallik", "savasac" -> this::politics; case "dinlen" -> this::rest; case "don" -> this::goHome; case "uyku" -> this::sleepNight; default -> this::buildJob; });
+        return new Job(f, 1, switch (f) { case "maden" -> this::mineTrip; case "odun" -> () -> chopSome(24); case "tarla" -> this::farmWork; case "balik" -> this::fish; case "av" -> this::hunt; case "gezi", "uzak" -> this::explore; case "kazma" -> this::mineTrip; case "aksesuar" -> this::treat; case "pazar" -> this::market; case "depo" -> this::depot; case "misafir" -> this::drop; case "afk" -> this::away; case "alim" -> this::bargain; case "zengin" -> this::chores; case "kasa" -> this::crates; case "ziyaret" -> this::visit; case "krallik", "savasac" -> this::politics; case "dinlen" -> this::rest; case "don" -> this::goHome; case "uyku" -> this::sleepNight; default -> this::buildJob; });
     }
     private void add(List<Job> l, String n, double w, Runnable r) { l.add(new Job(n, w, r)); }
     private boolean cooling(String n) { return cool.getOrDefault(n, 0L) > System.currentTimeMillis(); }
@@ -474,10 +474,10 @@ final class Life {
     private void outfit() {
         long now = System.currentTimeMillis(); if (realm.coins(who.id) < 700 || now < nextShop) return;
         List<Runnable> want = new ArrayList<>();
-        for (String t : List.of("PICKAXE", "SWORD", "AXE")) if (tier(t) < 3) want.add(() -> buy(Material.valueOf("IRON_" + t), 1));
+        for (String t : List.of("PICKAXE", "SWORD", "AXE")) if (tier(t) < 3) want.add(() -> { if (!(afford(Material.valueOf("DIAMOND_" + t)) && buy(Material.valueOf("DIAMOND_" + t), 1))) buy(Material.valueOf("IRON_" + t), 1); });
         for (String part : List.of("CHESTPLATE", "HELMET", "LEGGINGS", "BOOTS")) {
             ItemStack cur = b.player().getInventory().getItem(slotOf(part)); if (cur != null && !cur.getType().isAir()) continue;
-            Material m = Material.valueOf("IRON_" + part); want.add(() -> { if (hands.count(m) > 0 || buy(m, 1)) put(m, part); });
+            Material d = Material.valueOf("DIAMOND_" + part), m = hands.count(d) > 0 || afford(d) ? d : Material.valueOf("IRON_" + part); want.add(() -> { if (hands.count(m) > 0 || buy(m, 1)) put(m, part); });
         }
         if (b.player().getInventory().getItemInOffHand().getType().isAir()) want.add(() -> { if (hands.count(Material.SHIELD) > 0 || buy(Material.SHIELD, 1)) b.main(() -> { var v = b.player().getInventory(); int s = hands.find(i -> i.getType() == Material.SHIELD); if (s >= 0) { v.setItemInOffHand(v.getItem(s)); v.setItem(s, null); } }); });
         if (tier("SHOVEL") < 2) want.add(() -> buy(Material.STONE_SHOVEL, 1));
@@ -490,7 +490,57 @@ final class Life {
     private static int slotOf(String part) { return 36 + List.of("BOOTS", "LEGGINGS", "CHESTPLATE", "HELMET").indexOf(part); }
     private void put(Material m, String part) {
         b.sleep(8); var inv = b.player().getInventory();
-        b.main(() -> { int s = hands.find(x -> x.getType() == m); if (s < 0) return; inv.setItem(slotOf(part), inv.getItem(s)); inv.setItem(s, null); b.player().getWorld().playSound(b.player().getLocation(), org.bukkit.Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 1f); });
+        b.main(() -> { int s = hands.find(x -> x.getType() == m); if (s < 0) return; ItemStack old = inv.getItem(slotOf(part)); inv.setItem(slotOf(part), inv.getItem(s)); inv.setItem(s, old); b.player().getWorld().playSound(b.player().getLocation(), org.bukkit.Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 1f); });
+    }
+    /** Kesesine gore ucuz mu: paranin sekizde birinden azsa luks sayilmaz. */
+    private boolean afford(Material m) { double p = shop.price(m); return p > 0 && p < (realm.coins(who.id) - 1500) * 0.125; }
+    private long nextBetter;
+    /** Parasi cok olan demirle yetinmez: aletini, silahini, zirhini birer ikiser elmasa cevirir, altin elma tasir. */
+    private void better() {
+        long now = System.currentTimeMillis(); boolean f = force("zengin"); if (!smp() || b.foe != null || hands.free() < 2 || !f && now < nextBetter) return;
+        nextBetter = now + 5 * 60_000L + rnd.nextInt(10 * 60_000);
+        List<Runnable> l = new ArrayList<>();
+        for (String t : List.of("SWORD", "PICKAXE", "AXE")) { Material m = Material.valueOf("DIAMOND_" + t); if (tier(t) < 4 && afford(m)) l.add(() -> { if (buy(m, 1)) mem.event("elmasset", Talk.item(1, m)); }); }
+        for (String part : List.of("CHESTPLATE", "LEGGINGS", "HELMET", "BOOTS")) {
+            Material m = Material.valueOf("DIAMOND_" + part); ItemStack cur = b.player().getInventory().getItem(slotOf(part));
+            if (rank(cur) < rank(new ItemStack(m)) && afford(m)) l.add(() -> { if (buy(m, 1)) { put(m, part); mem.event("elmasset", Talk.item(1, m)); } });
+        }
+        if (hands.count(Material.GOLDEN_APPLE) < 2 && afford(Material.GOLDEN_APPLE)) l.add(() -> buy(Material.GOLDEN_APPLE, 2));
+        if (!f) Collections.shuffle(l, rnd);
+        int n = f ? l.size() : 1 + rnd.nextInt(2); for (Runnable x : l.subList(0, Math.min(n, l.size()))) { x.run(); b.sleep(10 + rnd.nextInt(30)); }
+        if (!l.isEmpty()) b.plugin.debug(b, "guclendi: " + Math.min(n, l.size()) + " parca, coin " + (long) realm.coins(who.id));
+    }
+    /** /pisan: cok zengin olan Pisan setini ya da kilicini bir saatligine alir; savasta daha kolay kiyar. */
+    private void luxury(boolean war) {
+        double coins = realm.coins(who.id), set = realm.core.getConfig().getDouble("pisan-set.prices.set", 30000), sword = realm.core.getConfig().getDouble("pisan-set.prices.kilic", 10000), k = war ? 1.3 : 4; boolean f = force("zengin");
+        if (!smp() || b.foe != null || hands.free() < 5 || coins < sword * k || who.king() && kingdom() == null || !war && !f && (!since("pisanzamani", 6 * 3_600_000L) || rnd.nextInt(4) > 0) || !since("pisanzamani", 50 * 60_000L) || b.until - System.currentTimeMillis() < 30 * 60_000L) return;
+        boolean full = coins >= set * k; cmd("pisan"); b.sleep(30 + rnd.nextInt(60));
+        if (!click(i -> label(i).equals(full ? "Tüm Zırh Seti" : "Pisan Kılıç"))) { close(); return; }
+        b.sleep(10); close(); if (realm.coins(who.id) > coins - 1000) return;
+        mark("pisanzamani"); mem.event("elmasset", full ? "Pisan seti" : "Pisan kılıç"); dress(); b.plugin.debug(b, "pisan aldi: " + (full ? "set" : "kilic"));
+    }
+    private static boolean timed(ItemStack it) { return lore(it).contains("Bitiş: "); }
+
+    private volatile String win;
+    /** /kasa: biriken anahtarlariyla kasa acar, cikani kusanir. */
+    private void crates() {
+        boolean f = force("kasa"); int keys = b.until(() -> { int n = 0; for (ItemStack i : b.player().getInventory().getStorageContents()) if (i != null && realm.core.crates().keyId(i) != null) n += i.getAmount(); return n; });
+        if (keys == 0 || !smp() || b.foe != null || hands.free() < 2 || !f && cooling("kasa")) return;
+        cool.put("kasa", System.currentTimeMillis() + 15 * 60_000L + rnd.nextInt(25 * 60_000));
+        cmd("kasa"); b.sleep(30 + rnd.nextInt(50)); int n = 0; double rare = 101; String best = null; StringBuilder all = new StringBuilder();
+        for (; n < 12 && hands.free() > 1 && b.foe == null; n++) {
+            win = null; if (!click(i -> java.util.regex.Pattern.compile("Anahtarın: [1-9]").matcher(lore(i)).find())) break;
+            b.sleep(25 + rnd.nextInt(40)); String w = win; if (w == null) continue;
+            var m = java.util.regex.Pattern.compile(".*» (.+) \\(%([\\d.]+)\\)$").matcher(w.trim()); if (!m.find()) continue;
+            all.append(m.group(1)).append(", "); String t = b.until(() -> Optional.ofNullable(prize(m.group(1)))).orElse(null); double c = Double.parseDouble(m.group(2));
+            if (t != null && c < rare) { rare = c; best = t; }
+        }
+        close(); if (n == 0) return;
+        if (best != null) mem.event("kasa", best); dress(); b.plugin.debug(b, "kasa acti: " + n + "/" + keys + " " + all);
+    }
+    private String prize(String name) {
+        for (var c : realm.core.crates().crates()) for (var x : c.rewards()) if (bare(realm.core.crates().rewardName(x)).equals(name)) return x.item() != null ? Talk.item(x.item().getAmount(), x.item().getType()) : x.coins() > 0 ? (long) x.coins() + " coin" : null;
+        return null;
     }
     private void tools() {
         outfit();
@@ -717,15 +767,20 @@ final class Life {
         Material m = it.getType(); String n = m.name(); int k = seen.merge(m, it.getAmount(), Integer::sum);
         if (!Craft.plain(it)) return true;
         if (plan != null || k <= 64 && unfinished()) for (Plans.Cell c : need) if (c.m == m) return true;
-        if (n.endsWith("_PICKAXE") || n.endsWith("_AXE") || n.endsWith("_SWORD") || n.endsWith("_SHOVEL") || n.endsWith("_HOE")) return k <= 1 && !(n.startsWith("WOODEN") && k <= 1 && own(n.substring(7)) > 1) && !(n.startsWith("STONE") && own(n.substring(6)) > 2);
+        if (gear(it, false) > 0) { if (rank(it) < bestOf(n.substring(n.lastIndexOf('_') + 1))) { seen.merge(m, -it.getAmount(), Integer::sum); return false; } return k <= 1; }
+        if (n.endsWith("_HOE")) return k <= 1;
         if (Hands.food(m) > 0 || smelted(m) != null) return k <= 32;
         return switch (m) {
-            case DIRT -> k <= 48; case COBBLESTONE -> k <= 192; case COBBLED_DEEPSLATE -> k <= 32; case ANDESITE, DIORITE, GRANITE, SAND, GRAVEL, STONE, GLASS, SHEARS, WHITE_WOOL -> k <= 64; case COAL -> k <= 48; case IRON_INGOT, RAW_IRON, DIAMOND, STICK, TORCH, CRAFTING_TABLE, FURNACE, FISHING_ROD, WHEAT_SEEDS, WHEAT, WATER_BUCKET, BUCKET, SHIELD, BOW -> k <= 64; case STRING -> k <= 16;
+            case DIRT -> k <= 48; case COBBLESTONE -> k <= 192; case COBBLED_DEEPSLATE -> k <= 32; case ANDESITE, DIORITE, GRANITE, SAND, GRAVEL, STONE, GLASS, SHEARS, WHITE_WOOL -> k <= 64; case COAL -> k <= 48; case IRON_INGOT, RAW_IRON, DIAMOND, STICK, TORCH, CRAFTING_TABLE, FURNACE, FISHING_ROD, WHEAT_SEEDS, WHEAT, WATER_BUCKET, BUCKET, SHIELD, BOW, GOLDEN_APPLE, ENCHANTED_GOLDEN_APPLE -> k <= 64; case STRING -> k <= 16;
             default -> log(m) ? k <= 128 : Tag.PLANKS.isTagged(m) ? k <= 128 : Tag.SAPLINGS.isTagged(m) && k <= 12;
         };
     }
-    /** Kiralik kazma sayilmadan alet seviyesi (suresi bitince elde kalan). */
-    private int own(String tool) { return tool.equals("PICKAXE") && hands.rented() ? hands.count(Material.DIAMOND_PICKAXE) > 0 ? 4 : hands.count(Material.IRON_PICKAXE) > 0 ? 3 : hands.count(Material.STONE_PICKAXE) > 0 ? 2 : 1 : tier(tool); }
+    /** Cantadaki ve sirtindaki en iyinin gucu; suresi dolacak kiraliklar sayilmaz. */
+    private int bestOf(String kind) {
+        int r = 0; var v = b.player().getInventory();
+        for (int i = 0; i < 40; i++) { ItemStack x = v.getItem(i); if (x != null && x.getType().name().endsWith("_" + kind) && !timed(x) && !(i < 36 && !Craft.plain(x)) && !Hands.worn(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(x))) r = Math.max(r, rank(x) + (i >= 36 ? 1 : 0)); }
+        return r;
+    }
     void sell() {
         market();
         double before = realm.coins(who.id);
@@ -1649,7 +1704,7 @@ final class Life {
     /** Savas: hazirlikta silahlan, sonra saldiran sinirdaki dusman bolgesine girip durur, savunan saldirilan bolgeye kosar. */
     private void war(Realm.K k, Realm.W w) {
         Realm.K e = w.att().name().equals(k.name()) ? w.def() : w.att(); boolean att = w.att().name().equals(k.name());
-        b.doing = "savas";
+        b.doing = "savas"; dress(); luxury(true);
         if (tier("SWORD") < 2) upgrade("SWORD");
         gear();
         if (hands.count(Material.BREAD) + foodStock() < 6) buy(Material.BREAD, 8);
@@ -1694,7 +1749,7 @@ final class Life {
             if (foodStock() < 3 && !buy(Material.COOKED_BEEF, 8)) buy(Material.BREAD, 8);
         }
         if (smp() && (!armoured() || tier("SWORD") < 2 || b.player().getInventory().getItemInOffHand().getType().isAir())) outfit();
-        gear();
+        gear(); crates(); dress(); better(); luxury(false);
         if (!temp.isEmpty()) pickUp();
         for (int i = 0; i < 25 && b.hp() < 0.8 && me.getFoodData().getFoodLevel() > 16; i++) b.sleep(20);
     }
@@ -1713,11 +1768,12 @@ final class Life {
         if (got) dress();
     }
     private int goods() { int n = 0; for (int i = 0; i < 36; i++) { ItemStack it = hands.inv().getItem(i); if (it != null) n += it.getAmount(); } return n; }
-    /** Yerden toplanan zirhi ve kalkani yeniden kusanir. */
+    /** Cantadaki zirh giydiginden iyiyse degistirir (kasadan cikan, yerden toplanan, suresi dolan kiraligin yerine eskisi). */
     private void dress() {
-        for (String part : List.of("HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS")) for (String k : List.of("NETHERITE", "DIAMOND", "IRON", "CHAINMAIL", "GOLDEN", "LEATHER")) {
-            ItemStack cur = b.player().getInventory().getItem(slotOf(part)); Material m = Material.valueOf(k + "_" + part);
-            if (cur != null && !cur.getType().isAir()) break; if (hands.count(m) > 0) put(m, part);
+        for (String part : List.of("HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS")) {
+            int best = -1, top = rank(b.player().getInventory().getItem(slotOf(part)));
+            for (int i = 0; i < 36; i++) { ItemStack it = hands.inv().getItem(i); if (it != null && it.getType().name().endsWith("_" + part) && rank(it) > top) { top = rank(it); best = i; } }
+            if (best >= 0) wear(hands.inv().getItem(best).clone());
         }
         if (hands.count(Material.SHIELD) > 0 && b.player().getInventory().getItemInOffHand().getType().isAir()) b.main(() -> { var v = b.player().getInventory(); int s = hands.find(i -> i.getType() == Material.SHIELD); v.setItemInOffHand(v.getItem(s)); v.setItem(s, null); });
     }
@@ -1739,6 +1795,7 @@ final class Life {
         if (s.contains("evin yok")) noHome = true;
         if (s.contains("beklemelisin") || s.contains("Güvenli yer bulunamadı") || s.contains("Savaştayken ışınlanamazsın")) rtpNo = true;
         if (s.contains("Teslim kutunda")) box = true;
+        if (s.contains(" » ") && s.matches("(?s).* \\(%[\\d.]+\\)\\s*")) win = s;
         if (s.contains("krallığına davet etti") && kingdom() == null) {
             boolean ok = !who.king() && rnd.nextInt(10) < 9; b.plugin.later(60 + rnd.nextInt(120), () -> { if (!b.body.gone()) { b.player().performCommand(ok ? "krallik kabul" : "krallik red"); if (ok) { Realm.K k = kingdom(); if (k != null) { mem.event("katildi", k.name()); mem.home = false; b.player().performCommand("delhome ev"); b.plugin.talk.moment(b, "katildi"); } } } });
         } else if (s.contains("sana ışınlanmak istiyor") || s.contains("seni yanına çağırıyor")) {

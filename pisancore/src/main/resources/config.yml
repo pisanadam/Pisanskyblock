@@ -71,6 +71,10 @@ kingdoms:
   capital-loot: 0.3            # baskent dusunce hazineden alinan pay
   surrender-loot: 0.25
   war-kill-loot: 250
+  kill-coins: 100              # SMP'de oyuncu oldurene verilir (ayni oyuncu art arda oldurulurse verilmez)
+  kill-coins-officer: 250      # oldurulen bakansa
+  kill-coins-king: 500         # oldurulen kralsa
+  kill-coins-war-multiplier: 2 # iki krallik savastayken
   king-bonus-hearts: 2         # kral kendi topragindayken fazladan kalp (0 = kapali)
   leader-speed: 1              # kral ve bakanlar kendi topragindayken Hiz seviyesi (0 = kapali)
 

@@ -92,6 +92,8 @@ final class Talk {
         if ((e = m.last("evcil", 2 * day)) != null) f.put("evcil", e.what());
         if ((e = m.last("pazar", 12 * h)) != null) f.put("pazar", e.what());
         if ((e = m.last("ahaldi", 6 * h)) != null) f.put("ahaldi", e.what());
+        if ((e = m.last("kasa", 3 * h)) != null) f.put("kasa", e.what());
+        if ((e = m.last("elmasset", day)) != null) f.put("elmasset", e.what());
         if (b.hands.rented()) f.put("pisankazma", "");
         if ((e = m.last("balik", 6 * h)) != null) f.put("balik", e.what());
         if ((e = m.last("hasat", 6 * h)) != null) f.put("hasat", e.what());

@@ -264,9 +264,16 @@ final class Hands {
     static int swordRank(Material m) {
         return switch (m) { case NETHERITE_SWORD -> 12; case DIAMOND_SWORD -> 11; case NETHERITE_AXE -> 10; case DIAMOND_AXE -> 9; case IRON_SWORD -> 8; case IRON_AXE -> 7; case STONE_SWORD -> 6; case STONE_AXE -> 5; case GOLDEN_SWORD, WOODEN_SWORD -> 4; case WOODEN_AXE -> 3; default -> 0; };
     }
+    /** Silahin gucu: cinsi + keskinligi. */
+    static int power(org.bukkit.inventory.ItemStack it) { int r = swordRank(it.getType()); return r == 0 ? 0 : r * 10 + 6 * it.getEnchantmentLevel(org.bukkit.enchantments.Enchantment.SHARPNESS); }
+    /** Dovuste cani azalinca altin elma yer. */
+    boolean apple() {
+        if (me.getAbsorptionAmount() > 0) return false; int s = find(i -> i.getType() == Material.GOLDEN_APPLE || i.getType() == Material.ENCHANTED_GOLDEN_APPLE); if (s < 0) return false;
+        hold(s); me.gameMode.useItem(me, me.level(), me.getMainHandItem(), InteractionHand.MAIN_HAND); return me.isUsingItem();
+    }
     void weapon() {
         int best = -1, top = 0;
-        for (int i = 0; i < 36; i++) { var it = inv().getItem(i); if (it != null && swordRank(it.getType()) > top) { top = swordRank(it.getType()); best = i; } }
+        for (int i = 0; i < 36; i++) { var it = inv().getItem(i); if (it != null && power(it) > top) { top = power(it); best = i; } }
         hold(best);
     }
 }

@@ -482,6 +482,18 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         }
     }
 
+    private final Map<UUID, UUID> lastVictim = new HashMap<>();
+    /** SMP'de oyuncu oldurme odulu: oyuncu / bakan / kral; iki krallik savastaysa katlanir. Araya baska oyuncu girmeden ayni oyuncu ikinci kez odul vermez. */
+    private void killReward(Player a, Player v, Kingdom d, boolean war) {
+        if (v.getUniqueId().equals(lastVictim.put(a.getUniqueId(), v.getUniqueId()))) { a.sendMessage(pre() + "§f" + v.getName() + " §7art arda öldürüldü, para verilmedi."); return; }
+        UUID id = v.getUniqueId(); boolean king = d != null && d.king.equals(id), lead = d != null && d.leads(id);
+        double c = king ? cfg("kill-coins-king", 500) : lead ? cfg("kill-coins-officer", 250) : cfg("kill-coins", 100);
+        if (war) c *= cfg("kill-coins-war-multiplier", 2);
+        if (c <= 0) return;
+        plugin.store().deposit(a.getUniqueId(), InventoryManager.SMP, c);
+        a.sendMessage(pre() + "§c⚔ §f" + v.getName() + (king ? " §6(Kral)" : lead ? " §b(Bakan)" : "") + " §7öldürüldü: §a+" + coin(c) + (war ? " §c(savaş x" + PisanCore.fmt(cfg("kill-coins-war-multiplier", 2)) + ")" : ""));
+    }
+
     private static double clamp(double v) { return Math.max(0, Math.min(1, v)); }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -489,9 +501,10 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         Player v = e.getEntity(), a = v.getKiller();
         if (a == null || a.equals(v) || !plugin.smp().isSmp(v.getWorld())) return;
         Kingdom k = of(a.getUniqueId()), d = of(v.getUniqueId());
-        if (!atWar(k, d)) return;
-        War w = warOf(k);
-        if (!w.active()) return;
+        War w = atWar(k, d) ? warOf(k) : null;
+        if (w != null && !w.active()) w = null;
+        killReward(a, v, d, w != null);
+        if (w == null) return;
         if (k == w.att) w.killsA++; else w.killsD++;
         double loot = Math.min(cfg("war-kill-loot", 250), Math.floor(d.treasury));
         d.treasury -= loot; k.treasury += loot; dirty = true;
