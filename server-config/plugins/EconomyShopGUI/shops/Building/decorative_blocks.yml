@@ -642,7 +642,7 @@ pages:
       cut_copper:
         material: CUT_COPPER
         buy: 4.06
-        sell: 1.02
+        sell: 0.86
       waxed_copper_block:
         material: WAXED_COPPER_BLOCK
         buy: 7.36

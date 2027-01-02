@@ -106,7 +106,7 @@ public final class BossLands implements Listener, CommandExecutor, TabCompleter 
         for (Element el : Element.values()) {
             Land l = new Land(el);
             l.province = (int) cfg("provinces." + el.id, el.province);
-            l.x = m.centerX(l.province); l.z = m.centerZ(l.province);
+            l.x = m.baseX(l.province); l.z = m.baseZ(l.province);
             l.x0 = l.x - 720; l.x1 = l.x + 720; l.z0 = l.z - 720; l.z1 = l.z + 720;
             l.ready = y.getBoolean(el.id + ".ready"); l.y = y.getInt(el.id + ".y", 70); l.next = y.getLong(el.id + ".next");
             m.rename(l.province, el.place);
@@ -132,10 +132,10 @@ public final class BossLands implements Listener, CommandExecutor, TabCompleter 
     // ======================= sorgular =======================
     /** Harita / krallik icin: bolge boss topragiysa o toprak. */
     Land land(Element el) { for (Land l : lands) if (l.el == el) return l; return null; }
-    Land byProvince(int id) { for (Land l : lands) if (l.province == id) return l; return null; }
+    Land byProvince(int id) { for (Land l : lands) if (l.province == WorldMap.base(id)) return l; return null; } // boss topragi: buyuk bolgenin 4 parcasi da
     Land at(World w, double x, double z) {
         if (w == null || !w.equals(world)) return null;
-        for (Land l : lands) if (x >= l.x0 && x <= l.x1 && z >= l.z0 && z <= l.z1) return plugin.worldMap().provinceAt((int) Math.floor(x), (int) Math.floor(z)) == l.province ? l : null;
+        for (Land l : lands) if (x >= l.x0 && x <= l.x1 && z >= l.z0 && z <= l.z1) return plugin.worldMap().baseAt((int) Math.floor(x), (int) Math.floor(z)) == l.province ? l : null;
         return null;
     }
     Land at(Location l) { return at(l.getWorld(), l.getX(), l.getZ()); }

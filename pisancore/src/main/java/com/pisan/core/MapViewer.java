@@ -224,7 +224,7 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
     private String info(Session s, int id) {
         if (id < 0) return "§8Haritaya bak";
         KingdomManager.Kingdom o = km().ownerOf(id), k = km().of(s.p.getUniqueId());
-        String t = "§f" + map().name(id) + " §7(" + map().centerX(id) + ", " + map().centerZ(id) + ") §8• §7" + map().terrain(id).title + " §e+" + map().terrain(id).income * (o != null && o.capital == id ? 3 : 1) + " §8• ";
+        String t = "§f" + map().name(id) + " §7(" + map().centerX(id) + ", " + map().centerZ(id) + ") §8• §7" + map().terrain(id).title + " §e+" + PisanCore.fmt(Math.round(km().income(o, id))) + " §8• ";
         if (o == null) {
             if (km().isSpawn(id)) return t + "§aSpawn";
             BossLands.Land l = plugin.bossLands() == null ? null : plugin.bossLands().byProvince(id);
@@ -345,21 +345,21 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
             int c = img == null ? 0xd8c8a0 : img[ty * WorldMap.RES + tx];
             if (id < 0) { s.rgb[i] = 0x202020; continue; }
             KingdomManager.Kingdom o = km().ownerOf(id);
-            boolean edge = false, line = false;
+            boolean edge = false, line = false, thick = false;
             for (int n = 0; n < 4; n++) {
                 int nx = x + (n == 0 ? 1 : n == 1 ? -1 : 0), ny = y + (n == 2 ? 1 : n == 3 ? -1 : 0);
                 if (nx < 0 || ny < 0 || nx >= PX || ny >= PX) continue;
                 int q = s.prov[ny * PX + nx];
                 if (q == id) continue;
-                if (n == 0 || n == 2) line = true;
+                if (n == 0 || n == 2) { line = true; if (WorldMap.base(q) != WorldMap.base(id)) thick = true; }
                 if (km().ownerOf(q) != o) edge = true;
             }
             if (o != null) c = edge ? WorldMap.scale(o.color().rgb(), 0.55) : blend(c, o.color().rgb(), 0.62);
-            if (line && !edge) c = WorldMap.scale(c, 0.8);
+            if (line && !edge) c = WorldMap.scale(c, thick ? 0.72 : s.zoom == 0 ? 0.93 : 0.86); // ince: ayni buyuk bolgenin parcalari arasi
             if (km().isSpawn(id)) c = blend(c, 0xffffff, 0.45);
             BossLands.Land l = plugin.bossLands() == null ? null : plugin.bossLands().byProvince(id);
             if (l != null) { boolean rim = false; // kendi rengiyle cerceve + capraz tarama
-                for (int n = 0; n < 4; n++) { int nx = x + (n == 0 ? 1 : n == 1 ? -1 : 0), ny = y + (n == 2 ? 1 : n == 3 ? -1 : 0); if (nx >= 0 && ny >= 0 && nx < PX && ny < PX && s.prov[ny * PX + nx] != id) rim = true; }
+                for (int n = 0; n < 4; n++) { int nx = x + (n == 0 ? 1 : n == 1 ? -1 : 0), ny = y + (n == 2 ? 1 : n == 3 ? -1 : 0); if (nx >= 0 && ny >= 0 && nx < PX && ny < PX && WorldMap.base(s.prov[ny * PX + nx]) != WorldMap.base(id)) rim = true; }
                 int w = s.zoom == 0 ? 4 : 6; c = rim ? WorldMap.scale(l.el.rgb, .35) : (x + y) % w < w / 2 ? l.el.rgb : WorldMap.scale(l.el.rgb, .5); }
             if (me != null && me.marks.contains(id) && (x + y) % 6 < 2) c = 0xffd400;
             s.rgb[i] = c;

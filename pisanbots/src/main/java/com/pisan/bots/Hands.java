@@ -148,9 +148,10 @@ final class Hands {
         progress += d;
         if (me.tickCount % 5 == 0) me.getBukkitEntity().swingMainHand();
         if (progress < 1) return R.RUN;
-        boolean s0 = narrow(p); me.gameMode.handleBlockBreakAction(digging, Action.STOP_DESTROY_BLOCK, side(p), me.level().getMaxY(), 0);
+        // sure burada tikle doldu. STOP gonderilmez: sunucu geride kaldiysa kirmayi "sonra bitirilecek" diye saklar ve az sonra ayni yere konan yeni blogu kirar
+        boolean s0 = narrow(p); me.gameMode.handleBlockBreakAction(digging, Action.ABORT_DESTROY_BLOCK, side(p), me.level().getMaxY(), 0);
         digging = null; cool = 5;
-        if (Cells.at(me.level(), p) == s) me.gameMode.destroyBlock(p); // sure tikle doldu; sunucu gercek saatle olctugu icin geride kalmis olabilir
+        me.gameMode.destroyBlock(p);
         if (s0) me.setShiftKeyDown(me.sneak);
         if (Cells.at(me.level(), p) == s) { err = "sunucu kirmadi" + fails; return fails > 6 ? R.FAIL : R.RUN; }
         fails = 0; work++;

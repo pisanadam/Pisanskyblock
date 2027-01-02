@@ -47,7 +47,7 @@ final class Life {
         this.b = b; who = b.who; mem = b.mem; me = b.body; hands = b.hands; nav = b.nav; craft = new Craft(b);
         realm = b.plugin.realm; shop = b.plugin.shop;
         nav.mayDig = this::mayDig; nav.placed = p -> scaffold.add(p.immutable());
-        nav.own = p -> plan != null && origin != null && inPlan(p);
+        nav.own = p -> plan != null && origin != null && inPlan(p); nav.built = this::built;
     }
 
     // ======================= dongu =======================
@@ -153,7 +153,7 @@ final class Life {
         return l.get(l.size() - 1);
     }
     private Job forced(String f) {
-        return new Job(f, 1, switch (f) { case "maden" -> this::mineTrip; case "odun" -> () -> chopSome(24); case "tarla" -> this::farmWork; case "balik" -> this::fish; case "av" -> this::hunt; case "gezi", "uzak" -> this::explore; case "kazma" -> this::mineTrip; case "aksesuar" -> this::treat; case "pazar" -> this::market; case "ziyaret" -> this::visit; case "krallik", "savasac" -> this::politics; case "dinlen" -> this::rest; case "don" -> this::goHome; case "uyku" -> this::sleepNight; default -> this::buildJob; });
+        return new Job(f, 1, switch (f) { case "maden" -> this::mineTrip; case "odun" -> () -> chopSome(24); case "tarla" -> this::farmWork; case "balik" -> this::fish; case "av" -> this::hunt; case "gezi", "uzak" -> this::explore; case "kazma" -> this::mineTrip; case "aksesuar" -> this::treat; case "pazar" -> this::market; case "alim" -> this::bargain; case "ziyaret" -> this::visit; case "krallik", "savasac" -> this::politics; case "dinlen" -> this::rest; case "don" -> this::goHome; case "uyku" -> this::sleepNight; default -> this::buildJob; });
     }
     private void add(List<Job> l, String n, double w, Runnable r) { l.add(new Job(n, w, r)); }
     private boolean cooling(String n) { return cool.getOrDefault(n, 0L) > System.currentTimeMillis(); }
@@ -193,8 +193,16 @@ final class Life {
     boolean go(Nav.Goal g, boolean dig, boolean put, int secs) {
         BlockPos p = b.at();
         if (g.at(p.getX(), p.getY(), p.getZ())) return true;
+        if (dig && plan != null && origin != null) { // once ordugu duvara dokunmadan; cikisi kalmadiysa bir iki yerden delip sonra kapatir
+            if (walk(g, true, put, secs, true)) return true;
+            if (!inPlan(b.at()) || ++breach > 6) return false;
+        }
+        return walk(g, dig, put, secs, false);
+    }
+    private int breach;
+    private boolean walk(Nav.Goal g, boolean dig, boolean put, int secs, boolean strict) {
         int[] t = {secs * 20};
-        b.main(() -> { nav.whole = whole; nav.go(g, dig, put); });
+        b.main(() -> { nav.whole = whole; nav.strict = strict; nav.go(g, dig, put); });
         boolean ok = b.until(() -> {
             Nav.S s = nav.tick();
             if (s == Nav.S.DONE) return true;
@@ -280,6 +288,18 @@ final class Life {
     }
     private boolean inPlan(BlockPos p) { return p.getX() >= origin.getX() - 1 && p.getZ() >= origin.getZ() - 1 && p.getX() <= origin.getX() + plan.w && p.getZ() <= origin.getZ() + plan.d && p.getY() >= origin.getY() - 4 && p.getY() <= origin.getY() + plan.h + 1; }
 
+    /** Su an yaptigim yapinin yerine oturmus bir parcasi mi (agac ya da iskele sanilip sokulmesin). */
+    private boolean built(BlockPos p) {
+        if (plan == null || origin == null || !inPlan(p)) return false;
+        Plans.Cell c = needAt.get(p); return c != null && c.m != Material.AIR && c.m != Material.STRUCTURE_VOID && !at(p).canBeReplaced() && done(c);
+    }
+
+    String digInfo(BlockPos p) {
+        Plans pl = plan; if (pl == null || origin == null) return "plan-yok";
+        Plans.Cell o = pl.first(p.getX() - origin.getX(), p.getY() - origin.getY(), p.getZ() - origin.getZ()), n = null; for (Plans.Cell c : need) if (o != null && c.x == o.x && c.y == o.y && c.z == o.z) n = c;
+        return "ilk=" + (o == null ? null : o.m) + " simdi=" + (n == null ? null : n.m) + (n != null && done(n) ? " YANLIS-YIKIM" : "") + (scaffold.contains(p) ? " iskele" : "");
+    }
+
     /** Blogu kirar (yaklasir, dogru aleti alir, dusenler toplanir). */
     boolean mine(BlockPos p) {
         BlockState s = at(p);
@@ -334,7 +354,7 @@ final class Life {
             if (wood != null && !net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(lg.getBlock()).getPath().startsWith(wood.toLowerCase(Locale.ROOT) + "_")) continue;
             while (Cells.log(nav.view.state(x, y - 1, z))) y--;
             double d = dx * dx + dz * dz + (y - at.getY()) * (y - at.getY()) * 3.0;
-            if (d < bd && !badTrees.contains(BlockPos.asLong(x, 0, z)) && mayDig(new BlockPos(x, y, z)) && b.plugin.claimTree(b, x, z)) { bd = d; best = new BlockPos(x, y, z); }
+            if (d < bd && !badTrees.contains(BlockPos.asLong(x, 0, z)) && mayDig(new BlockPos(x, y, z)) && !built(new BlockPos(x, y, z)) && b.plugin.claimTree(b, x, z)) { bd = d; best = new BlockPos(x, y, z); }
         }
         return best;
     }
@@ -363,7 +383,7 @@ final class Life {
             for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
                 BlockPos n = p.offset(dx, dy, dz);
                 if (Math.abs(n.getX() - base.getX()) > 5 || Math.abs(n.getZ() - base.getZ()) > 5 || !seen.add(n)) continue;
-                BlockState s = nav.view.state(n); if (s != null && Cells.log(s) && (plan != null || b.plugin.worksAt(n.getX(), n.getY(), n.getZ()) == null)) q.add(n);
+                BlockState s = nav.view.state(n); if (s != null && Cells.log(s) && !built(n) && (plan != null && inPlan(n) || b.plugin.worksAt(n.getX(), n.getY(), n.getZ()) == null)) q.add(n);
             }
         }
         logs.sort(Comparator.comparingInt(p -> p.getY()));
@@ -383,7 +403,7 @@ final class Life {
     private void clearScaffold() {
         if (scaffold.isEmpty()) return;
         List<BlockPos> l = new ArrayList<>(scaffold); l.sort(Comparator.comparingInt(p -> -p.getY()));
-        for (BlockPos p : l) { BlockState s = at(p); if (!s.isAir() && Nav.junk(org.bukkit.craftbukkit.block.CraftBlockType.minecraftToBukkit(s.getBlock())) && dist(p.getX(), p.getZ()) < 24) mine(p); scaffold.remove(p); }
+        for (BlockPos p : l) { BlockState s = at(p); if (!s.isAir() && !built(p) && Nav.junk(org.bukkit.craftbukkit.block.CraftBlockType.minecraftToBukkit(s.getBlock())) && dist(p.getX(), p.getZ()) < 24) mine(p); scaffold.remove(p); }
         scaffold.clear();
     }
 
@@ -678,7 +698,7 @@ final class Life {
     private boolean keep(ItemStack it, Map<Material, Integer> seen) {
         Material m = it.getType(); String n = m.name(); int k = seen.merge(m, it.getAmount(), Integer::sum);
         if (!Craft.plain(it)) return true;
-        if (plan != null) for (Plans.Cell c : need) if (c.m == m) return true;
+        if (plan != null || k <= 64 && unfinished()) for (Plans.Cell c : need) if (c.m == m) return true;
         if (n.endsWith("_PICKAXE") || n.endsWith("_AXE") || n.endsWith("_SWORD") || n.endsWith("_SHOVEL") || n.endsWith("_HOE")) return k <= 1 && !(n.startsWith("WOODEN") && k <= 1 && own(n.substring(7)) > 1) && !(n.startsWith("STONE") && own(n.substring(6)) > 2);
         if (Hands.food(m) > 0 || smelted(m) != null) return k <= 32;
         return switch (m) {
@@ -767,6 +787,7 @@ final class Life {
     /** /aksesuar ve /evcil: birikimi olan kendi zevkine gore bir sey alir, bazen elindekini degistirir. */
     private void treat() {
         if (box) { box = false; cmd("ah kutu"); b.sleep(30 + rnd.nextInt(40)); click(i -> label(i).equals("Hepsini al")); b.sleep(10); close(); }
+        bargain();
         double coins = realm.coins(who.id) - 1500;
         boolean f = force("aksesuar");
         if (!smp() || b.foe != null || coins < 10000 || who.king() && kingdom() == null || !f && (cooling("aksesuar") || rnd.nextInt(4) > 0)) return;
@@ -789,6 +810,84 @@ final class Life {
             if (realm.coins(who.id) < before - 1000) { mark("aksesuarzamani"); mem.event(c.equals("evcil") ? "evcil" : "aksesuar", pick.toLowerCase(Locale.forLanguageTag("tr"))); }
         }
         close();
+    }
+
+    private boolean unfinished() { synchronized (mem) { for (Memory.Work w : mem.works) if (!w.done() && here(w)) return true; } return false; }
+
+    /** /ah: pazara goz atar, isine yarayan bir seyi fiyati uygunsa alir. Bir bakista tek esya, kesesinin ucte birinden fazlasini harcamaz. */
+    private record Deal(ItemStack shown, ItemStack item, double price, double score) { }
+    private void bargain() {
+        boolean f = force("alim");
+        if (!smp() || b.foe != null || hands.free() < 4 || !f && (who.king() && kingdom() == null || cooling("ahalim") || rnd.nextInt(3) > 0)) return;
+        cool.put("ahalim", System.currentTimeMillis() + 35 * 60_000L + rnd.nextInt(50 * 60_000));
+        double coins = realm.coins(who.id), purse = Math.min(coins - 800, coins * 0.35); if (purse < 50) return;
+        cmd("ah"); b.sleep(50 + rnd.nextInt(90));
+        for (int page = 0; page < 4; page++) {
+            Deal d = b.until(() -> Optional.ofNullable(deal(purse))).orElse(null);
+            if (d == null) { if (!click(i -> label(i).startsWith("Sonraki sayfa"))) break; b.sleep(40 + rnd.nextInt(70)); continue; }
+            if (!click(d.shown::equals)) break;
+            b.sleep(25 + rnd.nextInt(40));
+            boolean same = b.until(() -> { ItemStack x = b.player().getOpenInventory().getTopInventory().getItem(13); return x != null && x.getType() == d.item.getType() && price(x) == d.price; });
+            if (!same || !click(i -> label(i).equals("SATIN AL"))) break;
+            b.sleep(15 + rnd.nextInt(20));
+            if (realm.coins(who.id) > coins - d.price * 0.9) break;
+            b.plugin.debug(b, "pazardan aldi: " + d.item.getType() + " x" + d.item.getAmount() + " " + (long) d.price);
+            mem.event("ahaldi", Talk.item(d.item.getAmount(), d.item.getType())); mem.add("ahalim", 1); wear(d.item); break;
+        }
+        close();
+    }
+    private static double price(ItemStack shown) {
+        var m = java.util.regex.Pattern.compile("Fiyat: ([\\d.,]+)").matcher(lore(shown)); if (!m.find()) return -1;
+        String s = m.group(1); String cents = ""; if (s.matches(".*[.,]\\d\\d")) { cents = "." + s.substring(s.length() - 2); s = s.substring(0, s.length() - 3); }
+        return Double.parseDouble(s.replaceAll("[.,]", "") + cents);
+    }
+    /** Acik pazar sayfasindaki en mantikli ilan. */
+    @SuppressWarnings("deprecation") private Deal deal(double purse) {
+        Deal best = null; var top = b.player().getOpenInventory().getTopInventory(); if (top.getSize() != 54) return null;
+        for (int i = 0; i < 45; i++) {
+            ItemStack x = top.getItem(i); if (x == null || !lore(x).contains("Tıkla » Satın al")) continue;
+            double p = price(x); if (p <= 0 || p > purse) continue;
+            ItemStack it = x.clone(); var meta = it.getItemMeta(); List<String> l = new ArrayList<>(meta.getLore()); int cut = l.size(); // pazarin ekledigi satirlar cikarilir
+            for (int k = l.size() - 1; k >= 0; k--) if (bare(l.get(k)).startsWith("----")) { cut = k; break; }
+            if (cut > 0) continue; // aciklamali ozel esya: ne ettigini bilemez
+            meta.setLore(null); it.setItemMeta(meta);
+            double[] w = worth(it); if (p > w[0]) continue;
+            double s = w[1] * (1 + (w[0] - p) / w[0]); if (best == null || s > best.score) best = new Deal(x.clone(), it, p, s);
+        }
+        return best;
+    }
+    private double base(Material m) { double p = shop.price(m); return p > 0 ? p : realm.price(new ItemStack(m)) * 4; }
+    /** {en cok verecegi para, ne kadar isine yaradigi}. */
+    private double[] worth(ItemStack it) {
+        Material m = it.getType(); int n = it.getAmount(); double[] no = {0, 0}; if (!Craft.plain(it)) return no;
+        double fancy = 0.8 + ((who.name + m).hashCode() & 15) / 100.0; // herkes ayni esyaya ayni degeri bicmez
+        double back = realm.price(it) / 1.12; // dukkana satinca bile kar
+        int mine = gear(it, true), his = gear(it, false);
+        if (his > 0) {
+            if (his > mine) { int lv = it.getEnchantments().values().stream().mapToInt(Integer::intValue).sum(); double wear = it.getItemMeta() instanceof org.bukkit.inventory.meta.Damageable d && m.getMaxDurability() > 0 ? 1 - d.getDamage() / (double) m.getMaxDurability() : 1;
+                if (wear > 0.4) return new double[]{base(m) * wear * (1 + 0.12 * lv) * fancy, 3}; }
+            return new double[]{back, 1};
+        }
+        if (Hands.food(m) > 3 && foodStock() < 12) return new double[]{base(m) * n * fancy, 3};
+        if (keep(it, new HashMap<>()) && hands.count(m) < 24) {
+            if (unfinished()) for (Plans.Cell c : need) if (c.m == m) return new double[]{base(m) * n * fancy, 2};
+            if (Set.of(Material.DIAMOND, Material.IRON_INGOT, Material.COAL, Material.TORCH).contains(m)) return new double[]{base(m) * n * fancy, 1.5};
+        }
+        return new double[]{back, 1};
+    }
+    private static final List<String> RANK = List.of("WOODEN", "LEATHER", "GOLDEN", "STONE", "CHAINMAIL", "IRON", "DIAMOND", "NETHERITE");
+    private static int rank(ItemStack i) { if (i == null) return 0; String n = i.getType().name(); int u = n.indexOf('_'), r = u < 0 ? -1 : RANK.indexOf(n.substring(0, u)); return r < 0 ? 0 : 1 + r * 10 + i.getEnchantments().values().stream().mapToInt(Integer::intValue).sum() * 2; }
+    /** Alet ya da zirhin gucu; own ise ayni turden elimdekinin en iyisi. Ekipman degilse 0. */
+    private int gear(ItemStack it, boolean own) {
+        String n = it.getType().name(), k = n.substring(n.lastIndexOf('_') + 1);
+        if (!Set.of("PICKAXE", "AXE", "SWORD", "SHOVEL", "HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS").contains(k)) return 0;
+        if (!own) return rank(it);
+        int r = 0; for (ItemStack x : b.player().getInventory().getContents()) if (x != null && x.getType().name().endsWith("_" + k)) r = Math.max(r, rank(x));
+        return r;
+    }
+    private void wear(ItemStack it) {
+        int slot = 36 + List.of("BOOTS", "LEGGINGS", "CHESTPLATE", "HELMET").indexOf(it.getType().name().substring(it.getType().name().lastIndexOf('_') + 1)); if (slot < 36) return;
+        b.sleep(10); b.main(() -> { var inv = b.player().getInventory(); int s = hands.find(x -> x.isSimilar(it)); if (s < 0 || rank(inv.getItem(slot)) >= rank(it)) return; ItemStack old = inv.getItem(slot); inv.setItem(slot, inv.getItem(s)); inv.setItem(s, old); b.player().getWorld().playSound(b.player().getLocation(), org.bukkit.Sound.ITEM_ARMOR_EQUIP_GENERIC, 1f, 1f); });
     }
 
     /** /ah sat: fazlasinin en degerlisini dukkan satis fiyatiyla alis fiyati arasinda bir fiyata pazara koyar. */
@@ -946,7 +1045,7 @@ final class Life {
                 if (hi - lo > (w * d > 200 ? 5 : 4)) ok = false;
             }
             if (!ok || b.plugin.overlaps(x - 2, z - 2, w + 4, d + 4)) continue;
-            l.setX(x + w / 2.0); l.setZ(z + d / 2.0); int pr = realm.province(l); if (mem.home && pr != prov && kingdom() != null) continue;
+            l.setX(x + w / 2.0); l.setZ(z + d / 2.0); int pr = realm.province(l); if (mem.home && pr != prov && kingdom() != null) { Realm.K o = realm.owner(pr); if (o == null || !o.members().contains(who.id)) continue; }
             if (realm.boss(pr)) continue;
             Realm.K o = realm.owner(pr); if (o != null && !o.members().contains(who.id)) continue;
             double sc = (hi - lo) * 3 + trees * 7 + r * 0.12 + rnd.nextDouble() * 2 + (kingdom() == null && !who.king() && !realm.km().isSpawn(pr) ? 40 : 0);
@@ -1000,25 +1099,27 @@ final class Life {
 
     private void raise(Memory.Work w) {
         String[] wt = w.wood().split(":");
-        Plans p = b.until(() -> Plans.make(w.kind(), w.seed(), who.taste, wt[0], wt.length > 1 ? wt[1] : null));
+        Plans p = b.until(() -> Plans.make(w.kind(), w.seed(), who.taste, wt[0], wt.length > 1 && !wt[1].startsWith("~") ? wt[1] : null));
         plan = p; wood = wt[0]; for (String x : wt) if (x.startsWith("~" + wt[0] + "_PLANKS>")) wood = x.substring(x.indexOf('>') + 1).replace("_PLANKS", ""); origin = new BlockPos(w.x(), w.y(), w.z());
-        b.doing = "insaat:" + w.kind();
+        subs.clear(); Map<Material, Material> sub = subs; for (String x : wt) if (x.startsWith("~")) { String[] y = x.substring(1).split(">"); sub.put(Material.valueOf(y[0]), Material.valueOf(y[1])); }
+        List<Plans.Cell> all = swapped(p, sub); needed(all);
+        b.doing = "insaat:" + w.kind(); breach = 0;
         if (!toSite()) throw give("insaat alanina gidilemedi");
-        Map<Plans.Cell, Integer> fails = new HashMap<>(); long end = System.currentTimeMillis() + 32 * 60_000L; int noStuff = 0, n1 = 0, n2 = 0; long ticks1 = 0;
+        Map<Plans.Cell, Integer> fails = new HashMap<>(); Map<BlockPos, Integer> times = new HashMap<>(); boolean tried = false; long end = System.currentTimeMillis() + 32 * 60_000L; int noStuff = 0, n1 = 0, n2 = 0; long ticks1 = 0;
         for (int x = -3; x < p.w + 3; x++) for (int z = -3; z < p.d + 3; z++) { // arsadaki agaclar once kesilir, yapraklar kendiliginden dokulur
             int g = nav.view.ground(origin.getX() + x, origin.getZ() + z); if (g == Integer.MIN_VALUE) continue;
-            for (int y = Math.min(g, origin.getY() + 1); y < origin.getY() + 6; y++) { BlockPos q = new BlockPos(origin.getX() + x, y, origin.getZ() + z); BlockState s0 = at(q); if (Cells.log(s0) && at(q.below()).is(BlockTags.DIRT)) { chop(q); break; } }
+            for (int y = Math.min(g, origin.getY() + 1); y < origin.getY() + 6; y++) { BlockPos q = new BlockPos(origin.getX() + x, y, origin.getZ() + z); BlockState s0 = at(q); if (Cells.log(s0) && !built(q) && at(q.below()).is(BlockTags.DIRT)) { chop(q); break; } }
         }
         lightUp();
-        Map<Material, Material> sub = new HashMap<>(); for (String x : wt) if (x.startsWith("~")) { String[] y = x.substring(1).split(">"); sub.put(Material.valueOf(y[0]), Material.valueOf(y[1])); }
-        List<Plans.Cell> all = swapped(p, sub); need = all;
+        dry(p);
         while (System.currentTimeMillis() < end) {
             Plans.Cell c = nextCell(all, fails);
-            if (c == null) break;
+            if (c == null) { tried = true; break; }
             BlockPos at = origin.offset(c.x, c.y, c.z);
             long t0 = me.level().getGameTime(); int r = work(c, at, all); n1++; if (r == 1) n2++; ticks1 += me.level().getGameTime() - t0;
             if (r != 1 && b.plugin.debugging() || n1 % 40 == 0) b.plugin.debug(b, "insaat " + w.kind() + " " + n2 + "/" + n1 + " ort " + ticks1 / n1 + " tik; " + r + " " + c.m + "@" + c.x + "," + c.y + "," + c.z + " su an " + at(at).getBlock() + " why=" + why + " " + hands.err);
-            if (r == 0 || r == 1 && !done(c)) fails.merge(c, 1, Integer::sum);
+            if (r == 1 && times.merge(at, 1, Integer::sum) > 2) fails.put(c, 9); // konuyor ama durmuyor: ayni yeri bir daha ugrasma
+            else if (r == 0 || r == 1 && !done(c)) fails.merge(c, 1, Integer::sum);
             else if (r < 0) { // bulunamadi: elde edilebilir bir seyle degistir ve unutma
                 Material alt = Plans.fallback(c.m, wood);
                 if (alt == null && (woodPart(c.m) || log(c.m))) { // bu agactan yok: cevrede ne varsa onunla devam
@@ -1028,16 +1129,16 @@ final class Life {
                 if (alt == null && !woodPart(c.m) && !log(c.m) && c.m != Material.COBBLESTONE) alt = Material.AIR; // olmazsa olmaz degil
                 if (++noStuff > 18 || alt == null || alt == c.m) { if (noStuff > 3) throw give("malzeme yok: " + c.m); fails.merge(c, 1, Integer::sum); continue; }
                 if (alt == Material.TORCH && c.face == Direction.DOWN) alt = Material.AIR; // tavandan mesale sarkmaz
-                b.plugin.debug(b, c.m + " yerine " + alt); sub.put(c.m, alt); all = swapped(p, sub); need = all; fails.clear();
+                b.plugin.debug(b, c.m + " yerine " + alt); sub.put(c.m, alt); all = swapped(p, sub); needed(all); fails.clear();
                 StringBuilder ws = new StringBuilder(wt[0]); for (int i = 1; i < wt.length; i++) if (!wt[i].startsWith("~")) ws.append(":").append(wt[i]); for (var e : sub.entrySet()) ws.append(":~").append(e.getKey()).append(">").append(e.getValue());
                 b.main(() -> { for (int i = 0; i < mem.works.size(); i++) { Memory.Work o = mem.works.get(i); if (o.seed() == w.seed()) mem.works.set(i, new Memory.Work(o.kind(), o.x(), o.y(), o.z(), o.w(), o.d(), o.seed(), ws.toString(), o.done(), o.at())); } mem.save(); });
             }
             if (rnd.nextInt(90) == 0) lookAround(20 + rnd.nextInt(30));
             if (hands.free() < 2) sell();
         }
-        int left = 0; for (Plans.Cell c : all) if (!done(c)) left++;
+        int left = 0; for (Plans.Cell c : all) if (!done(c) && !(tried && (c.m == Material.FARMLAND || c.m == Material.WHEAT))) left++;
         clearScaffold();
-        if (left > Math.max(6, all.size() / 12)) throw give(w.kind() + " yarim, kalan " + left);
+        if (left > Math.max(6, all.size() / (tried ? 8 : 12))) throw give(w.kind() + " yarim, kalan " + left);
         b.main(() -> { for (int i = 0; i < mem.works.size(); i++) { Memory.Work o = mem.works.get(i); if (o.seed() == w.seed()) mem.works.set(i, new Memory.Work(w.kind(), w.x(), w.y(), w.z(), p.w, p.d, w.seed(), o.wood(), true, System.currentTimeMillis())); } mem.event("yapti", w.kind()); mem.add("yapi", 1); mem.save(); });
         plan = null;
         near(origin.offset(p.w / 2, 1, -4), 4); BlockPos mid = origin.offset(p.w / 2, Math.min(4, p.h / 2), p.d / 2); b.until(new Repeat(50, () -> me.look(mid)));
@@ -1058,7 +1159,8 @@ final class Life {
         }
     }
 
-    private List<Plans.Cell> need = List.of();
+    private volatile List<Plans.Cell> need = List.of(); private volatile Map<BlockPos, Plans.Cell> needAt = Map.of(); private final Map<Material, Material> subs = new java.util.concurrent.ConcurrentHashMap<>();
+    private void needed(List<Plans.Cell> l) { Map<BlockPos, Plans.Cell> m = new HashMap<>(); for (Plans.Cell c : l) m.put(origin.offset(c.x, c.y, c.z), c); need = l; needAt = m; }
     private static List<Plans.Cell> swapped(Plans p, Map<Material, Material> sub) {
         List<Plans.Cell> l = new ArrayList<>(p.cells.size());
         for (Plans.Cell c : p.cells.values()) { Material m = c.m; for (int i = 0; i < 4 && sub.containsKey(m); i++) m = sub.get(m); l.add(m == c.m ? c : new Plans.Cell(c.x, c.y, c.z, m, c.face, c.top, c.yaw, c.late)); }
@@ -1075,7 +1177,7 @@ final class Life {
         if (c.m == Material.STRUCTURE_VOID) return true;
         // malzeme yolda degistiyse once konanlar kalir: kendi duvarini sokup yeniden ormez
         Material is = org.bukkit.craftbukkit.block.CraftBlockType.minecraftToBukkit(s.getBlock()); Plans.Cell o = plan.first(c.x, c.y, c.z);
-        if (!s.isAir() && o != null && o.m != c.m && is == o.m) return true;
+        if (!s.isAir() && o != null && o.m != c.m) { Material x = o.m; for (int i = 0; i < 5 && x != null; i++, x = subs.get(x)) if (x != Material.AIR && is == x) return true; }
         if (woodKind(c.m) != null && woodKind(c.m).equals(woodKind(is))) return true;
         if (c.m == Material.AIR && !s.getFluidState().isEmpty()) return true; // su kazilmaz, sonsuza dek ugrasmasin
         if (c.m == Material.AIR) return (Cells.of(s) & Cells.PASS) != 0 && !Cells.log(s);
@@ -1095,6 +1197,7 @@ final class Life {
             BlockPos p = origin.offset(c.x, c.y, c.z);
             double layer = c.m == Material.AIR ? -1000 - c.y * 30.0 : c.late > 1 ? 4000 + c.late * 400 + c.y * 5 : c.y * 100.0;
             if (c.m != Material.AIR && c.m != Material.WATER && c.m != Material.FARMLAND && hands.support(p) == null) layer += 900;
+            if (c.m == Material.WHEAT && at(p.below()).is(Blocks.FARMLAND)) layer = -50; // ekili toprak susuz da bozulmaz
             double s = layer + f * 1500 + Math.sqrt(p.distToCenterSqr(me.getX(), me.getY() + 1, me.getZ())) * 6;
             if (s < bs) { bs = s; best = c; }
         }
@@ -1118,7 +1221,7 @@ final class Life {
             if (!mine(p)) return no(6);
             if (c.m == Material.AIR) return 1;
         }
-        if (c.m == Material.WATER) { if (hands.count(Material.WATER_BUCKET) == 0 && !fillBucket()) return -1; if (!go(Nav.reach(p), true, true, 20)) return no(7); return useOn(p.below(), i -> i.getType() == Material.WATER_BUCKET) && at(p).is(Blocks.WATER) ? 1 : no(99); }
+        if (c.m == Material.WATER) { if (hands.count(Material.WATER_BUCKET) == 0 && !fillBucket()) return -1; if (!go(Nav.reach(p), true, true, 20)) return no(7); return pour(p) ? 1 : no(99); }
         Material put = c.m == Material.GRASS_BLOCK ? Material.DIRT : c.m;
         if (hands.count(put) == 0 && woodKind(put) != null) { // birkac parca icin uzaga gitmez, elindeki baska agaci kullanir
             String k = woodKind(put); int n = 0; for (Plans.Cell x : all) if (x.m == c.m && !done(x)) n++;
@@ -1134,7 +1237,8 @@ final class Life {
             if (s < 0 || !place(under, hands.inv().getItem(s).getType(), null, false, Float.NaN)) return no(10);
             scaffold.add(under);
         }
-        return place(p, put, c.face, c.top, c.yaw) && done(c) ? 1 : no(99);
+        if (!place(p, put, c.face, c.top, c.yaw) || !done(c)) return no(99);
+        scaffold.remove(p); return 1;
     }
     private boolean toSite() {
         BlockPos c = origin.offset(plan.w / 2, 1, plan.d / 2); double r = Math.max(plan.w, plan.d) / 2.0 + 4;
@@ -1152,10 +1256,33 @@ final class Life {
             int s = hands.find(f); if (s < 0 || --t[0] < 0) return false;
             hands.hold(s); Vec3 top = Vec3.atCenterOf(p).add(0, 0.5, 0); me.look(top); if (!me.facing(20)) return null;
             var hit = new net.minecraft.world.phys.BlockHitResult(top, Direction.UP, p, false);
+            boolean sh = me.isShiftKeyDown(); me.setShiftKeyDown(sh || b.player().getInventory().getItemInMainHand().getType().name().endsWith("_HOE")); // solda kalkan varken capa ancak egilince calisir
             var r = me.gameMode.useItemOn(me, me.level(), me.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+            me.setShiftKeyDown(sh);
             if (!r.consumesAction()) { me.setXRot(90); me.gameMode.useItem(me, me.level(), me.getMainHandItem(), InteractionHand.MAIN_HAND); }
             b.player().swingMainHand(); return true;
         });
+    }
+    /** Kovayi tam p cukuruna bosaltir; cukuru goremiyorsa hic bosaltmaz (tarlayi su basmasin). */
+    private boolean pour(BlockPos p) {
+        int[] t = {30};
+        b.until(() -> {
+            int s = hands.find(i -> i.getType() == Material.WATER_BUCKET); if (s < 0 || --t[0] < 0) return false;
+            hands.hold(s); Vec3 eye = me.getEyePosition(), to = Vec3.atBottomCenterOf(p).add(0, 0.02, 0); me.look(to); if (!me.facing(12)) return null;
+            var h = me.level().clip(new net.minecraft.world.level.ClipContext(eye, eye.add(to.subtract(eye).scale(1.05)), net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, me));
+            if (h.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK || !h.getBlockPos().relative(h.getDirection()).equals(p)) return t[0] < 10 ? Boolean.FALSE : null;
+            Vec3 d = to.subtract(eye); me.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z))); me.setXRot((float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))));
+            me.gameMode.useItem(me, me.level(), me.getMainHandItem(), InteractionHand.MAIN_HAND); b.player().swingMainHand(); return true;
+        });
+        return at(p).is(Blocks.WATER);
+    }
+    /** Yanlis yere dokulmus su kaynagini toprakla kapatir; toprak sonra iskele gibi sokulur. Deniz kenarina karismaz. */
+    private void dry(Plans p) {
+        List<BlockPos> l = new ArrayList<>();
+        for (Plans.Cell c : p.cells.values()) { BlockPos q = origin.offset(c.x, c.y, c.z); if (c.y >= 1 && c.m != Material.WATER && at(q).is(Blocks.WATER) && at(q).getFluidState().isSource()) l.add(q); }
+        if (l.isEmpty() || l.size() > 6) return;
+        for (BlockPos q : l) { Material m = hands.count(Material.DIRT) > 0 ? Material.DIRT : Material.COBBLESTONE; if (hands.count(m) == 0 && !obtain(Material.DIRT, 4)) return; if (go(Nav.reach(q), true, true, 20) && place(q, m, null, false, Float.NaN)) scaffold.add(q); }
+        b.sleep(60);
     }
     private boolean seeds() {
         for (int i = 0; i < 25 && hands.count(Material.WHEAT_SEEDS) < 12; i++) {
@@ -1171,7 +1298,7 @@ final class Life {
     /** Malzemeyi kendisi edinir: keser, kazar, eritir, uretir. Insaat malzemesi dukkandan alinmaz. */
     private boolean obtain(Material m, int need) {
         if (hands.count(m) >= 1) return true;
-        String s = m.name(); int n = Math.max(1, need); Plans keep = plan; List<BlockPos> sc = new ArrayList<>(scaffold);
+        String s = m.name(); int n = Math.max(1, need); Plans keep = plan; List<BlockPos> sc = new ArrayList<>(scaffold); scaffold.clear(); // yapinin iskelesi yolda sokulmesin
         b.plugin.debug(b, "topluyor: " + m + " x" + need);
         try {
             if (s.endsWith("_LOG")) { chopSome(logs() + Math.min(n, 48)); return hands.count(m) > 0; }
@@ -1255,10 +1382,10 @@ final class Life {
     }
     /** Demirden kova yapar, en yakin sudan doldurur. */
     private boolean fillBucket() {
-        if (hands.count(Material.BUCKET) == 0 && !craft.make(Material.BUCKET, 1)) return false;
-        BlockPos w = water(48); if (w == null || !go(Nav.reach(w), true, true, 60)) return false;
+        if (hands.count(Material.BUCKET) == 0 && !craft.make(Material.BUCKET, 1) && !buy(Material.BUCKET, 1)) return false;
+        BlockPos w = water(48); if (w == null) w = water(90); BlockPos src = w; if (w == null || !go(Nav.reach(w), true, true, 60)) return false;
         int[] t = {40};
-        boolean ok = b.until(() -> { if (hands.count(Material.WATER_BUCKET) > 0) return true; if (--t[0] < 0) return false; hands.hold(Material.BUCKET); me.look(Vec3.atCenterOf(w).add(0, 0.3, 0)); if (!me.facing(8)) return null; me.gameMode.useItem(me, me.level(), me.getMainHandItem(), InteractionHand.MAIN_HAND); b.player().swingMainHand(); return hands.count(Material.WATER_BUCKET) > 0 ? Boolean.TRUE : null; });
+        boolean ok = b.until(() -> { if (hands.count(Material.WATER_BUCKET) > 0) return true; if (--t[0] < 0) return false; hands.hold(Material.BUCKET); me.look(Vec3.atCenterOf(src).add(0, 0.3, 0)); if (!me.facing(8)) return null; me.gameMode.useItem(me, me.level(), me.getMainHandItem(), InteractionHand.MAIN_HAND); b.player().swingMainHand(); return hands.count(Material.WATER_BUCKET) > 0 ? Boolean.TRUE : null; });
         return ok;
     }
 
@@ -1387,7 +1514,7 @@ final class Life {
         if (k.officers().isEmpty() && k.members().size() > 2) for (UUID u : k.members()) { Persona p = b.plugin.persona(u); if (p != null && !u.equals(who.id)) { cmd("krallik bakan " + p.name); b.sleep(30); break; } }
         k = kingdom(); if (k == null) return;
         boolean must = "savasac".equals(b.doing); // yonetici istedi
-        if (!must && k.treasury() > realm.claimCost(k) * 1.6 && k.land().size() < 6) { // komsu bolge al
+        if (!must && k.treasury() > realm.claimCost(k) * 1.6 && k.land().size() < 24) { // komsu bolge al
             List<Integer> c = new ArrayList<>(); for (int l : k.land()) for (int n : realm.map().neighbours(l)) if (realm.owner(n) == null && !realm.km().isSpawn(n) && !realm.homes(n) && realm.map().terrain(n) != com.pisan.core.WorldMap.Terrain.DENIZ) c.add(n);
             if (!c.isEmpty()) { int id = c.get(rnd.nextInt(c.size())); if (travel(realm.cx(id), realm.cz(id), 60, 420) || b.plugin.province(b) == id) { cmd("krallik al"); b.sleep(20); if (realm.owner(id) != null) mem.event("bolge", realm.map().name(id)); } goHome(); return; }
         }

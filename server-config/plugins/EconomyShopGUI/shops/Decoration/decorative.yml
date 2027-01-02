@@ -32,7 +32,7 @@ pages:
       flower_pot:
         material: FLOWER_POT
         buy: 69.46
-        sell: 17.37
+        sell: 13.5
       azalea:
         material: AZALEA
         buy: 3

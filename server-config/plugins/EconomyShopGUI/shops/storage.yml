@@ -4,11 +4,11 @@ pages:
       chest:
         material: CHEST
         buy: 9.27
-        sell: 2.32
+        sell: 1.92
       barrel:
         material: BARREL
         buy: 8.17
-        sell: 2.05
+        sell: 1.68
       hopper:
         material: HOPPER
         buy: 38.67
@@ -28,7 +28,7 @@ pages:
       decorated_pot:
         material: DECORATED_POT
         buy: 92.61
-        sell: 23.16
+        sell: 18.0
       chiseled_bookshelf:
         material: CHISELED_BOOKSHELF
         buy: 8.77

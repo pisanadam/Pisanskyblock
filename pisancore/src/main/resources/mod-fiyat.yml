@@ -1,0 +1,25 @@
+# Dukkan fiyatlarinin moda gore carpani (hem /shop ve /market alis-satisi, hem /sat).
+# Dukkan dosyasindaki fiyat x carpan. Ilk uyan satir gecerli; hicbirine uymayan esya iki modda da 1.0.
+# "esya" duzenli ifadedir, esyanin tam adina bakar (or: DIAMOND_SWORD).
+# Carpanlari degistirince tools/shop_acik.py calistir: "al, uret, sat" ile para basilan esyalari bulur, --duzelt ile satisini kisar.
+#
+# Skyblock: toprak, kum, agac, dogal tas, Nether ve End bloklari zor bulunur -> degerli. Kirik tas, cevher ve ekin jeneratorle/minyonla akar -> ucuz.
+# SMP: toprak, tas, agac her yerde -> ucuz. Elmas, altin, netherite, yaratik ganimeti ve ekin emek ister -> degerli.
+kurallar:
+  - { ad: netherite,      esya: "(NETHERITE|ANCIENT).*",                                                   skyblock: 0.9,  smp: 1.6 }
+  - { ad: elmas-zumrut,   esya: "(DEEPSLATE_)?(DIAMOND|EMERALD)(_.*)?",                                    skyblock: 0.85, smp: 1.6 }
+  - { ad: altin,          esya: "(DEEPSLATE_|RAW_)?GOLD(EN)?(_.*)?|CLOCK|POWERED_RAIL|LIGHT_WEIGHTED.*|NETHER_GOLD_ORE", skyblock: 0.85, smp: 1.35 }
+  - { ad: demir,          esya: "(DEEPSLATE_|RAW_)?IRON(_.*)?|CHAINMAIL_.*|.*ANVIL|.*HOPPER.*|.*MINECART|RAIL|ACTIVATOR_RAIL|DETECTOR_RAIL|CAULDRON|SHEARS|SHIELD|(WATER_|LAVA_|MILK_)?BUCKET|CHAIN|HEAVY_WEIGHTED.*", skyblock: 0.85, smp: 1.2 }
+  - { ad: diger-cevher,   esya: "(DEEPSLATE_|RAW_)?(COAL|COPPER|LAPIS|REDSTONE)(_.*)?|(WAXED_)?(EXPOSED_|WEATHERED_|OXIDIZED_)?(CUT_|CHISELED_)?COPPER.*|WAXED_.*|REPEATER|COMPARATOR|OBSERVER|DISPENSER|DROPPER|.*PISTON|TARGET", skyblock: 0.85, smp: 1.1 }
+  - { ad: nether-end,     esya: "NETHERRACK|NETHER_(BRICK|WART_BLOCK|SPROUTS|QUARTZ).*|RED_NETHER_BRICK.*|CRACKED_NETHER.*|CHISELED_NETHER.*|SOUL_.*|.*BASALT|(GILDED_|POLISHED_|CHISELED_POLISHED_|CRACKED_POLISHED_)?BLACKSTONE.*|.*GLOWSTONE.*|MAGMA_BLOCK|CRYING_OBSIDIAN|OBSIDIAN|.*QUARTZ.*|SHROOMLIGHT|(STRIPPED_)?(CRIMSON|WARPED)_.*|WARPED_WART_BLOCK|WEEPING_VINES|TWISTING_VINES|END_(STONE|ROD).*|CHORUS.*|POPPED_CHORUS.*|PURPUR.*", skyblock: 1.5, smp: 0.95 }
+  - { ad: deniz,          esya: ".*PRISMARINE.*|SEA_LANTERN|(WET_)?SPONGE|.*CORAL.*|SEA_PICKLE|SEAGRASS|TURTLE.*|NAUTILUS_SHELL|HEART_OF_THE_SEA", skyblock: 1.5, smp: 1.0 }
+  - { ad: toprak-kum,     esya: "DIRT|DIRT_PATH|COARSE_DIRT|ROOTED_DIRT|GRASS_BLOCK|PODZOL|MYCELIUM|(RED_)?SAND|GRAVEL|CLAY|CLAY_BALL|MUD|PACKED_MUD|MUD_BRICK.*|MUDDY_.*|(CUT_|CHISELED_|SMOOTH_)?(RED_)?SANDSTONE.*|MOSS_.*|FLOWER_POT|DECORATED_POT|SNOW.*|.*ICE|FARMLAND|FLINT|BRICK|BRICKS|BRICK_.*|.*TERRACOTTA|.*CONCRETE(_POWDER)?|(TINTED_)?GLASS|.*GLASS(_PANE)?|GLASS_BOTTLE", skyblock: 1.6, smp: 0.65 }
+  - { ad: kirik-tas,      esya: "(MOSSY_|INFESTED_)?(COBBLESTONE|STONE|STONE_BRICK)(S|_.*)?|SMOOTH_STONE.*|CHISELED_STONE.*|CRACKED_STONE.*|FURNACE|SMOKER|BLAST_FURNACE|LEVER", skyblock: 0.75, smp: 0.8 }
+  - { ad: dogal-tas,      esya: "(POLISHED_)?(ANDESITE|DIORITE|GRANITE|TUFF|DEEPSLATE|CALCITE)(_.*)?|(CHISELED_|CRACKED_)?(COBBLED_)?(DEEPSLATE|TUFF).*|CALCITE|DRIPSTONE.*|POINTED_DRIPSTONE", skyblock: 1.4, smp: 0.7 }
+  - { ad: agac,           esya: "(STRIPPED_)?(OAK|SPRUCE|BIRCH|JUNGLE|ACACIA|DARK_OAK|PALE_OAK|MANGROVE|CHERRY|BAMBOO)_.*|(FLOWERING_)?AZALEA.*|STICK|CHEST|TRAPPED_CHEST|BARREL|CRAFTING_TABLE|LADDER|BOOKSHELF|COMPOSTER|(WOODEN)_.*|CAMPFIRE|CHARCOAL|TORCH|BOWL", skyblock: 1.35, smp: 0.7 }
+  - { ad: ekin,           esya: "WHEAT.*|HAY_BLOCK|BREAD|CARROT|POTATO|BAKED_POTATO|BEETROOT.*|(GLISTERING_)?MELON.*|PUMPKIN.*|CARVED_PUMPKIN|JACK_O_LANTERN|SUGAR.*|CACTUS.*|COCOA_BEANS|COOKIE|BAMBOO|KELP|DRIED_KELP.*|NETHER_WART|SWEET_BERRIES|GLOW_BERRIES|PAPER|BOOK|.*MUSHROOM.*", skyblock: 0.8, smp: 1.3 }
+  - { ad: hayvan,         esya: "(COOKED_)?(BEEF|PORKCHOP|CHICKEN|MUTTON|RABBIT|COD|SALMON)|TROPICAL_FISH|PUFFERFISH|LEATHER.*|RABBIT_.*|FEATHER|EGG|.*_WOOL|.*_CARPET|.*_BED|INK_SAC|GLOW_INK_SAC|HONEY.*|BEE.*|(ARMADILLO_|TURTLE_)?SCUTE", skyblock: 1.2, smp: 1.05 }
+  - { ad: yaratik,        esya: "ROTTEN_FLESH|BONE|BONE_BLOCK|BONE_MEAL|STRING|SPIDER_EYE|FERMENTED_SPIDER_EYE|GUNPOWDER|TNT.*|ENDER_(PEARL|EYE)|BLAZE_.*|BREEZE_ROD|GHAST_TEAR|MAGMA_CREAM|SLIME.*|PHANTOM_MEMBRANE|SHULKER_SHELL|.*SHULKER_BOX|.*_(SKULL|HEAD)|ARROW|SPECTRAL_ARROW", skyblock: 0.95, smp: 1.35 }
+  - { ad: dogurma,        esya: "SPAWNER|.*_SPAWN_EGG",                                                     skyblock: 1.0,  smp: 1.6 }
+  - { ad: buyu,           esya: "ENCHANTED_BOOK|EXPERIENCE_BOTTLE|ENCHANTING_TABLE",                         skyblock: 1.0,  smp: 1.25 }
+  - { ad: cicek-boya,     esya: ".*_DYE|.*TULIP|POPPY|DANDELION|ALLIUM|CORNFLOWER|AZURE_BLUET|OXEYE_DAISY|BLUE_ORCHID|LILY_.*|SUNFLOWER|LILAC|ROSE_BUSH|PEONY|.*VINE.*|.*FERN|SHORT_GRASS|TALL_GRASS|DEAD_BUSH|GLOW_LICHEN|PINK_PETALS|WILDFLOWERS|LEAF_LITTER", skyblock: 1.3, smp: 0.8 }

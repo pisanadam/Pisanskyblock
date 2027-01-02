@@ -314,7 +314,7 @@ pages:
       bamboo_slab:
         material: BAMBOO_SLAB
         buy: 1.62
-        sell: 0.9
+        sell: 0.72
         stack-size: 6
       bamboo_fence:
         material: BAMBOO_FENCE

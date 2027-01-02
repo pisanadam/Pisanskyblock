@@ -31,6 +31,7 @@ Ada koruma alanı: 500x500 (protection-range 250).
 |---|---|
 | `/is` | Ada menüsü (ilk girişte ada otomatik açılır) |
 | `/shop` (`/magaza`) | Sistem market (büyü kitabı satmaz; kitaplar sadece kasalardan/büyü masasından, `/sat` ile markete satılabilir) |
+| (fiyatlar) | Dükkan fiyatları **Skyblock ve SMP'de ayrı**: dosyadaki fiyat × `plugins/PisanCore/mod-fiyat.yml` çarpanı (`/shop`, `/market`, `/sat`, `/sellall` ve botlar). Skyblock'ta toprak/kum/ağaç/Nether-End blokları, SMP'de elmas/netherite/altın/ekin/yaratık ganimeti daha değerli. Çarpan ya da fiyat değişince `tools/shop_acik.py` ile "al, üret, sat" açığı ara |
 | `/sat` (`/sell`) | Satış penceresi (büyülü eşya/kitaplar dahil). `/sat el`: elindekini sat, `/sat fiyat`: değerine bak |
 | `/sellall <inventory\|hand\|eşya>` (`/hepsinisat`) | Toplu satış |
 | `/market <eşya>` | O eşyanın satın alma ekranını direkt açar (ör. `/market elmas`, `/market hopper`, `/market efficiency`) |
@@ -55,7 +56,7 @@ Ada koruma alanı: 500x500 (protection-range 250).
 | `/evcil` (`/pet`) | Seni takip eden evcil hayvanlar |
 | `/mobilya` | 3B mobilya mağazası (sandalyeye sağ tık: otur, lambaya sağ tık: aç/kapat, sol tık: sök). SMP'de krallık üyelerine taht, sancak ve ateş eden savaş topu (atış: 3 barut + 1 demir) |
 | `/bal`, `/pay <oyuncu> <miktar>`, `/baltop [sky\|smp]` | Coin. **Skyblock ve SMP cüzdanları ayrı**; market, pazar ve ödüller bulunduğun modun cüzdanını kullanır |
-| `/harita` veya **SHIFT + F** | SMP dünya haritası (1600 bölge) |
+| `/harita` veya **SHIFT + F** | SMP dünya haritası (6400 bölge) |
 | `/rehber` | SMP yönlendirmesi: sıradaki adımlar (ödül, ev, 5.000 Coin, krallık, ilk toprak). SMP'ye girişte ve 10 dakikada bir sohbete de yazılır; `/rehber kapat`, `/rehber ac` |
 | `/krallik` (`/kr`) | SMP krallığı: kur, bölge al, hazine, ittifak, savaş |
 | `/rutbe` | Bulunduğun modun rütbeleri (Çaylak → Oyuncu → Usta → Elit → Efsane): oynama süresi + coin. Sohbet etiketi, günlük ödül çarpanı; ikisi de ek minyon, SMP rütbesi ayrıca ev hakkı verir |
@@ -70,18 +71,18 @@ Ada koruma alanı: 500x500 (protection-range 250).
 | `/siralama smp`, `/siralama klan` | (bulunduğun modun sıralaması) SMP öldürme / kazılan blok / en uzun hayatta kalma, klan sıralaması |
 
 ## SMP krallıkları
-Dünya yaklaşık 625 blokluk 1600 bölgeye ayrılır. Harita açıkken bölgeye bak: **sol tık** seçer, ikinci sol tık onaylar
+Dünya yaklaşık 310 blokluk 6400 bölgeye ayrılır (her eski büyük bölge 4 parça; krallık kurunca 4'ü birden gelir). Harita açıkken bölgeye bak: **sol tık** seçer, ikinci sol tık onaylar
 (boş bölgeyi al / düşmana savaş aç), **F** hedef işareti koyar, **fare tekerleği** yakınlaştırır, **SHIFT** kapatır.
 Yerin yanıp sönen kırmızı ok ve `SEN` yazısıyla gösterilir (koordinatın haritanın üstünde yazar); ekran dışındaysa kenardaki ok yönünü gösterir.
 Nether'da üst dünyadaki karşılığı, SMP lobisinde kaldığın yer işaretlenir. Mavi noktalar krallık üyelerindir.
 
-- Kurma: `/krallik kur <isim> <etiket>`. Para hazineye konur (`yatir`, `cek`). Sadece komşu bölgeler alınır; sınır 5 + üye başına 5.
+- Kurma: `/krallik kur <isim> <etiket>`. Para hazineye konur (`yatir`, `cek`). Sadece komşu bölgeler alınır; sınır 20 + üye başına 20. Birim alan fiyatı eskisiyle aynı: 4 bölge = eski 1 bölge.
 - Topraklarda yabancılar blok kıramaz/koyamaz, sandık açamaz. Bölgeler araziye göre 30 dakikada bir vergi getirir.
-- Savaş: `/krallik savas <krallık>` (düşmandan biri çevrimiçi olmalı), 5 dk hazırlık + 45 dk. Düşman bölgesinde 120 sn duran alır;
-  başkent iki kat sürer, düşerse savaş biter ve hazinenin %30'u yağmalanır. Toprağı kalmayan krallık yıkılır.
+- Savaş: `/krallik savas <krallık>` (düşmandan biri çevrimiçi olmalı), 5 dk hazırlık + 45 dk. Düşman bölgesinde 30 sn duran alır;
+  başkent 240 sn sürer, düşerse savaş biter ve hazinenin %30'u yağmalanır. Toprağı kalmayan krallık yıkılır.
 - Kendi toprağında krala +2 kalp ve Hız I, bakanlara Hız I (`king-bonus-hearts`, `leader-speed`).
 - Koruma: yeni krallığa 48 saat, savaş sonrası 24 saat. Ayarlar `config.yml` içindeki `kingdoms:` bölümünde.
-- `WorldMap` içindeki SIZE/GRID sabitleri değiştirilmemeli: kayıtlı topraklar kayar.
+- `WorldMap` içindeki SIZE/GRID/PARTS/RES sabitleri değiştirilmemeli: kayıtlı topraklar kayar.
 
 **Mod ayrımı:** Oyuncu listesi, çevrimiçi sayısı, sohbet, `/msg`, giriş/çıkış, ölüm, başarım mesajları ve duyurular sadece
 aynı moddakilere gider; oyuncu diğer moddakini çevrimdışı görür. Diğer modun komutları kapalıdır (SMP'de `/is`, Skyblock'ta `/sethome`, `/krallik`...).

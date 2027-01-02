@@ -12,6 +12,9 @@ final class Shop {
     private final Map<Material, Double> buy = new EnumMap<>(Material.class);
     private static final Set<String> PLAIN = Set.of("material", "buy", "sell", "stack-size", "slot", "hidden");
 
+    /** SMP'nin fiyat carpani (PisanCore mod-fiyat.yml). */
+    java.util.function.ToDoubleFunction<Material> rate;
+
     void load(File dir) { buy.clear(); walk(dir); }
     private void walk(File d) {
         File[] fs = d.listFiles();
@@ -31,6 +34,6 @@ final class Shop {
         }
     }
     /** Birim fiyat; satilmiyorsa -1. */
-    double price(Material m) { return buy.getOrDefault(m, -1.0); }
+    double price(Material m) { Double v = buy.get(m); return v == null ? -1 : v * (rate == null ? 1 : rate.applyAsDouble(m)); }
     int size() { return buy.size(); }
 }

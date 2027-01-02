@@ -4,7 +4,7 @@ pages:
       wooden_sword:
         material: WOODEN_SWORD
         buy: 3.54
-        sell: 0.89
+        sell: 0.58
       stone_sword:
         material: STONE_SWORD
         buy: 2.04
@@ -33,7 +33,7 @@ pages:
       wooden_spear:
         material: WOODEN_SPEAR
         buy: -1
-        sell: 0.6
+        sell: 0.45
         hidden: true
       stone_spear:
         material: STONE_SPEAR

@@ -10,14 +10,16 @@ import java.io.File;
 import java.util.*;
 
 /**
- * SMP dunyasinin haritasi ve bolgeleri. Dunya N x N adet duzensiz (Voronoi) bolgeye ayrilir:
+ * SMP dunyasinin haritasi ve bolgeleri. Dunya once GRID x GRID adet duzensiz (Voronoi) "buyuk bolgeye" ayrilir:
  * her izgara hucresinde dunya tohumundan turetilen sabit bir merkez vardir, bir konum en yakin merkezin bolgesidir.
- * N, GRID ve SIZE degisirse kayitli krallik topraklari kayar - degistirme.
+ * Her buyuk bolge kendi sinirlari icinde PARTS parcaya bolunur; oyundaki "bolge" bu parcadir: no = buyuk bolge x PARTS + parca.
+ * Spawn ve boss topraklari buyuk bolgenin tamamidir.
+ * PARTS, GRID, SIZE ve RES degisirse kayitli krallik topraklari kayar - degistirme.
  * Arazi goruntusu biyomlardan hesaplanir (chunk yuklemeden) ve smp-map.png dosyasinda saklanir.
  */
 public final class WorldMap {
 
-    public static final int SIZE = 25000, HALF = SIZE / 2, GRID = 40, COUNT = GRID * GRID;
+    public static final int SIZE = 25000, HALF = SIZE / 2, GRID = 40, PARTS = 4, BASES = GRID * GRID, COUNT = BASES * PARTS;
     static final int RES = 1024;                              // arazi goruntusu cozunurlugu
     private static final double CELL = SIZE / (double) GRID;  // 625 blok
 
@@ -29,9 +31,11 @@ public final class WorldMap {
     }
 
     private final PisanCore plugin;
-    private final double[] sx = new double[COUNT], sz = new double[COUNT];
+    private final double[] sx = new double[BASES], sz = new double[BASES]; // buyuk bolge merkezleri
+    private final double[] qx = new double[COUNT], qz = new double[COUNT]; // parca merkezleri
     private final short[] grid = new short[RES * RES];          // piksel -> bolge
     private final int[] cx = new int[COUNT], cz = new int[COUNT]; // bolge agirlik merkezi (blok)
+    private final int[] bx0 = new int[BASES], bz0 = new int[BASES];  // buyuk bolgenin agirlik merkezi
     private final List<Set<Integer>> near = new ArrayList<>();
     private final String[] names = new String[COUNT];
     private volatile Terrain[] terrain = new Terrain[COUNT];
@@ -46,18 +50,24 @@ public final class WorldMap {
     public int centerZ(int id) { return cz[id]; }
     public Set<Integer> neighbours(int id) { return near.get(id); }
     public String name(int id) { return names[id]; }
-    void rename(int id, String n) { names[id] = n; }
+    /** Bolgenin ait oldugu buyuk bolge. */
+    public static int base(int id) { return id < 0 ? -1 : id / PARTS; }
+    int baseX(int base) { return bx0[base]; }
+    int baseZ(int base) { return bz0[base]; }
+    /** Buyuk bolgenin tum parcalarina ayni adi verir (boss topraklari). */
+    void rename(int base, String n) { for (int q = 0; q < PARTS; q++) names[base * PARTS + q] = n; }
     public Terrain terrain(int id) { Terrain t = terrain[id]; return t == null ? Terrain.OVA : t; }
 
     public void init(World w) {
         long seed = w.getSeed();
-        for (int i = 0; i < COUNT; i++) {
+        for (int i = 0; i < BASES; i++) {
             Random r = new Random(seed * 31 + i * 7919L);
             r.nextInt();
             sx[i] = -HALF + CELL * (i % GRID + 0.12 + 0.76 * r.nextDouble());
             sz[i] = -HALF + CELL * (i / GRID + 0.12 + 0.76 * r.nextDouble());
-            near.add(new TreeSet<>());
         }
+        for (int i = 0; i < COUNT; i++) near.add(new TreeSet<>());
+        split();
         names(seed);
         long[] tx = new long[COUNT], tz = new long[COUNT]; int[] n = new int[COUNT];
         double bpp = SIZE / (double) RES;
@@ -68,7 +78,7 @@ public final class WorldMap {
             if (x > 0) link(id, grid[y * RES + x - 1]);
             if (y > 0) link(id, grid[(y - 1) * RES + x]);
         }
-        for (int i = 0; i < COUNT; i++) { cx[i] = n[i] == 0 ? (int) sx[i] : (int) (tx[i] / n[i]); cz[i] = n[i] == 0 ? (int) sz[i] : (int) (tz[i] / n[i]); }
+        for (int i = 0; i < COUNT; i++) { cx[i] = n[i] == 0 ? (int) qx[i] : (int) (tx[i] / n[i]); cz[i] = n[i] == 0 ? (int) qz[i] : (int) (tz[i] / n[i]); }
         ready = true;
         File f = new File(plugin.getDataFolder(), "smp-map-" + Long.toHexString(seed) + ".png");
         Thread t = new Thread(() -> terrain(w, f), "PisanCore-harita");
@@ -79,8 +89,39 @@ public final class WorldMap {
 
     private void link(int a, int b) { if (a != b) { near.get(a).add(b); near.get(b).add(a); } }
 
+    /** Her buyuk bolgeyi kendi icinde, alanlari birbirine yakin 4 parcaya ayirir (Lloyd; ayni dunyada hep ayni sonuc). */
+    private void split() {
+        double bpp = SIZE / (double) RES;
+        int[] of = new int[RES * RES], n = new int[BASES]; long[] tx = new long[BASES], tz = new long[BASES];
+        for (int y = 0; y < RES; y++) for (int x = 0; x < RES; x++) {
+            int bx = (int) (-HALF + (x + 0.5) * bpp), bz = (int) (-HALF + (y + 0.5) * bpp), b = baseAt(bx, bz);
+            of[y * RES + x] = b; n[b]++; tx[b] += bx; tz[b] += bz;
+        }
+        for (int b = 0; b < BASES; b++) {
+            bx0[b] = n[b] == 0 ? (int) sx[b] : (int) (tx[b] / n[b]); bz0[b] = n[b] == 0 ? (int) sz[b] : (int) (tz[b] / n[b]);
+            for (int q = 0; q < PARTS; q++) { qx[b * PARTS + q] = bx0[b] + (q % 2 == 0 ? -120 : 120); qz[b * PARTS + q] = bz0[b] + (q / 2 == 0 ? -120 : 120); }
+        }
+        for (int step = 0; step < 24; step++) {
+            double[] ax = new double[COUNT], az = new double[COUNT]; int[] c = new int[COUNT];
+            for (int i = 0; i < of.length; i++) {
+                int bx = (int) (-HALF + (i % RES + 0.5) * bpp), bz = (int) (-HALF + (i / RES + 0.5) * bpp), p = part(of[i], bx, bz);
+                ax[p] += bx; az[p] += bz; c[p]++;
+            }
+            for (int i = 0; i < COUNT; i++) if (c[i] > 0) { qx[i] = ax[i] / c[i]; qz[i] = az[i] / c[i]; }
+        }
+    }
+
+    private int part(int base, int x, int z) {
+        int best = base * PARTS; double bd = Double.MAX_VALUE;
+        for (int i = base * PARTS, e = i + PARTS; i < e; i++) { double dx = qx[i] - x, dz = qz[i] - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = i; } }
+        return best;
+    }
+
     /** Konumun bolgesi; dunya sinirinin disinda -1. */
-    public int provinceAt(int x, int z) {
+    public int provinceAt(int x, int z) { int b = baseAt(x, z); return b < 0 ? -1 : part(b, x, z); }
+
+    /** Konumun buyuk bolgesi; dunya sinirinin disinda -1. */
+    public int baseAt(int x, int z) {
         if (x < -HALF || z < -HALF || x >= HALF || z >= HALF) return -1;
         int gx = (int) ((x + HALF) / CELL), gz = (int) ((z + HALF) / CELL), best = -1;
         double bd = Double.MAX_VALUE;
@@ -94,7 +135,7 @@ public final class WorldMap {
         return best;
     }
 
-    /** Noktanin, icinde bulundugu bolgenin sinirina yaklasik uzakligi (blok). */
+    /** Noktanin, icinde bulundugu buyuk bolgenin sinirina yaklasik uzakligi (blok). */
     public double edge(int x, int z) {
         int gx = (int) ((x + HALF) / CELL), gz = (int) ((z + HALF) / CELL);
         double a = Double.MAX_VALUE, b = Double.MAX_VALUE; int ia = -1, ib = -1;
@@ -117,7 +158,18 @@ public final class WorldMap {
         List<String> all = new ArrayList<>();
         for (String x : a) for (String y : b) all.add(x + y);
         Collections.shuffle(all, new Random(seed));
-        for (int i = 0; i < COUNT; i++) names[i] = all.get(i);
+        // parcalar: Kuzey/Dogu/Guney/Bati + buyuk bolgenin adi; yonler en iyi uyan dagilimla verilir
+        String[] side = {"Kuzey", "Doğu", "Güney", "Batı"}; int[] dx = {0, 1, 0, -1}, dz = {-1, 0, 1, 0};
+        for (int n = 0; n < BASES; n++) {
+            double top = -Double.MAX_VALUE; int[] pick = {0, 1, 2, 3};
+            for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) for (int k = 0; k < 4; k++) {
+                int m = 6 - i - j - k; if (i == j || i == k || j == k || m < 0 || m > 3 || m == i || m == j || m == k) continue;
+                int[] o = {i, j, k, m}; double s = 0;
+                for (int q = 0; q < 4; q++) s += (qx[n * PARTS + q] - bx0[n]) * dx[o[q]] + (qz[n * PARTS + q] - bz0[n]) * dz[o[q]];
+                if (s > top) { top = s; pick = o; }
+            }
+            for (int q = 0; q < PARTS; q++) names[n * PARTS + q] = side[pick[q]] + " " + all.get(n);
+        }
     }
 
     // ======================= arazi goruntusu (arka planda, bir kez) =======================

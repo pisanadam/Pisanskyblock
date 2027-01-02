@@ -50,16 +50,17 @@ texture-pack:
 
 # Fiyat degistirmek icin: aksesuar-fiyat: { hat_silindir: 10000, wing_melek: 80000, pet_ari: 40000 }  /  mobilya-fiyat: { taht: 25000 }
 
-# SMP kralliklari (/krallik) ve dunya haritasi (/harita, SHIFT+F). Dunya 1600 bolgeye ayrilir.
+# SMP kralliklari (/krallik) ve dunya haritasi (/harita, SHIFT+F). Dunya 6400 bolgeye ayrilir.
 kingdoms:
   create-cost: 5000
   max-members: 12
-  claim-cost: 1500             # x (1 + claim-cost-growth x mevcut bolge)
+  # bolge sayisi, fiyat, gelir ve ele gecirme suresi 4 bolge (bir buyuk bolge) icindir; oyunda bolge basina dortte biri uygulanir
+  claim-cost: 1500             # x (1 + claim-cost-growth x mevcut bolge / 4)
   claim-cost-growth: 0.15
-  max-provinces-base: 5        # bolge siniri = base + uye x per-member (fetih siniri asabilir)
+  max-provinces-base: 5        # bolge siniri = (base + uye x per-member) x 4 (fetih siniri asabilir)
   max-provinces-per-member: 5
   income-minutes: 30           # en az bir uye cevrimiciyken vergi toplanir
-  income-multiplier: 1.0       # bolge geliri 15-70 Coin (arazi), baskent x3
+  income-multiplier: 1.0       # 4 bolgenin geliri 15-70 Coin (arazi), baskentinki x3
   move-capital-cost: 10000
   new-shield-hours: 48         # yeni kralliga savas acilamaz
   after-war-shield-hours: 24

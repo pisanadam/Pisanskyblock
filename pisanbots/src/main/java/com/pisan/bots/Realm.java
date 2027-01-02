@@ -30,7 +30,7 @@ final class Realm {
             for (Method x : c.getDeclaredMethods()) if (x.getName().equals("warOf")) { x.setAccessible(true); warOf = x; }
             for (Field f : PisanCore.class.getDeclaredFields()) if (f.getType().getSimpleName().equals("QuestManager")) { f.setAccessible(true); quests = f.get(core); } else if (f.getType().getSimpleName().equals("SellManager")) { f.setAccessible(true); sell = f.get(core); }
             for (Method x : c.getDeclaredMethods()) { if (x.getName().equals("claimCost")) { x.setAccessible(true); claimCost = x; } if (x.getName().equals("homeError")) { x.setAccessible(true); homeError = x; } if (x.getReturnType() == com.pisan.core.WorldMap.class && x.getParameterCount() == 0) { x.setAccessible(true); map = (com.pisan.core.WorldMap) x.invoke(km()); } }
-            if (sell != null) sellPrice = m(sell.getClass(), "price", org.bukkit.inventory.ItemStack.class);
+            if (sell != null) sellPrice = m(sell.getClass(), "price", org.bukkit.inventory.ItemStack.class, String.class);
             if (quests != null) questGet = m(quests.getClass(), "get", UUID.class);
         } catch (ReflectiveOperationException e) { core.getLogger().warning("[PisanBots] krallik bilgisi okunamiyor: " + e); }
     }
@@ -67,7 +67,7 @@ final class Realm {
     double claimCost(K k) { Object o = call(claimCost, km(), k.raw); return o instanceof Double d ? d : 1e9; }
     /** Bu bolgede birinin evi var mi (varsa orada krallik kurulamaz). */
     boolean homes(int id) { return boss(id) || call(homeError, km(), null, id) != null; }
-    double price(org.bukkit.inventory.ItemStack it) { Object o = call(sellPrice, sell, it); return o instanceof Double d ? d : 0; }
+    double price(org.bukkit.inventory.ItemStack it) { Object o = call(sellPrice, sell, it, "smp"); return o instanceof Double d ? d : 0; }
 
     double coins(UUID u) { return core.store().get(u, "smp"); }
 

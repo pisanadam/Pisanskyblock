@@ -32,7 +32,7 @@ import java.util.*;
 
 /**
  * SMP kralliklari (/krallik): bolge alma, hazine, gelir, ittifak ve savas.
- * Dunya WorldMap'teki 1600 bolgeye ayrilir; bolgeler haritadan (/harita) ya da /krallik al ile alinir.
+ * Dunya WorldMap'teki 6400 bolgeye ayrilir (4'u bir buyuk bolge; config'teki fiyat ve sinirlar 4 bolge icindir); bolgeler haritadan (/harita) ya da /krallik al ile alinir.
  * Savasta dusman bolgesinde durarak bolge ele gecirilir; baskent dusunce savas biter.
  */
 public final class KingdomManager implements Listener, CommandExecutor, TabCompleter {
@@ -103,23 +103,28 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
 
     private int spawnProvince() { return map().provinceAt(plugin.smp().world().getSpawnLocation().getBlockX(), plugin.smp().world().getSpawnLocation().getBlockZ()); }
     public boolean bossLand(int id) { return plugin.bossLands() != null && plugin.bossLands().byProvince(id) != null; }
-    public boolean isSpawn(int id) { return id >= 0 && id == spawnProvince(); }
+    public boolean isSpawn(int id) { return id >= 0 && WorldMap.base(id) == WorldMap.base(spawnProvince()); }
 
     public String label(UUID id) { Kingdom k = byPlayer.get(id); return k == null ? "&8yok" : k.title() + " &7(" + k.land.size() + ")"; }
     public String chatTag(UUID id) { return chatTags.getOrDefault(id, ""); }
 
-    public double claimCost(Kingdom k) { return Math.round(cfg("claim-cost", 1500) * (1 + cfg("claim-cost-growth", 0.15) * k.land.size())); }
-    public int maxLand(Kingdom k) { return (int) (cfg("max-provinces-base", 5) + cfg("max-provinces-per-member", 5) * k.members.size()); }
+    /** Birim alan fiyati sabit: 4 bolgenin toplami, bir buyuk bolgenin fiyati eder. */
+    public double claimCost(Kingdom k) { return Math.round(cfg("claim-cost", 1500) / WorldMap.PARTS * (1 + cfg("claim-cost-growth", 0.15) * (k.land.size() / WorldMap.PARTS))); }
+    public int maxLand(Kingdom k) { return (int) (cfg("max-provinces-base", 5) + cfg("max-provinces-per-member", 5) * k.members.size()) * WorldMap.PARTS; }
+    /** Bolgenin vergisi (k null olabilir); baskent ayrica iki tam buyuk bolge kadar getirir. */
+    double income(Kingdom k, int id) { double t = map().terrain(id).income; return (t / WorldMap.PARTS + (k != null && k.capital == id ? t * 2 : 0)) * cfg("income-multiplier", 1); }
     public double income(Kingdom k) {
         double s = 0;
-        for (int p : k.land) s += map().terrain(p).income * (p == k.capital ? 3 : 1);
-        return s * cfg("income-multiplier", 1);
+        for (int p : k.land) s += income(k, p);
+        return Math.round(s);
     }
 
     // ======================= kayit =======================
     public void start() {
         if (file.exists()) {
             YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
+            int parts = y.getInt("parts", 1); // 1: bolgeler bolunmeden onceki kayit, her no 4 parcaya acilir
+            if (parts != WorldMap.PARTS) { try { java.nio.file.Files.copy(file.toPath(), new File(file.getParentFile(), "kingdoms-bolunmeden.yml").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); } catch (IOException ex) { plugin.getLogger().warning("Krallik yedegi alinamadi: " + ex.getMessage()); } dirty = true; }
             ConfigurationSection ks = y.getConfigurationSection("kingdoms");
             if (ks != null) for (String n : ks.getKeys(false)) {
                 ConfigurationSection s = ks.getConfigurationSection(n);
@@ -128,11 +133,16 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
                 k.king = UUID.fromString(s.getString("king"));
                 for (String m : s.getStringList("members")) k.members.add(UUID.fromString(m));
                 for (String m : s.getStringList("officers")) k.officers.add(UUID.fromString(m));
-                for (int p : s.getIntegerList("land")) if (p >= 0 && p < WorldMap.COUNT) { k.land.add(p); owner[p] = k; }
-                k.marks.addAll(s.getIntegerList("marks")); k.allies.addAll(s.getStringList("allies"));
+                for (int p : widen(s.getIntegerList("land"), parts)) if (p >= 0 && p < WorldMap.COUNT) { k.land.add(p); owner[p] = k; }
+                k.marks.addAll(widen(s.getIntegerList("marks"), parts)); k.allies.addAll(s.getStringList("allies"));
                 k.treasury = s.getDouble("treasury"); k.capital = s.getInt("capital", -1);
                 k.founded = s.getLong("founded"); k.shieldUntil = s.getLong("shield");
                 if (s.isSet("center")) k.center = Util.readLoc(s, "center");
+                if (parts != WorldMap.PARTS && k.capital >= 0) { // baskent: merkezin durdugu parca, yoksa ortaya en yakini
+                    int b = k.capital, c = k.center == null ? -1 : map().provinceAt(k.center.getBlockX(), k.center.getBlockZ());
+                    if (WorldMap.base(c) != b) { c = b * WorldMap.PARTS; for (int q = c; q < (b + 1) * WorldMap.PARTS; q++) if (Math.hypot(map().centerX(q) - map().baseX(b), map().centerZ(q) - map().baseZ(b)) < Math.hypot(map().centerX(c) - map().baseX(b), map().centerZ(c) - map().baseZ(b))) c = q; }
+                    k.capital = c;
+                }
                 all.put(key(k.name), k);
                 for (UUID m : k.members) { byPlayer.put(m, k); }
                 tags(k);
@@ -154,6 +164,12 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         plugin.getLogger().info("Kralliklar: " + all.size() + " krallik, " + wars.size() + " savas.");
     }
 
+    private static List<Integer> widen(List<Integer> ids, int parts) {
+        if (parts == WorldMap.PARTS) return ids;
+        List<Integer> l = new ArrayList<>(); for (int b : ids) if (b >= 0) for (int q = 0; q < WorldMap.PARTS; q++) l.add(b * WorldMap.PARTS + q);
+        return l;
+    }
+
     private long incomeMillis() { return (long) (cfg("income-minutes", 30) * 60_000); }
 
     public void shutdown() {
@@ -164,6 +180,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
     private void save() {
         dirty = false;
         YamlConfiguration y = new YamlConfiguration();
+        y.set("parts", WorldMap.PARTS);
         for (Kingdom k : all.values()) {
             String b = "kingdoms." + key(k.name) + ".";
             y.set(b + "name", k.name); y.set(b + "tag", k.tag); y.set(b + "paint", k.paint); y.set(b + "king", k.king.toString());
@@ -238,7 +255,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         if (id < 0) return;
         if (k == null || !k.leads(p.getUniqueId())) { p.sendMessage(pre() + "§cHedef işaretini sadece kral ve bakanlar koyabilir."); return; }
         if (!k.marks.remove(id)) {
-            if (k.marks.size() >= 40) { p.sendMessage(pre() + "§cEn fazla 40 işaret koyabilirsin."); return; }
+            if (k.marks.size() >= 160) { p.sendMessage(pre() + "§cEn fazla 160 işaret koyabilirsin."); return; }
             k.marks.add(id);
         }
         changed();
@@ -442,7 +459,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
             if (o == null || (o != w.att && o != w.def)) continue;
             (o == k ? defend : attack).computeIfAbsent(id, x -> new ArrayList<>()).add(p);
         }
-        double secs = Math.max(5, cfg("capture-seconds", 120));
+        double secs = Math.max(5, cfg("capture-seconds", 120) / WorldMap.PARTS); // ayni alani almak ayni sureyi ister
         w.progress.replaceAll((id, v) -> attack.containsKey(id) ? v : v - 1 / secs);
         w.progress.values().removeIf(v -> v <= 0);
         for (var e : attack.entrySet()) {
@@ -453,7 +470,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
             if (!capturable(att, def, id)) { for (Player p : as) p.sendActionBar("§c" + nm + " §7içeride kalıyor, önce sınırdaki bölgeleri al."); continue; }
             double cur = w.progress.getOrDefault(id, 0.0);
             int diff = as.size() - ds.size();
-            if (diff > 0) cur += Math.min(3, diff) / secs / (id == def.capital ? 2 : 1);
+            if (diff > 0) cur += Math.min(3, diff) / secs / (id == def.capital ? 2 * WorldMap.PARTS : 1);
             else if (diff < 0) cur = Math.max(0, cur - 1 / secs);
             if (cur >= 1) { capture(w, id, att, def); if (!wars.contains(w)) return; continue; }
             boolean fresh = !w.progress.containsKey(id);
@@ -721,6 +738,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         k.founded = System.currentTimeMillis();
         k.shieldUntil = k.founded + (long) (cfg("new-shield-hours", 48) * 3_600_000);
         k.capital = id; k.land.add(id); owner[id] = k; k.center = p.getLocation();
+        for (int q = WorldMap.base(id) * WorldMap.PARTS, e = q + WorldMap.PARTS; q < e; q++) if (owner[q] == null && homeError(k, q) == null) { k.land.add(q); owner[q] = k; } // kurulus ucreti buyuk bolgenin tamamini kapsar
         all.put(key(name), k); byPlayer.put(p.getUniqueId(), k); tags(k);
         changed(); save();
         announce("§6§l⚑ " + k.title() + " §ekrallığı kuruldu! §7Kral: §f" + p.getName() + " §7Başkent: §f" + map().name(id));

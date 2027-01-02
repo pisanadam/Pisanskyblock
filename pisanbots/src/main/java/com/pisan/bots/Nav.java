@@ -73,6 +73,9 @@ final class Nav {
     java.util.function.Predicate<BlockPos> mayDig = p -> true;
     /** Dogal olmasa da sokebilecegim kendi bloklarim (insaatta sikisinca). */
     java.util.function.Predicate<BlockPos> own = p -> false;
+    /** Kendi yapisinin bitmis parcasi: ancak baska yol yoksa delinir. */
+    java.util.function.Predicate<BlockPos> built = p -> false;
+    boolean strict;
     /** Iskele olarak koydugum bloklar buraya bildirilir (sonra toplanir). */
     java.util.function.Consumer<BlockPos> placed = p -> { };
 
@@ -181,7 +184,7 @@ final class Nav {
         if ((c & Cells.DOOR) != 0) return 3;
         if (!dig || (c & Cells.BAD) != 0) return INF;
         double extra = 0;
-        if ((c & Cells.NATURAL) == 0) { if (!own.test(new BlockPos(x, y, z))) return INF; extra = 60; }
+        if ((c & Cells.NATURAL) == 0) { if (!own.test(new BlockPos(x, y, z))) return INF; if (built.test(new BlockPos(x, y, z))) { if (strict) return INF; extra = 240; } else extra = 60; }
         // yanindan / ustunden sivi akacaksa kazma
         for (Direction d : Direction.values()) {
             if (d == Direction.DOWN) continue;

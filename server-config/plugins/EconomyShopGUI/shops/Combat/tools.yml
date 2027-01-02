@@ -4,7 +4,7 @@ pages:
       wooden_pickaxe:
         material: WOODEN_PICKAXE
         buy: 4.69
-        sell: 1.18
+        sell: 0.93
       stone_pickaxe:
         material: STONE_PICKAXE
         buy: 3.36
@@ -33,7 +33,7 @@ pages:
       wooden_axe:
         material: WOODEN_AXE
         buy: 4.69
-        sell: 1.18
+        sell: 0.93
       stone_axe:
         material: STONE_AXE
         buy: 3.36
@@ -62,7 +62,7 @@ pages:
       wooden_shovel:
         material: WOODEN_SHOVEL
         buy: 2.38
-        sell: 0.6
+        sell: 0.45
       stone_shovel:
         material: STONE_SHOVEL
         buy: 1.93
@@ -91,7 +91,7 @@ pages:
       wooden_hoe:
         material: WOODEN_HOE
         buy: 3.54
-        sell: 0.89
+        sell: 0.69
       stone_hoe:
         material: STONE_HOE
         buy: 2.65

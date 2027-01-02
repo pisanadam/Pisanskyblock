@@ -23,7 +23,7 @@ import java.util.*;
 
 /**
  * /sat (/sell): satis penceresi. Fiyatlar EconomyShopGUI dukkan dosyalarindan okunur.
- *  - Normal esya: dukkandaki birim satis fiyati
+ *  - Normal esya: dukkandaki birim satis fiyati x modun carpani (ModePrices)
  *  - Buyulu kitap: icindeki her buyunun kitap fiyati toplami (cok buyulu kitaplar dahil)
  *  - Buyulu esya: esya fiyati (dayaniklilik oraninda) + buyulerin degeri
  * Satilamayanlar (anahtar, minyon, spawner, dolu shulker...) geri verilir. /sat el = elindekini sat.
@@ -108,7 +108,7 @@ public final class SellManager implements Listener, CommandExecutor, TabComplete
     }
 
     /** Esyanin toplam satis degeri (0 = satilamaz). */
-    public double price(ItemStack it) {
+    public double price(ItemStack it, String mode) {
         if (it == null || it.getType().isAir()) return 0;
         ItemMeta meta = it.getItemMeta();
         if (meta != null && !meta.getPersistentDataContainer().getKeys().isEmpty()) return 0; // anahtar, minyon vb.
@@ -120,12 +120,13 @@ public final class SellManager implements Listener, CommandExecutor, TabComplete
         double ench = 0;
         if (meta instanceof EnchantmentStorageMeta esm) for (var e : esm.getStoredEnchants().entrySet()) ench += enchantValue(e.getKey(), e.getValue());
         if (meta != null) for (var e : meta.getEnchants().entrySet()) ench += enchantValue(e.getKey(), e.getValue());
+        ench *= plugin.modePrices().of(mode, Material.ENCHANTED_BOOK);
         double base = 0;
         if (m == Material.ENCHANTED_BOOK) base = 0;
         else {
             Double u = unit.get(m);
             if (u != null) {
-                base = u;
+                base = u * plugin.modePrices().of(mode, m);
                 if (meta instanceof Damageable d && m.getMaxDurability() > 0 && d.hasDamage())
                     base *= Math.max(0, 1.0 - (double) d.getDamage() / m.getMaxDurability());
             }
@@ -149,7 +150,7 @@ public final class SellManager implements Listener, CommandExecutor, TabComplete
         double total = 0; int sold = 0, returned = 0;
         for (ItemStack it : e.getInventory().getContents()) {
             if (it == null || it.getType().isAir()) continue;
-            double v = price(it);
+            double v = price(it, plugin.store().mode(p.getUniqueId()));
             if (v > 0) { total += v; sold += it.getAmount(); }
             else {
                 returned += it.getAmount();
@@ -180,7 +181,7 @@ public final class SellManager implements Listener, CommandExecutor, TabComplete
         if (!(s instanceof Player p)) { s.sendMessage("Sadece oyuncular."); return true; }
         if (a.length >= 1 && (a[0].equalsIgnoreCase("el") || a[0].equalsIgnoreCase("hand"))) {
             ItemStack it = p.getInventory().getItemInMainHand();
-            double v = price(it);
+            double v = price(it, plugin.store().mode(p.getUniqueId()));
             if (v <= 0) { p.sendMessage(pre() + "§cElindeki eşya satılamıyor."); return true; }
             int n = it.getAmount();
             p.getInventory().setItemInMainHand(null);
@@ -189,7 +190,7 @@ public final class SellManager implements Listener, CommandExecutor, TabComplete
         }
         if (a.length >= 1 && (a[0].equalsIgnoreCase("fiyat") || a[0].equalsIgnoreCase("deger"))) {
             ItemStack it = p.getInventory().getItemInMainHand();
-            double v = price(it);
+            double v = price(it, plugin.store().mode(p.getUniqueId()));
             p.sendMessage(pre() + (v > 0 ? "§7Elindekinin değeri: §6" + PisanCore.fmt(Math.floor(v * mult(p) * 100) / 100.0) + " Coin" : "§cElindeki eşya satılamıyor."));
             return true;
         }

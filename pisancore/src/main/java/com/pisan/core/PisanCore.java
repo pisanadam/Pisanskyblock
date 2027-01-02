@@ -20,6 +20,7 @@ public final class PisanCore extends JavaPlugin {
     private LobbyManager lobby;
     private EventManager events;
     private SellManager sell;
+    private ModePrices modePrices;
     private SmpManager smp;
     private InventoryManager invs;
     private AuctionManager auction;
@@ -130,6 +131,8 @@ public final class PisanCore extends JavaPlugin {
         getCommand("event").setTabCompleter(events);
         Bukkit.getScheduler().runTaskLater(this, events::start, 40L);
 
+        modePrices = new ModePrices(this);
+        Bukkit.getScheduler().runTaskLater(this, modePrices::hook, 40L);
         sell = new SellManager(this);
         Bukkit.getPluginManager().registerEvents(sell, this);
         getCommand("sat").setExecutor(sell);
@@ -251,11 +254,15 @@ public final class PisanCore extends JavaPlugin {
         if (crates != null) crates.saveKeys(true);
     }
 
+    /** Dukkan fiyatlarinin moda gore carpani. */
+    public ModePrices modePrices() { return modePrices; }
+
     public void reload() {
         reloadConfig();
         generator.reload();
         crates.reloadCrates();
         minions.loadConfig();
+        if (modePrices != null) modePrices.load();
         if (sell != null) sell.load();
         if (ranks != null) ranks.load();
     }

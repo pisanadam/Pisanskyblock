@@ -97,7 +97,7 @@ pages:
       melon_seeds:
         material: MELON_SEEDS
         buy: 3
-        sell: 0.75
+        sell: 0.45
       pumpkin_seeds:
         material: PUMPKIN_SEEDS
         buy: 1.19

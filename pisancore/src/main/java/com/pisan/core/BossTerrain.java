@@ -45,7 +45,7 @@ final class BossTerrain {
 
     private static SimplexOctaveGenerator noise(long s, double scale, int oct) { SimplexOctaveGenerator g = new SimplexOctaveGenerator(new Random(s), oct); g.setScale(scale); return g; }
     private static double n(SimplexOctaveGenerator g, double x, double z) { return g.noise(x, z, 0.5, 0.5, true); }
-    private boolean in(int x, int z) { return map.provinceAt(x, z) == id; }
+    private boolean in(int x, int z) { return map.baseAt(x, z) == id; }
     private static double smooth(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
 
     // ======================= akis =======================

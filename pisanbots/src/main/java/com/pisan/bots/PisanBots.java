@@ -54,6 +54,7 @@ public final class PisanBots extends JavaPlugin implements Listener {
         catch (IOException | RuntimeException e) { getLogger().severe("botlar.txt okunamadi: " + e); }
         try (BufferedReader r = read("skinler.json")) { skins = new Gson().fromJson(r, new TypeToken<Map<String, String[]>>() { }.getType()); } catch (IOException e) { getLogger().warning("skinler: " + e); }
         for (Persona p : personas.values()) memories.put(p.id, new Memory(new File(getDataFolder(), "bots/" + p.name + ".yml")));
+        shop.rate = m -> realm.core.modePrices().of("smp", m);
         shop.load(new File(getDataFolder().getParentFile(), "EconomyShopGUI/shops"));
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getScheduler().runTaskTimer(this, this::tick, 1, 1);
@@ -93,15 +94,18 @@ public final class PisanBots extends JavaPlugin implements Listener {
     /** Iki bot ayni agaca gitmesin. */
     boolean claimTree(Bot b, int x, int z) { UUID u = trees.get(BlockPos.asLong(x, 0, z)); return u == null || u.equals(b.who.id) || !online.containsKey(u); }
 
+    /** Bolge ve ayni buyuk bolgedeki 3 kardesi bos mu (krallik dordunu birden alarak kurulur). */
+    private boolean free(int id) { int q = com.pisan.core.WorldMap.base(id) * com.pisan.core.WorldMap.PARTS; for (int i = q; i < q + com.pisan.core.WorldMap.PARTS; i++) if (realm.owner(i) != null || realm.homes(i)) return false; return true; }
+
     int freeProvince(Bot b) {
         var map = realm.map(); int sp = realm.province(spawn); if (sp < 0) return -1;
         Map<Integer, Integer> hop = new HashMap<>(Map.of(sp, 0)); Deque<Integer> q = new ArrayDeque<>(List.of(sp)); int best = -1; double bs = 1e9;
         while (!q.isEmpty()) {
-            int i = q.poll(), h = hop.get(i); if (h > 4) continue;
+            int i = q.poll(), h = hop.get(i); if (h > 8) continue;
             for (int n : map.neighbours(i)) if (hop.putIfAbsent(n, h + 1) == null) q.add(n);
-            if (h == 0 || realm.owner(i) != null || map.terrain(i) == com.pisan.core.WorldMap.Terrain.DENIZ || realm.homes(i)) continue;
+            if (realm.km().isSpawn(i) || !free(i) || map.terrain(i) == com.pisan.core.WorldMap.Terrain.DENIZ) continue;
             int near = 0; for (int n : map.neighbours(i)) if (realm.owner(n) != null) near++;
-            double s = h * 1.5 + near * 2 + rnd.nextDouble() * 2; if (s < bs) { bs = s; best = i; }
+            double s = h * 0.75 + near * 2 + rnd.nextDouble() * 2; if (s < bs) { bs = s; best = i; }
         }
         return best;
     }
@@ -224,6 +228,14 @@ public final class PisanBots extends JavaPlugin implements Listener {
         Long t = greeted.put(p.getUniqueId(), System.currentTimeMillis()); if (t == null || System.currentTimeMillis() - t > 900_000) later(80, () -> { if (p.isOnline()) talk.welcome(p); });
     }
     private final Map<UUID, Long> greeted = new HashMap<>();
+
+    /** Ayrinti acikken: botun yapisinda kirdigi her blogu ve hangi adimin kirdigini yazar. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDig(org.bukkit.event.block.BlockBreakEvent e) {
+        Bot b = debug ? online.get(e.getPlayer().getUniqueId()) : null; if (b == null) return;
+        var k = e.getBlock(); if (!mine(new BlockPos(k.getX(), k.getY(), k.getZ()), b.mem)) return;
+        debug(b, "yapida kirdi " + k.getType() + " " + k.getX() + "," + k.getY() + "," + k.getZ() + " [" + b.doing + "] " + b.life.digInfo(new BlockPos(k.getX(), k.getY(), k.getZ())) + " " + StackWalker.getInstance().walk(s -> s.map(f -> f.getFileName() + ":" + f.getLineNumber()).filter(f -> f.matches("(Nav|Life|Hands|Bot)\\.java.*")).distinct().limit(3).toList()));
+    }
 
     private final Map<String, Integer> hits = new HashMap<>();
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

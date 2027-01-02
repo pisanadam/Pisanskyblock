@@ -4,7 +4,7 @@ pages:
       name_tag:
         material: NAME_TAG
         buy: 3
-        sell: 0.65
+        sell: 0.1
       lead:
         material: LEAD
         buy: 17.33
