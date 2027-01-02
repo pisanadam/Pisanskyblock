@@ -125,7 +125,7 @@ final class Life {
         Location sp = b.plugin.spawn;
         if (deadAt > now - 240_000 && (!bare || who.brave || dist(deadX, deadZ) < 25) && smp() && (dist(deadX, deadZ) < 500 || mem.home && Math.hypot(mem.hx - deadX, mem.hz - deadZ) < 400) && b.player().getWorld().getName().equals("pisan_smp")) return new Job("esya", 1, this::recover);
         if (bare && smp() && hands.count(m -> m.name().endsWith("_PICKAXE")) == 0) return new Job("dinlen", 1, this::rest); // sabahi spawnda ya da evde bekler
-        if (hands.count(m -> m.name().endsWith("_PICKAXE")) == 0 || hands.count(m -> m.name().endsWith("_AXE")) == 0) return new Job("alet", 1, this::tools);
+        if (tier("PICKAXE") == 0 || tier("AXE") == 0) return new Job("alet", 1, this::tools);
         if (me.getFoodData().getFoodLevel() < 12 && foodStock() < 3) return new Job("yemek", 1, this::getFood);
         if (bare && !mem.home) return new Job("maden", 1, this::mineTrip);
         if (!mem.home) return new Job("yurt", 1, this::settle);
@@ -463,7 +463,9 @@ final class Life {
 
     // ======================= alet ve zirh =======================
     private static final String[] TIER = {"DIAMOND", "IRON", "STONE", "WOODEN"};
-    private int tier(String tool) { for (int i = 0; i < 4; i++) if (hands.count(Material.valueOf(TIER[i] + "_" + tool)) > 0 || i == 0 && hands.count(Material.valueOf("NETHERITE_" + tool)) > 0) return 4 - i; return 0; }
+    /** Ise yarar en iyi aletin derecesi (kirilmak uzere diye kullanilmayan alet sayilmaz, yoksa eliyle tas kazar). */
+    private int tier(String tool) { for (int i = 0; i < 4; i++) if (usable(Material.valueOf(TIER[i] + "_" + tool)) || i == 0 && usable(Material.valueOf("NETHERITE_" + tool))) return 4 - i; return 0; }
+    private boolean usable(Material m) { return hands.find(i -> i.getType() == m && !Hands.worn(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(i))) >= 0; }
     private boolean geared() { return tier("PICKAXE") >= 3 && armoured(); }
 
     /** Dukkana ne zaman bakar: her gidiste birkac parca alir, sonra isine doner. Olunce hemen kosup takim dizmez. */
@@ -514,10 +516,10 @@ final class Life {
         int start = hands.count(stone);
         BlockPos s = exposedStone(20);
         if (s != null && go(Nav.reach(s), true, true, 40)) {
-            for (int i = 0; i < 60 && hands.count(stone) - start < n; i++) { BlockPos p = exposedStone(5); if (p == null || !mine(p)) break; }
+            for (int i = 0; i < 60 && hands.count(stone) - start < n; i++) { if (tier("PICKAXE") == 0) throw give("kazma kirildi"); BlockPos p = exposedStone(5); if (p == null || !mine(p)) break; }
             collect(5, 6);
         }
-        if (hands.count(stone) - start < n) { stairs(b.at().getY() - 14, () -> hands.count(stone) - start >= n); int[] d = dir(); for (int i = 0; i < 20 && hands.count(stone) - start < n; i++) if (!tunnelStep(d)) d = dir(); collect(4, 5); climbOut(); }
+        if (hands.count(stone) - start < n) { stairs(b.at().getY() - 14, () -> hands.count(stone) - start >= n); int[] d = dir(); for (int i = 0; i < 20 && hands.count(stone) - start < n && tier("PICKAXE") > 0; i++) if (!tunnelStep(d)) d = dir(); collect(4, 5); climbOut(); }
     }
     private BlockPos exposedStone(int r) {
         BlockPos a = b.at(), best = null; double bd = 1e9;
@@ -540,7 +542,7 @@ final class Life {
     /** Basamak basamak iner. */
     private boolean stairs(int toY, BooleanSupplier enough) {
         setCamp(); surface = b.at(); int[] d = dir(); int bad = 0, steps = 0; long end = System.currentTimeMillis() + 420_000;
-        while (b.at().getY() > toY && !enough.getAsBoolean()) {
+        while (b.at().getY() > toY && !enough.getAsBoolean() && tier("PICKAXE") > 0) {
             if (System.currentTimeMillis() > end || bad > 9 || hands.free() < 2) return false;
             BlockPos a = b.at(), n = a.offset(d[0], -1, d[1]);
             boolean wet = wetAround(n) || wetAround(n.above()) || wetAround(n.above(2)) || !mayDig(n) || (nav.view.cell(n) & Cells.BAD) != 0;

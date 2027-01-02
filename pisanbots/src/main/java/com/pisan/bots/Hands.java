@@ -78,6 +78,8 @@ final class Hands {
         }
         return v / hard / (ok ? 30 : 100);
     }
+    /** Kirilmak uzere olan buyulu alet saklanir (kullanilmaz, yok sayilir); duz alet kirilana kadar kullanilir. */
+    static boolean worn(ItemStack it) { return it.isDamageableItem() && it.isEnchanted() && it.getMaxDamage() - it.getDamageValue() < 3; }
     int bestTool(BlockState s) {
         var items = me.getInventory();
         int best = -1; float top = speed(ItemStack.EMPTY, s) * 1.01f;
@@ -85,7 +87,7 @@ final class Hands {
         boolean okBest = !need;
         for (int i = 0; i < 36; i++) {
             ItemStack it = items.getItem(i);
-            if (it.isEmpty() || !it.isDamageableItem() && !rented(it) || it.getMaxDamage() - it.getDamageValue() < 3) continue;
+            if (it.isEmpty() || !it.isDamageableItem() && !rented(it) || worn(it)) continue;
             boolean ok = !need || it.isCorrectToolForDrops(s);
             float v = speed(it, s);
             // ucuz alet yetiyorsa iyi aleti harcama: ayni is icin en hizli olan, ama elmasi tasa surme
@@ -101,7 +103,7 @@ final class Hands {
     }
     boolean canHarvest(BlockState s) {
         if (!s.requiresCorrectToolForDrops()) return true;
-        for (int i = 0; i < 36; i++) { ItemStack it = me.getInventory().getItem(i); if (!it.isEmpty() && it.isCorrectToolForDrops(s) && it.getMaxDamage() - it.getDamageValue() >= 3) return true; }
+        for (int i = 0; i < 36; i++) { ItemStack it = me.getInventory().getItem(i); if (!it.isEmpty() && it.isCorrectToolForDrops(s) && !worn(it)) return true; }
         return false;
     }
 
