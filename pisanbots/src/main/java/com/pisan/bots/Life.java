@@ -259,6 +259,10 @@ final class Life {
         for (int r = 0; r < 3; r++) { int[] d = dir(); BlockPos t = new BlockPos(p.getX() + d[0] * r * 8, 0, p.getZ() + d[1] * r * 8); int y = nav.view.ground(t.getX(), t.getZ()); if (y == Integer.MIN_VALUE || (nav.view.cell(t.getX(), y - 1, t.getZ()) & Cells.WATER) != 0) continue; if (go(Nav.near(t.atY(y), 3), true, true, 90)) return true; }
         return false;
     }
+    /** Dort parcasi da (kirilmak uzere olmayan) uzerinde mi. */
+    private boolean suited() { for (int i = 36; i < 40; i++) { ItemStack c = b.player().getInventory().getItem(i); if (c == null || c.getType().isAir() || worn(c)) return false; } return true; }
+    /** Kirilmak uzere: omrunun yuzde sekizi kalmis. */
+    private static boolean worn(ItemStack i) { int max = i == null ? 0 : i.getType().getMaxDurability(); return max > 0 && i.getItemMeta() instanceof org.bukkit.inventory.meta.Damageable d && !d.isUnbreakable() && !d.hasMaxDamage() && d.getDamage() > max * 0.92; }
     boolean armoured() { ItemStack c = b.player().getInventory().getChestplate(); return c != null && !c.getType().isAir(); }
 
     void lookAround(int ticks) {
@@ -474,23 +478,25 @@ final class Life {
     private void outfit() {
         long now = System.currentTimeMillis(); if (realm.coins(who.id) < 700 || now < nextShop) return;
         List<Runnable> want = new ArrayList<>();
-        for (String t : List.of("PICKAXE", "SWORD", "AXE")) if (tier(t) < 3) want.add(() -> { if (!(afford(Material.valueOf("DIAMOND_" + t)) && buy(Material.valueOf("DIAMOND_" + t), 1))) buy(Material.valueOf("IRON_" + t), 1); });
+        for (String t : List.of("PICKAXE", "SWORD")) if (tier(t) < 3) want.add(() -> { if (!(afford(Material.valueOf("DIAMOND_" + t)) && buy(Material.valueOf("DIAMOND_" + t), 1))) buy(Material.valueOf("IRON_" + t), 1); });
         for (String part : List.of("CHESTPLATE", "HELMET", "LEGGINGS", "BOOTS")) {
-            ItemStack cur = b.player().getInventory().getItem(slotOf(part)); if (cur != null && !cur.getType().isAir()) continue;
-            Material d = Material.valueOf("DIAMOND_" + part), m = hands.count(d) > 0 || afford(d) ? d : Material.valueOf("IRON_" + part); want.add(() -> { if (hands.count(m) > 0 || buy(m, 1)) put(m, part); });
+            ItemStack cur = b.player().getInventory().getItem(slotOf(part)); if (cur != null && !cur.getType().isAir() && !worn(cur)) continue;
+            Material d = Material.valueOf("DIAMOND_" + part), m = spare(d) || afford(d) ? d : Material.valueOf("IRON_" + part); want.add(() -> { if (spare(m) || buy(m, 1)) put(m, part); });
         }
         if (b.player().getInventory().getItemInOffHand().getType().isAir()) want.add(() -> { if (hands.count(Material.SHIELD) > 0 || buy(Material.SHIELD, 1)) b.main(() -> { var v = b.player().getInventory(); int s = hands.find(i -> i.getType() == Material.SHIELD); if (s >= 0) { v.setItemInOffHand(v.getItem(s)); v.setItem(s, null); } }); });
+        if (tier("AXE") < 3) want.add(() -> { if (!(afford(Material.DIAMOND_AXE) && buy(Material.DIAMOND_AXE, 1))) buy(Material.IRON_AXE, 1); });
         if (tier("SHOVEL") < 2) want.add(() -> buy(Material.STONE_SHOVEL, 1));
         if (foodStock() < 4) want.add(() -> buy(Material.COOKED_BEEF, 8));
         if (hands.count(Material.TORCH) < 8) want.add(() -> buy(Material.TORCH, 16));
         if (want.isEmpty()) return;
-        int n = 1 + rnd.nextInt(3); for (Runnable r : want.subList(0, Math.min(n, want.size()))) { r.run(); b.sleep(10 + rnd.nextInt(30)); }
+        int n = (suited() ? 1 : 2) + rnd.nextInt(3); for (Runnable r : want.subList(0, Math.min(n, want.size()))) { r.run(); b.sleep(10 + rnd.nextInt(30)); }
         nextShop = System.currentTimeMillis() + 60_000 + rnd.nextInt(130_000);
     }
     private static int slotOf(String part) { return 36 + List.of("BOOTS", "LEGGINGS", "CHESTPLATE", "HELMET").indexOf(part); }
+    private boolean spare(Material m) { return hands.find(x -> x.getType() == m && !worn(x)) >= 0; }
     private void put(Material m, String part) {
         b.sleep(8); var inv = b.player().getInventory();
-        b.main(() -> { int s = hands.find(x -> x.getType() == m); if (s < 0) return; ItemStack old = inv.getItem(slotOf(part)); inv.setItem(slotOf(part), inv.getItem(s)); inv.setItem(s, old); b.player().getWorld().playSound(b.player().getLocation(), org.bukkit.Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 1f); });
+        b.main(() -> { int s = hands.find(x -> x.getType() == m && !worn(x)); if (s < 0) return; ItemStack old = inv.getItem(slotOf(part)); inv.setItem(slotOf(part), inv.getItem(s)); inv.setItem(s, old); b.player().getWorld().playSound(b.player().getLocation(), org.bukkit.Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 1f); });
     }
     /** Kesesine gore ucuz mu: paranin sekizde birinden azsa luks sayilmaz. */
     private boolean afford(Material m) { double p = shop.price(m); return p > 0 && p < (realm.coins(who.id) - 1500) * 0.125; }
@@ -949,7 +955,7 @@ final class Life {
         return new double[]{back, 1};
     }
     private static final List<String> RANK = List.of("WOODEN", "LEATHER", "GOLDEN", "STONE", "CHAINMAIL", "IRON", "DIAMOND", "NETHERITE");
-    private static int rank(ItemStack i) { if (i == null) return 0; String n = i.getType().name(); int u = n.indexOf('_'), r = u < 0 ? -1 : RANK.indexOf(n.substring(0, u)); return r < 0 ? 0 : 1 + r * 10 + i.getEnchantments().values().stream().mapToInt(Integer::intValue).sum() * 2; }
+    private static int rank(ItemStack i) { if (i == null) return 0; if (worn(i)) return 1; String n = i.getType().name(); int u = n.indexOf('_'), r = u < 0 ? -1 : RANK.indexOf(n.substring(0, u)); return r < 0 ? 0 : 1 + r * 10 + i.getEnchantments().values().stream().mapToInt(Integer::intValue).sum() * 2; }
     /** Alet ya da zirhin gucu; own ise ayni turden elimdekinin en iyisi. Ekipman degilse 0. */
     private int gear(ItemStack it, boolean own) {
         String n = it.getType().name(), k = n.substring(n.lastIndexOf('_') + 1);
@@ -1745,7 +1751,7 @@ final class Life {
         if (tier("PICKAXE") >= 2) { // yiyecek yoksa ekmek (tarla kurulana kadar)
             if (foodStock() < 3 && !buy(Material.COOKED_BEEF, 8)) buy(Material.BREAD, 8);
         }
-        if (smp() && (!armoured() || tier("SWORD") < 2 || b.player().getInventory().getItemInOffHand().getType().isAir())) outfit();
+        if (smp() && (!suited() || tier("SWORD") < 2 || b.player().getInventory().getItemInOffHand().getType().isAir())) outfit();
         gear(); crates(); dress(); better(); luxury(false);
         if (!temp.isEmpty()) pickUp();
         for (int i = 0; i < 25 && b.hp() < 0.8 && me.getFoodData().getFoodLevel() > 16; i++) b.sleep(20);
@@ -1762,7 +1768,7 @@ final class Life {
         if (dist(deadX, deadZ) < 30) { BlockPos d = new BlockPos(deadX, deadY, deadZ); if (Math.abs(me.getY() - deadY) > 5) go(Nav.near(d, 2), true, true, 90); else near(d, 2.5); collect(9, 15); }
         boolean got = goods() > before + 8; b.plugin.debug(b, "esyalarina dondu: " + before + " -> " + goods());
         b.plugin.talk.moment(b, got ? "kurtardi" : "gitti");
-        if (got) dress();
+        if (got) dress(); else nextShop = Math.min(nextShop, System.currentTimeMillis() + 5_000 + rnd.nextInt(30_000)); // esyasi gitti: yenisini almaya bakar
     }
     private int goods() { int n = 0; for (int i = 0; i < 36; i++) { ItemStack it = hands.inv().getItem(i); if (it != null) n += it.getAmount(); } return n; }
     /** Cantadaki zirh giydiginden iyiyse degistirir (kasadan cikan, yerden toplanan, suresi dolan kiraligin yerine eskisi). */
