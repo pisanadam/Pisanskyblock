@@ -147,7 +147,7 @@ def dump(shape, center, scale, display, name):
 def T(r=(0, 0, 0), t=(0, 0, 0), s=1):
     return {'rotation': list(r), 'translation': [max(-80, min(80, round(v, 3))) for v in t], 'scale': [round(min(4, s), 4)] * 3}
 
-def model(name, shape, base='paper', kind='obj', gui=None, center=None, fit=None):
+def model(name, shape, base='paper', kind='obj', gui=None, center=None, fit=None, disp=None):
     """Tek parca model. kind: tool (dik duran alet), hat (kafa pikseli; kafa x,z -4..4 y 0..8), obj (y=0 taban)."""
     lo = [min(e['f'][k] for e in shape.b) for k in range(3)]; hi = [max(e['t'][k] for e in shape.b) for k in range(3)]
     size = max(hi[k] - lo[k] for k in range(3)); mid = [(lo[k] + hi[k]) / 2 for k in range(3)]
@@ -170,7 +170,7 @@ def model(name, shape, base='paper', kind='obj', gui=None, center=None, fit=None
         d = {'gui': gui3d(gm, k, 160), 'ground': T((0, 0, 0), (0, 2, 0), .4), 'fixed': T((0, 180, 0), (0, 0, 0), .5),
              'thirdperson_righthand': T((75, 45, 0), (0, 2.5, 0), .35), 'firstperson_righthand': T((0, 225, 0), (0, 1, 0), .22),
              'head': T((0, 0, 0), (0, 0, 0), 1)}
-    dump(shape, c, s, d, name); MODELS.append((name, base)); SCALE[name] = 1 / s
+    d.update(disp or {}); dump(shape, c, s, d, name); MODELS.append((name, base)); SCALE[name] = 1 / s
     return 1 / s
 
 def gui3d(gm, k, yaw):
