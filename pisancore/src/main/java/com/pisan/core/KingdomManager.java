@@ -485,13 +485,22 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
     private final Map<UUID, UUID> lastVictim = new HashMap<>();
     /** SMP'de oyuncu oldurme odulu: oyuncu / bakan / kral; iki krallik savastaysa katlanir. Araya baska oyuncu girmeden ayni oyuncu ikinci kez odul vermez. */
     private void killReward(Player a, Player v, Kingdom d, boolean war) {
-        if (v.getUniqueId().equals(lastVictim.put(a.getUniqueId(), v.getUniqueId()))) { a.sendMessage(pre() + "§f" + v.getName() + " §7art arda öldürüldü, para verilmedi."); return; }
+        if (v.getUniqueId().equals(lastVictim.put(a.getUniqueId(), v.getUniqueId()))) { a.sendMessage(pre() + "§f" + v.getName() + " §7art arda öldürüldü, para ve XP verilmedi."); return; }
+        int xp = (int) Math.min(cfg("kill-xp-max", 16000), v.calculateTotalExperiencePoints() * cfg("kill-xp-share", 0.5)); // olenin xp'si azalmaz; ust sinir birbirini oldurenler xp'yi sonsuza katlamasin diye
+        if (xp > 0) { a.giveExp(xp); a.sendMessage(pre() + "§f" + v.getName() + " §7oyuncusunun XP'sinin yarısı kadar kazandın: §a+" + xp + " XP"); }
         UUID id = v.getUniqueId(); boolean king = d != null && d.king.equals(id), lead = d != null && d.leads(id);
         double c = king ? cfg("kill-coins-king", 500) : lead ? cfg("kill-coins-officer", 250) : cfg("kill-coins", 100);
         if (war) c *= cfg("kill-coins-war-multiplier", 2);
         if (c <= 0) return;
         plugin.store().deposit(a.getUniqueId(), InventoryManager.SMP, c);
         a.sendMessage(pre() + "§c⚔ §f" + v.getName() + (king ? " §6(Kral)" : lead ? " §b(Bakan)" : "") + " §7öldürüldü: §a+" + coin(c) + (war ? " §c(savaş x" + PisanCore.fmt(cfg("kill-coins-war-multiplier", 2)) + ")" : ""));
+    }
+
+    /** SMP'de olen XP'sini kaybetmez, yere de dusmez. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onDeathXp(PlayerDeathEvent e) {
+        if (!plugin.smp().isSmp(e.getEntity().getWorld()) || !plugin.getConfig().getBoolean("kingdoms.keep-xp", true)) return;
+        e.setKeepLevel(true); e.setDroppedExp(0);
     }
 
     private static double clamp(double v) { return Math.max(0, Math.min(1, v)); }
