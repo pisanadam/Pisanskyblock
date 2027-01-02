@@ -424,7 +424,7 @@ final class Nav {
         if (me.getAirSupply() < 120 || !water(idx) || dy > 1) { me.jump = true; return; } // kiyiya cik ya da nefes al
         boolean under = (view.cell(s.x, s.y + 2, s.z) & Cells.WATER) != 0, two = (view.cell(s.x, s.y + 1, s.z) & Cells.WATER) != 0, floor = (view.cell(s.x, s.y - 1, s.z) & Cells.FLOOR) != 0;
         if (under) { if (dy > 0.2) me.jump = true; else if (dy < -0.4) me.dive = true; return; }
-        if (floor && !two) { if (dy > 0.3) me.jump = true; return; }
+        if (floor && !two) { if (dy > (me.horizontalCollision ? 0.01 : 0.3)) me.jump = true; return; } // su altindaki basamagin kenarina dayaninca da cikar
         int run = 0; while (run < 5 && water(idx + run)) run++;
         swimming = me.getFoodData().getFoodLevel() > 6 && (run >= 5 || me.isSwimming() && run >= 2) && (two || (view.cell(s.x, s.y - 1, s.z) & Cells.WATER) != 0);
         if (swimming) { Step far = path.get(Math.min(path.size() - 1, idx + 2)); me.swim(far.x + 0.5, far.z + 0.5); }

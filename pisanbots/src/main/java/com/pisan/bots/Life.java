@@ -228,7 +228,7 @@ final class Life {
         while (dist(x, z) > r) {
             if (System.currentTimeMillis() > end || bad > 7) return false;
             if (!surfaceUp()) bad++;
-            if (night() && !armoured() && dist(x, z) > 60) return false;
+            if (night() && !armoured() && dist(x, z) > 60 && !"savas".equals(b.doing)) return false;
             double d = dist(x, z), dir = Math.atan2(z - me.getZ(), x - me.getX());
             BlockPos best = null; double bs = -1e9;
             if (d < 38) { int y = nav.view.ground(x, z); if (y != Integer.MIN_VALUE && bad < 2) best = new BlockPos(x, y, z); }
@@ -1705,31 +1705,83 @@ final class Life {
         return false;
     }
 
-    /** Savas: hazirlikta silahlan, sonra saldiran sinirdaki dusman bolgesine girip durur, savunan saldirilan bolgeye kosar. */
+    private boolean mine(Realm.K k, Location l) { return l != null && l.getWorld() != null && l.getWorld().getName().equals("pisan_smp") && k.land().contains(realm.province(l)); }
+    /** Krallik merkezine isinlanir (yuruyerek binlerce blok gelinmez); isinlanamazsa kendi topragindaki evine doner. */
+    private boolean muster(Realm.K k) {
+        Location c = k.center(); if (mine(k, c) && dist(c.getX(), c.getZ()) < 50) return true;
+        for (int i = 0; i < 2; i++) {
+            b.main(nav::stop); double x = me.getX(), z = me.getZ(); cmd("krallik merkez");
+            for (int t = 0; t < 12; t++) { b.sleep(10); if (dist(x, z) > 30 && mine(k, loc())) { b.sleep(10); return true; } }
+            b.sleep(40 + rnd.nextInt(60));
+        }
+        return mem.home && mine(k, new Location(Bukkit.getWorld("pisan_smp"), mem.hx, mem.hy, mem.hz)) && goHome();
+    }
+    /** Topragima girmis dusman; yoksa sinirimin dibine gelmis olan. Bana ya da merkezime en yakini. */
+    private org.bukkit.entity.Player invader(Realm.K k, Realm.K e) {
+        org.bukkit.entity.Player best = null; double bd = 1e9; Location c = mine(k, k.center()) ? k.center() : null;
+        for (org.bukkit.entity.Player p : Bukkit.getOnlinePlayers()) {
+            if (!e.members().contains(p.getUniqueId()) || p.isDead() || !p.getWorld().getName().equals("pisan_smp") || p.getGameMode() == org.bukkit.GameMode.SPECTATOR) continue;
+            Location l = p.getLocation(); int pr = realm.province(l); boolean in = k.land().contains(pr), near = in;
+            if (!in && pr >= 0) for (int n : realm.map().neighbours(pr)) near |= k.land().contains(n);
+            if (!near) continue;
+            double d = Math.min(dist(l.getX(), l.getZ()), c == null ? 1e9 : Math.hypot(c.getX() - l.getX(), c.getZ() - l.getZ())) + (in ? 0 : 400);
+            if (d < bd) { bd = d; best = p; }
+        }
+        return best;
+    }
+    /** Hedefe merkezden gitmek belirgin sekilde kisaysa once merkeze isinlanir. */
+    private void approach(Realm.K k, double x, double z) {
+        double d = dist(x, z); Location c = k.center();
+        if (d > 160 && (c == null || !mine(k, c) ? !mine(k, loc()) : Math.hypot(c.getX() - x, c.getZ() - z) + 120 < d)) muster(k);
+    }
+    private Player foeNear() {
+        return b.until(() -> { Player best = null; double d = 1e9; for (ServerPlayer p : me.level().players()) if (p != me && enemy(p) && p.isAlive() && p.distanceTo(me) < d && p.distanceTo(me) < 90) { d = p.distanceTo(me); best = p; } return Optional.ofNullable(best); }).orElse(null);
+    }
+
+    /** Savas: hazirlikta silahlanip merkezde toplanir. Baslayinca topraga giren dusmanin ustune gider; dusman yoksa sinirdaki dusman bolgesini almaya calisir. */
     private void war(Realm.K k, Realm.W w) {
         Realm.K e = w.att().name().equals(k.name()) ? w.def() : w.att(); boolean att = w.att().name().equals(k.name());
-        b.doing = "savas"; dress(); luxury(true);
+        if (!smp()) { lobbyWait(); return; }
+        b.doing = "savas"; nextShop = Math.min(nextShop, System.currentTimeMillis() + 8_000 + rnd.nextInt(12_000)); // savasta yeni takim icin oyalanmaz
+        if (!suited() || tier("SWORD") < 2) outfit();
+        dress(); luxury(true);
         if (tier("SWORD") < 2) upgrade("SWORD");
         gear();
         if (hands.count(Material.BREAD) + foodStock() < 6) buy(Material.BREAD, 8);
-        if (!w.active() && w.start() - System.currentTimeMillis() > 120_000) { rest(); return; }
-        int target = -1; double bd = 1e9; Location l = loc();
-        if (!att && !who.brave || !att) { // savun: dusmanin oldugu kendi bolgem
-            for (Bot o : b.plugin.bots()) if (e.members().contains(o.who.id)) { int p = b.plugin.province(o); if (k.land().contains(p)) target = p; }
-            for (org.bukkit.entity.Player p : Bukkit.getOnlinePlayers()) if (e.members().contains(p.getUniqueId()) && p.getWorld().equals(l.getWorld())) { int pr = realm.province(p.getLocation()); if (k.land().contains(pr)) target = pr; }
+        if (!mine(k, k.center()) && k.leads(who.id) && mine(k, loc()) && me.onGround() && !me.isInWater() && nav.view.ground(b.at().getX(), b.at().getZ()) <= b.at().getY() + 2) cmd("krallik merkezayarla");
+        if (!w.active()) { muster(k); still = true; for (int i = 0; i < 5 && !w.active(); i++) lookAround(60 + rnd.nextInt(60)); return; }
+        org.bukkit.entity.Player in = invader(k, e);
+        if (in != null) { // savunma oncelikli
+            Location l = in.getLocation(); approach(k, l.getX(), l.getZ());
+            long end = System.currentTimeMillis() + 120_000;
+            while (System.currentTimeMillis() < end && realm.war(kingdom()) != null) {
+                Player foe = foeNear();
+                if (foe != null) { if (!go(Nav.near(foe.blockPosition(), 3), foe.distanceTo(me) < 20, true, 10) && !surfaceUp()) muster(k); continue; }
+                Realm.K now = kingdom(); in = now == null ? null : invader(now, e); if (in == null) return;
+                l = in.getLocation(); if (dist(l.getX(), l.getZ()) > 300) { approach(now, l.getX(), l.getZ()); }
+                travel(l.getBlockX() + rnd.nextInt(11) - 5, l.getBlockZ() + rnd.nextInt(11) - 5, 20, 25);
+            }
+            return;
         }
-        if (target < 0 && (att || who.like("savas") > 1)) for (int id : e.land()) {
-            boolean edge = false; for (int n : realm.map().neighbours(id)) { Realm.K o = realm.owner(n); if (o == null || !o.name().equals(e.name())) edge = true; }
-            double d = Math.hypot(realm.cx(id) - me.getX(), realm.cz(id) - me.getZ()); if (edge && d < bd) { bd = d; target = id; }
+        int id = -1; double bd = 1e9; Location c = mine(k, k.center()) ? k.center() : null;
+        if (att || who.brave || who.like("savas") > 1 || rnd.nextInt(3) > 0) for (int i : e.land()) {
+            boolean edge = false; for (int n : realm.map().neighbours(i)) { Realm.K o = realm.owner(n); if (o == null || !o.name().equals(e.name())) edge = true; }
+            double d = Math.min(dist(realm.cx(i), realm.cz(i)), c == null ? 1e9 : Math.hypot(realm.cx(i) - c.getX(), realm.cz(i) - c.getZ())); if (edge && d < bd) { bd = d; id = i; }
         }
-        if (target < 0) { rest(); return; }
-        int id = target;
-        if (b.plugin.province(b) != id) { travel(realm.cx(id) + rnd.nextInt(80) - 40, realm.cz(id) + rnd.nextInt(80) - 40, 25, 240); if (b.plugin.province(b) != id) return; }
-        if (!surfaceUp()) goHome();
-        long end = System.currentTimeMillis() + 150_000;
+        if (id < 0) { muster(k); still = true; for (int i = 0; i < 6 && invader(k, e) == null; i++) { lookAround(40); go(Nav.near(b.at().offset(rnd.nextInt(31) - 15, 0, rnd.nextInt(31) - 15), 4), false, false, 10); } return; } // merkezde nobet
+        if (b.plugin.province(b) != id) {
+            approach(k, realm.cx(id), realm.cz(id));
+            for (int i = 0; i < 6 && b.plugin.province(b) != id; i++) { travel(realm.cx(id) + rnd.nextInt(60) - 30, realm.cz(id) + rnd.nextInt(60) - 30, 25, 40); if (!att && invader(k, e) != null || realm.war(kingdom()) == null) return; }
+            if (b.plugin.province(b) != id) return;
+        }
+        if (!surfaceUp()) { muster(k); return; }
+        still = true; long end = System.currentTimeMillis() + 150_000; // bolgeyi tutar
         while (System.currentTimeMillis() < end && realm.war(kingdom()) != null) {
-            Player foe = b.until(() -> { Player best = null; double d = 1e9; for (ServerPlayer p : me.level().players()) if (p != me && enemy(p) && p.isAlive() && p.distanceTo(me) < d && p.distanceTo(me) < 90) { d = p.distanceTo(me); best = p; } return Optional.ofNullable(best); }).orElse(null);
-            if (foe != null) { if (!go(Nav.near(foe.blockPosition(), 6), false, true, 12) && !surfaceUp()) goHome(); } else { lookAround(40); if (rnd.nextInt(3) == 0) go(Nav.near(b.at().offset(rnd.nextInt(21) - 10, 0, rnd.nextInt(21) - 10), 4), false, false, 10); }
+            Realm.K o = realm.owner(id); if (o == null || !o.name().equals(e.name()) || !att && invader(k, e) != null) return; // alindi ya da evde dusman var
+            Player foe = foeNear();
+            if (foe != null) { if (!go(Nav.near(foe.blockPosition(), 3), foe.distanceTo(me) < 20, true, 10) && !surfaceUp()) { muster(k); return; } }
+            else if (b.plugin.province(b) != id) travel(realm.cx(id), realm.cz(id), 25, 30);
+            else { lookAround(40); if (rnd.nextInt(3) == 0) go(Nav.near(b.at().offset(rnd.nextInt(21) - 10, 0, rnd.nextInt(21) - 10), 4), false, false, 10); }
         }
     }
 

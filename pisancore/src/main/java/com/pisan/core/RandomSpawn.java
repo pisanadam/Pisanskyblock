@@ -71,7 +71,7 @@ final class RandomSpawn {
     /** Birinin kralligi degil mi. */
     private boolean free(Location l) { KingdomManager k = plugin.kingdoms(); return !boss(l) && (k == null || k.ownerOf(k.provinceAt(l)) == null); }
 
-    private static Location safe(World w, int x, int z) {
+    static Location safe(World w, int x, int z) {
         Block top = w.getHighestBlockAt(x, z); Material m = top.getType();
         if (!m.isSolid() || top.isLiquid() || m.name().contains("LEAVES") || m == Material.MAGMA_BLOCK || m == Material.CACTUS
                 || top.getY() < w.getSeaLevel() - 2 || !top.getRelative(0, 1, 0).isPassable() || !top.getRelative(0, 2, 0).isPassable()) return null;

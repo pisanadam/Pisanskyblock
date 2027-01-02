@@ -706,9 +706,39 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         tell(k, "§6" + p.getName() + " §ehazineye " + coin(amt) + " §eyatırdı. §8(toplam: " + PisanCore.fmt(Math.floor(k.treasury)) + ")");
     }
 
+    /** Uyenin dogma yeri: merkezin cevresinde, kendi topraginda rastgele guvenli bir nokta. Merkez dustuyse baskent bolgesi; toprak yoksa null. */
+    Location spawnSpot(UUID id) {
+        Kingdom k = of(id);
+        if (k == null || plugin.smp().world() == null) return null;
+        World w = plugin.smp().world(); boolean set = centered(k);
+        if (!set && (k.capital < 0 || owner[k.capital] != k)) return null;
+        Location c = set ? k.center : new Location(w, map().centerX(k.capital), 0, map().centerZ(k.capital));
+        double r = Math.max(2, cfg("respawn-radius", 25)); var rnd = java.util.concurrent.ThreadLocalRandom.current();
+        for (int i = 0; i < 40; i++) {
+            double a = rnd.nextDouble(Math.PI * 2), d = 2 + (r - 2) * Math.sqrt(rnd.nextDouble());
+            Location l = RandomSpawn.safe(w, (int) Math.floor(c.getX() + Math.cos(a) * d), (int) Math.floor(c.getZ() + Math.sin(a) * d));
+            if (l == null || ownerOf(provinceAt(l)) != k || set && Math.abs(l.getY() - c.getY()) > 12) continue; // cok yuksek kule, derin cukur olmasin
+            l.setYaw(rnd.nextInt(360) - 180); return l;
+        }
+        return set ? k.center.clone() : null;
+    }
+
+    /** Dogma ekranindayken merkezin arazisi arkada yuklenir; yoksa dogma aninda sunucu takilirdi. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDeathLoad(PlayerDeathEvent e) { if (plugin.smp().isSmp(e.getEntity().getWorld())) preload(of(e.getEntity().getUniqueId())); }
+
+    private boolean centered(Kingdom k) { return k.center != null && plugin.smp().world().equals(k.center.getWorld()) && ownerOf(provinceAt(k.center)) == k; }
+    private void preload(Kingdom k) {
+        World w = plugin.smp().world();
+        if (k == null || w == null || !centered(k) && k.capital < 0) return;
+        boolean set = centered(k); int x = (set ? k.center.getBlockX() : map().centerX(k.capital)) >> 4, z = (set ? k.center.getBlockZ() : map().centerZ(k.capital)) >> 4;
+        for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) w.getChunkAtAsync(x + i, z + j).thenAccept(c -> { c.addPluginChunkTicket(plugin); Bukkit.getScheduler().runTaskLater(plugin, () -> c.removePluginChunkTicket(plugin), 400L); });
+    }
+
     private void goCenter(Player p, Kingdom k) {
-        if (k.center == null || ownerOf(provinceAt(k.center)) != k) { p.sendMessage(pre() + "§cKrallık merkezi ayarlı değil. Kral kendi toprağında §f/krallik merkezayarla §cyazmalı."); return; }
-        plugin.homes().warmup(p, k.name + " merkezi", () -> k.center);
+        if (!centered(k) && (k.capital < 0 || owner[k.capital] != k)) { p.sendMessage(pre() + "§cKrallığın toprağı yok."); return; }
+        preload(k); // merkez savasta dustuyse baskent bolgesine gidilir
+        plugin.homes().warmup(p, k.name + " merkezi", () -> centered(k) ? k.center : spawnSpot(p.getUniqueId()));
     }
 
     // ======================= komut =======================

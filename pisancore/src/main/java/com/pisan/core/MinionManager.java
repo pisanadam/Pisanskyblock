@@ -396,7 +396,7 @@ public final class MinionManager implements Listener {
 
     /** Minyon anahtar zari (config: key-sources.minions). Cikarsa minyonun anahtar bolmesine eklenir. */
     private boolean minionKeyRoll(Minion m, Type t) {
-        double mult = plugin.getConfig().getDouble("key-sources.minions", 0.5);
+        double mult = plugin.getConfig().getDouble("key-sources.minions", 0.5) * ("kazici".equals(t.id()) ? 2 : 1); // Kazici iki kat sansli
         String id = plugin.generator().rollKeyForMinion(mode(m.loc), m.owner, m.ownerName, PisanCore.color(t.name()), mult);
         if (id == null) return false;
         m.keys.merge(id, 1, Integer::sum);

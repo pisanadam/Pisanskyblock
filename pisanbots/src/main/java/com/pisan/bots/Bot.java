@@ -122,7 +122,7 @@ final class Bot {
     private net.minecraft.world.phys.Vec3 near = Vec3.ZERO, wide = Vec3.ZERO; private int nearT, wideT, nearW, wideW;
     private void watch() {
         Vec3 p = body.position(); int w = hands.work;
-        boolean still = !working || life.still || foe != null || body.isUsingItem() || body.isSleeping() || doing.equals("savas") || !settled();
+        boolean still = !working || life.still || foe != null || body.isUsingItem() || body.isSleeping() || !settled();
         if (still || p.distanceToSqr(near) > 9 || w - nearW > 1) { near = p; nearT = 0; nearW = w; } else nearT++;
         if (still || p.distanceToSqr(wide) > 100 || w - wideW > 25) { wide = p; wideT = 0; wideW = w; } else wideT++;
         if (nearT < 40 && wideT < 300) return;
@@ -245,7 +245,7 @@ final class Bot {
             boolean hiss = l instanceof Creeper c && c.getSwellDir() > 0;
             // ulasamadigini birakir; ama dibindekini, kendisini vurani ve fitili yanani asla
             if (ignore.containsKey(l.getId()) && !bites && !hiss && !(l instanceof Player) && !body.isWithinEntityInteractionRange(l.getBoundingBox(), 0)) continue;
-            if (ignore.containsKey(l.getId()) && l instanceof Player) continue;
+            if (ignore.containsKey(l.getId()) && l instanceof Player && !bites && d > 5) continue; // vuran ya da dibindeki dusman yok sayilmaz
             if (!bites && !noticed(l, d)) continue;
             if (!bites && d > 7 && l instanceof net.minecraft.world.entity.monster.RangedAttackMob && body.getArmorValue() < 8) continue; // zirhsizken bulasmaz
             if (!(l instanceof Player)) threats.add(l);

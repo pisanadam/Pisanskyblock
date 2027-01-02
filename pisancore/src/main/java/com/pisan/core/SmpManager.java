@@ -103,6 +103,12 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
     /** Rastgele dogma yeri. */
     public Location spawn() { return spawns.next(); }
 
+    /** Kralligi olan krallik merkezinin cevresinde, olmayan rastgele bir yerde dogar. */
+    private Location spawn(Player p) {
+        Location l = plugin.kingdoms() == null ? null : plugin.kingdoms().spawnSpot(p.getUniqueId());
+        return l == null ? spawn() : l;
+    }
+
     /** Dunyanin ortasi (hazir rastgele yer yoksa). */
     Location center() {
         Location l = world.getSpawnLocation().clone();
@@ -145,7 +151,7 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
         if (isSmp(p.getWorld())) { p.sendMessage(pre() + "§7Zaten SMP dünyasındasın."); return; }
         Location to = last(p);
         boolean first = to == null;
-        if (first) to = spawn();
+        if (first) to = spawn(p);
         p.setFallDistance(0);
         p.teleportAsync(to).thenAccept(ok -> {
             if (!ok || !p.isOnline()) return;
@@ -174,8 +180,9 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
         boolean diedInSmp = isSmp(e.getPlayer().getWorld());
         boolean toSmp = isSmp(e.getRespawnLocation().getWorld());
         if (diedInSmp && (!toSmp || !e.isBedSpawn() && !e.isAnchorSpawn())) { // SMP'de yatak yoksa rastgele bir yer
-            e.setRespawnLocation(spawn());
-            e.getPlayer().sendMessage(pre() + "§7Rastgele bir yerde doğdun. Evine §e/home §7ile dönersin; yatakta uyursan orada doğarsın.");
+            Location home = plugin.kingdoms() == null ? null : plugin.kingdoms().spawnSpot(e.getPlayer().getUniqueId());
+            e.setRespawnLocation(home == null ? spawn() : home);
+            e.getPlayer().sendMessage(pre() + (home != null ? "§7Krallığının merkezinde doğdun. Evine §e/home §7ile dönersin; yatakta uyursan orada doğarsın." : "§7Rastgele bir yerde doğdun. Evine §e/home §7ile dönersin; yatakta uyursan orada doğarsın."));
         }
         else if (!diedInSmp && toSmp) e.setRespawnLocation(plugin.lobby().skySpawn()); // skyblock'ta olup SMP yatagina dogmasin
     }
@@ -191,7 +198,7 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
             if (w.equals(world)) { if (end == null) return null; endPlatform(); return new Location(end, 100.5, 49, 0.5, 90, 0); }
             if (end != null && w.equals(end)) {
                 Location bed = p == null ? null : p.getRespawnLocation();
-                return bed != null && isSmp(bed.getWorld()) ? bed : spawn();
+                return bed != null && isSmp(bed.getWorld()) ? bed : p == null ? spawn() : spawn(p);
             }
         }
         return null;

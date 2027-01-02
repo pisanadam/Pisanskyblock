@@ -80,6 +80,7 @@ kingdoms:
   kill-coins-officer: 250      # oldurulen bakansa
   kill-coins-king: 500         # oldurulen kralsa
   kill-coins-war-multiplier: 2 # iki krallik savastayken
+  respawn-radius: 25           # yatagi olmayan uye olunce krallik merkezinin bu kadar blok cevresinde rastgele dogar
   keep-xp: true                # SMP'de olunce XP kaybolmaz
   mob-death-xp-loss: 0.1       # canavar oldururse XP'nin bu kadari gider
   kill-xp-share: 0.5           # oldurene, olenin XP'sinin bu kadari verilir (olenden eksilmez, art arda ayni oyuncuda verilmez)
