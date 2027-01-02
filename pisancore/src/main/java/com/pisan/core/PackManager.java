@@ -153,8 +153,11 @@ public final class PackManager implements Listener, CommandExecutor, TabComplete
         return it;
     }
 
-    private static final Map<String, String> NAMED = Map.of("Usta Kazması", "usta_kazma", "Usta Kılıcı", "usta_kilic", "Efsane Kazması", "efsane_kazma",
-            "Efsane Kılıcı", "efsane_kilic", "Kozmik Kazma", "kozmik_kazma", "Kozmik Kılıç", "kozmik_kilic");
+    private static final Map<String, String> NAMED = new HashMap<>();
+    static {
+        String[][] ad = {{"Kılıcı", "Kılıç", "kilic"}, {"Kazması", "Kazma", "kazma"}, {"Baltası", "Balta", "balta"}, {"Küreği", "Kürek", "kurek"}, {"Çapası", "Çapa", "capa"}};
+        for (String[] a : ad) { NAMED.put("Usta " + a[0], "usta_" + a[2]); NAMED.put("Efsane " + a[0], "efsane_" + a[2]); NAMED.put("Kozmik " + a[1], "kozmik_" + a[2]); }
+    }
 
     /** Eskiden verilmis kasa silahlari, anahtarlar, minyonlar ve Pisan Kazma da 3B olsun. Degistiyse true. */
     boolean fix(ItemStack it) {

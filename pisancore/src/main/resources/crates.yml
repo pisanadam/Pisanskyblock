@@ -1,7 +1,7 @@
 # =====================================================================
 #  Pisanskyblock Kasalari
 #  weight = agirlik (sans). Bir kasadaki sans = weight / toplam weight.
-#  Odul tipleri: item (+amount, name, lore, enchants, unbreakable), coins, commands
+#  Odul tipleri: item (+amount, name, lore, enchants, unbreakable, trim: "desen malzeme"), coins, commands
 #  enchants: normalde alinamayan seviyeler de verilebilir (ornek: sharpness: 7)
 #  Komut ile anahtar ver: /kasa ver <oyuncu> <kasa> [adet]
 # =====================================================================
@@ -121,6 +121,10 @@ crates:
       legs:     { weight: 8,  item: DIAMOND_LEGGINGS, enchants: { protection: 4, unbreaking: 3 } }
       helm:     { weight: 8,  item: DIAMOND_HELMET, enchants: { protection: 4, unbreaking: 3 } }
       boots:    { weight: 8,  item: DIAMOND_BOOTS, enchants: { protection: 4, feather_falling: 4 } }
+      pick:     { weight: 4, item: DIAMOND_PICKAXE, enchants: { efficiency: 4, fortune: 2, unbreaking: 3 } }
+      axe:      { weight: 4, item: DIAMOND_AXE, enchants: { efficiency: 4, sharpness: 5, unbreaking: 3 } }
+      shovel:   { weight: 3, item: DIAMOND_SHOVEL, enchants: { efficiency: 4, fortune: 2, unbreaking: 3 } }
+      hoe:      { weight: 3, item: DIAMOND_HOE, enchants: { efficiency: 4, fortune: 2, unbreaking: 3 } }
       sharp5:   { weight: 8,  item: ENCHANTED_BOOK, enchants: { sharpness: 5 } }
       prot4:    { weight: 8,  item: ENCHANTED_BOOK, enchants: { protection: 4 } }
       gapple:   { weight: 8,  item: GOLDEN_APPLE, amount: 8 }
@@ -139,6 +143,13 @@ crates:
       coins2:   { weight: 5,  coins: 30000 }
       pick:     { weight: 8,  item: DIAMOND_PICKAXE, name: "&5Usta Kazması", enchants: { efficiency: 5, fortune: 3, unbreaking: 3, mending: 1 } }
       sword:    { weight: 8,  item: DIAMOND_SWORD, name: "&5Usta Kılıcı", enchants: { sharpness: 5, looting: 3, unbreaking: 3, mending: 1 } }
+      axe:      { weight: 3, item: DIAMOND_AXE, name: "&5Usta Baltası", enchants: { efficiency: 5, sharpness: 5, unbreaking: 3, mending: 1 } }
+      shovel:   { weight: 2, item: DIAMOND_SHOVEL, name: "&5Usta Küreği", enchants: { efficiency: 5, fortune: 3, unbreaking: 3, mending: 1 } }
+      hoe:      { weight: 2, item: DIAMOND_HOE, name: "&5Usta Çapası", enchants: { efficiency: 5, fortune: 3, unbreaking: 3, mending: 1 } }
+      helm:     { weight: 3, item: DIAMOND_HELMET, name: "&5Usta Kaskı", trim: "sentry lapis", enchants: { protection: 4, unbreaking: 3, mending: 1 } }
+      chest:    { weight: 3, item: DIAMOND_CHESTPLATE, name: "&5Usta Göğüslüğü", trim: "sentry lapis", enchants: { protection: 4, unbreaking: 3, mending: 1 } }
+      legs:     { weight: 3, item: DIAMOND_LEGGINGS, name: "&5Usta Pantolonu", trim: "sentry lapis", enchants: { protection: 4, unbreaking: 3, mending: 1 } }
+      boots:    { weight: 3, item: DIAMOND_BOOTS, name: "&5Usta Botları", trim: "sentry lapis", enchants: { protection: 4, feather_falling: 4, unbreaking: 3, mending: 1 } }
       totem:    { weight: 6,  item: TOTEM_OF_UNDYING, broadcast: true }
       elytra:   { weight: 4,  item: ELYTRA }
       mendbook: { weight: 10, item: ENCHANTED_BOOK, enchants: { mending: 1, unbreaking: 3 } }
@@ -182,6 +193,13 @@ crates:
       prot6:    { weight: 6,  item: ENCHANTED_BOOK, name: "&6Efsanevi Kitap", enchants: { protection: 6 } }
       sword:    { weight: 6,  item: DIAMOND_SWORD, name: "&6&lEfsane Kılıcı", enchants: { sharpness: 7, looting: 4, unbreaking: 5, mending: 1, fire_aspect: 2 }, broadcast: true }
       pick:     { weight: 6,  item: DIAMOND_PICKAXE, name: "&6&lEfsane Kazması", enchants: { efficiency: 7, fortune: 5, unbreaking: 5, mending: 1 }, broadcast: true }
+      axe:      { weight: 3, item: DIAMOND_AXE, name: "&6&lEfsane Baltası", enchants: { efficiency: 7, sharpness: 7, unbreaking: 5, mending: 1 }, broadcast: true }
+      shovel:   { weight: 2, item: DIAMOND_SHOVEL, name: "&6&lEfsane Küreği", enchants: { efficiency: 7, fortune: 5, unbreaking: 5, mending: 1 }, broadcast: true }
+      hoe:      { weight: 2, item: DIAMOND_HOE, name: "&6&lEfsane Çapası", enchants: { efficiency: 7, fortune: 5, unbreaking: 5, mending: 1 }, broadcast: true }
+      helm:     { weight: 3, item: DIAMOND_HELMET, name: "&6&lEfsane Kaskı", trim: "dune gold", enchants: { protection: 6, unbreaking: 5, mending: 1 }, broadcast: true }
+      chest:    { weight: 3, item: DIAMOND_CHESTPLATE, name: "&6&lEfsane Göğüslüğü", trim: "dune gold", enchants: { protection: 6, unbreaking: 5, mending: 1 }, broadcast: true }
+      legs:     { weight: 3, item: DIAMOND_LEGGINGS, name: "&6&lEfsane Pantolonu", trim: "dune gold", enchants: { protection: 6, unbreaking: 5, mending: 1 }, broadcast: true }
+      boots:    { weight: 3, item: DIAMOND_BOOTS, name: "&6&lEfsane Botları", trim: "dune gold", enchants: { protection: 6, feather_falling: 5, unbreaking: 5, mending: 1 }, broadcast: true }
       template: { weight: 6,  item: NETHERITE_UPGRADE_SMITHING_TEMPLATE }
       ningot:   { weight: 4,  item: NETHERITE_INGOT, broadcast: true }
       star:     { weight: 5,  item: NETHER_STAR }
@@ -196,10 +214,13 @@ crates:
       coins:    { weight: 10, coins: 500000, broadcast: true }
       nsword:   { weight: 8,  item: NETHERITE_SWORD, name: "&d&lKozmik Kılıç", enchants: { sharpness: 8, looting: 5, unbreaking: 6, mending: 1, fire_aspect: 3, sweeping_edge: 4 }, broadcast: true }
       npick:    { weight: 8,  item: NETHERITE_PICKAXE, name: "&d&lKozmik Kazma", enchants: { efficiency: 8, fortune: 6, unbreaking: 6, mending: 1 }, broadcast: true }
-      nchest:   { weight: 6,  item: NETHERITE_CHESTPLATE, name: "&d&lKozmik Göğüslük", enchants: { protection: 7, unbreaking: 6, mending: 1 }, broadcast: true }
-      nhelm:    { weight: 6,  item: NETHERITE_HELMET, name: "&d&lKozmik Kask", enchants: { protection: 7, unbreaking: 6, mending: 1 }, broadcast: true }
-      nlegs:    { weight: 6,  item: NETHERITE_LEGGINGS, name: "&d&lKozmik Pantolon", enchants: { protection: 7, unbreaking: 6, mending: 1 }, broadcast: true }
-      nboots:   { weight: 6,  item: NETHERITE_BOOTS, name: "&d&lKozmik Botlar", enchants: { protection: 7, feather_falling: 6, unbreaking: 6, mending: 1 }, broadcast: true }
+      axe:      { weight: 5, item: NETHERITE_AXE, name: "&d&lKozmik Balta", enchants: { efficiency: 8, sharpness: 8, unbreaking: 6, mending: 1 }, broadcast: true }
+      shovel:   { weight: 4, item: NETHERITE_SHOVEL, name: "&d&lKozmik Kürek", enchants: { efficiency: 8, fortune: 6, unbreaking: 6, mending: 1 }, broadcast: true }
+      hoe:      { weight: 3, item: NETHERITE_HOE, name: "&d&lKozmik Çapa", enchants: { efficiency: 8, fortune: 6, unbreaking: 6, mending: 1 }, broadcast: true }
+      nchest:   { weight: 6,  item: NETHERITE_CHESTPLATE, name: "&d&lKozmik Göğüslük", trim: "spire amethyst", enchants: { protection: 7, unbreaking: 6, mending: 1 }, broadcast: true }
+      nhelm:    { weight: 6,  item: NETHERITE_HELMET, name: "&d&lKozmik Kask", trim: "spire amethyst", enchants: { protection: 7, unbreaking: 6, mending: 1 }, broadcast: true }
+      nlegs:    { weight: 6,  item: NETHERITE_LEGGINGS, name: "&d&lKozmik Pantolon", trim: "spire amethyst", enchants: { protection: 7, unbreaking: 6, mending: 1 }, broadcast: true }
+      nboots:   { weight: 6,  item: NETHERITE_BOOTS, name: "&d&lKozmik Botlar", trim: "spire amethyst", enchants: { protection: 7, feather_falling: 6, unbreaking: 6, mending: 1 }, broadcast: true }
       nblock:   { weight: 4,  item: NETHERITE_BLOCK, broadcast: true }
       beacon:   { weight: 8,  item: BEACON, amount: 2 }
       keys:     { weight: 10, commands: ["kasa ver %player% efsane 2"], display: "&62x Efsane Anahtarı" }

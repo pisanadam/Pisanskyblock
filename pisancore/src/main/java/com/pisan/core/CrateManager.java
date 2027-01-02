@@ -9,6 +9,8 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.ArmorMeta;
+import org.bukkit.inventory.meta.trim.*;
 
 import java.io.File;
 import java.io.IOException;
@@ -111,6 +113,12 @@ public final class CrateManager {
                 else meta.addEnchant(ench, en.getInt(e), true);
             }
             if (r.getBoolean("unbreakable")) meta.setUnbreakable(true);
+            if (r.isString("trim") && meta instanceof ArmorMeta am) { // "desen malzeme", ornek: "dune gold"
+                String[] t = r.getString("trim").toLowerCase(Locale.ROOT).split(" ");
+                TrimPattern tp = Registry.TRIM_PATTERN.get(NamespacedKey.minecraft(t[0])); TrimMaterial tm = t.length < 2 ? null : Registry.TRIM_MATERIAL.get(NamespacedKey.minecraft(t[1]));
+                if (tp == null || tm == null) throw new IllegalArgumentException("bilinmeyen susleme " + r.getString("trim"));
+                am.setTrim(new ArmorTrim(tm, tp)); am.addItemFlags(ItemFlag.HIDE_ARMOR_TRIM);
+            }
             item.setItemMeta(meta);
             plugin.pack().fix(item); // adi olan kasa silahlarinin 3B modeli
         }
