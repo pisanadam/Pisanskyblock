@@ -1,6 +1,7 @@
 package com.pisan.core;
 
 import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -9,6 +10,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
 
@@ -38,6 +40,19 @@ public final class MarketExtras implements Listener {
         }
     }
 
+    // PisanAtTopu kendi dugmesini ve onay ekranini Denizin Kalbi ile cizer; paketi olan oyuncuya topun kendisi gosterilir.
+    private static boolean ball(ItemStack it) { return it != null && it.getType() == Material.HEART_OF_THE_SEA && it.hasItemMeta() && "At Taşıma Topu".equals(ChatColor.stripColor(it.getItemMeta().getDisplayName())); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBallMenu(InventoryOpenEvent e) {
+        Inventory inv = e.getInventory();
+        if (!(e.getPlayer() instanceof Player p) || !main(inv) && (inv.getHolder(false) == null || !inv.getHolder(false).getClass().getName().startsWith("com.pisan.ball."))) return;
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!p.getOpenInventory().getTopInventory().equals(inv)) return;
+            for (int i = 0; i < inv.getSize(); i++) if (ball(inv.getItem(i))) inv.setItem(i, plugin.pack().icon(p, inv.getItem(i), "at_topu"));
+        });
+    }
+
     @EventHandler(priority = EventPriority.LOWEST)
     public void onClick(InventoryClickEvent e) {
         if (!main(e.getInventory()) || !(e.getWhoClicked() instanceof Player p)) return;
@@ -45,6 +60,10 @@ public final class MarketExtras implements Listener {
             e.setCancelled(true);
             Bukkit.getScheduler().runTask(plugin, () -> { if (p.isOnline()) p.performCommand(t.command); });
             return;
+        }
+        if (e.getRawSlot() < e.getInventory().getSize() && ball(e.getCurrentItem())) { // gorunumu degistigi icin o eklenti kendi dugmesini tanimaz
+            e.setCancelled(true);
+            if (e.isLeftClick()) Bukkit.getScheduler().runTask(plugin, () -> { if (p.isOnline()) p.performCommand("attopu"); });
         }
     }
 }

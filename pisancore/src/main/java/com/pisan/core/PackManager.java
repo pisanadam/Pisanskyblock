@@ -65,7 +65,7 @@ public final class PackManager implements Listener, CommandExecutor, TabComplete
     private String url() { String u = plugin.getConfig().getString("texture-pack.url", ""); return u == null || u.isEmpty() ? url : u; }
     private String sha() { String u = plugin.getConfig().getString("texture-pack.url", ""); return u == null || u.isEmpty() ? sha1 : plugin.getConfig().getString("texture-pack.sha1", ""); }
 
-    public void start() { Bukkit.getScheduler().runTaskTimer(plugin, this::refresh, 20L, 10L); }
+    public void start() { Bukkit.getScheduler().runTaskTimer(plugin, this::refresh, 20L, 10L); Bukkit.getScheduler().runTaskTimer(plugin, this::balls, 25L, 4L); }
 
     // ======================= gonderme =======================
     public boolean has(Player p) { return loaded.contains(p.getUniqueId()); }
@@ -165,6 +165,13 @@ public final class PackManager implements Listener, CommandExecutor, TabComplete
         String id = null;
         ItemMeta m = it.getItemMeta();
         if (!m.getCustomModelDataComponent().getStrings().isEmpty()) return false;
+        if (it.getType() == Material.HEART_OF_THE_SEA) {
+            id = ball(m);
+            if (id == null) return false;
+            model(m, id);
+            it.setItemMeta(m);
+            return true;
+        }
         String key = plugin.crates().keyId(it);
         if (key != null) id = "anahtar_" + key;
         else if (plugin.pickaxe() != null && plugin.pickaxe().is(it)) id = "pisan_kazma";
@@ -178,6 +185,26 @@ public final class PackManager implements Listener, CommandExecutor, TabComplete
         if (key != null) m.setEnchantmentGlintOverride(null); // yeni anahtarlarla ust uste gelsin
         it.setItemMeta(m);
         return true;
+    }
+
+    /** PisanAtTopu eklentisinin at tasima topu: bos ve dolu gorunumu. */
+    private static final NamespacedKey BALL = new NamespacedKey("pisancore", "horse_ball");
+    private static String ball(ItemMeta m) {
+        String v = m.getPersistentDataContainer().get(BALL, org.bukkit.persistence.PersistentDataType.STRING);
+        String id = v == null ? null : v.equals("empty") ? "at_topu" : "at_topu_dolu";
+        return id != null && exists(id) ? id : null;
+    }
+
+    /** Top her alinip birakildiginda o eklenti yeni bir esya yaratir; gorunumu burada geri takilir. */
+    private void balls() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            Inventory inv = p.getInventory();
+            ItemStack[] all = inv.getContents();
+            for (int i = 0; i < all.length; i++) if (all[i] != null && all[i].getType() == Material.HEART_OF_THE_SEA && fix(all[i])) {
+                if (has(p)) { ItemMeta m = all[i].getItemMeta(); m.setEnchantmentGlintOverride(null); all[i].setItemMeta(m); } // parilti modelin renklerini bozuyor
+                inv.setItem(i, all[i]);
+            }
+        }
     }
 
     void fixAll(Player p) {
