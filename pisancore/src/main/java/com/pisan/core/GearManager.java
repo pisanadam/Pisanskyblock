@@ -86,8 +86,18 @@ public final class GearManager implements Listener, CommandExecutor, TabComplete
     private long end(ItemStack it) { Long t = it.getItemMeta().getPersistentDataContainer().get(until, PersistentDataType.LONG); return t == null ? Long.MAX_VALUE : t; }
     /** Suresi gecmemis Pisan esyasi; degilse null. */
     private Gear live(ItemStack it) { Gear g = type(it); return g != null && end(it) > System.currentTimeMillis() ? g : null; }
-    /** Sureli (kiralik) esya mi: pazarda satilamaz. */
     boolean timed(ItemStack it) { return type(it) != null && end(it) != Long.MAX_VALUE; }
+    /** Sureli Pisan esyasinin (kazma dahil) bitis zamani; digerlerinde Long.MAX_VALUE. */
+    long ends(ItemStack it) { return plugin.pickaxe().is(it) ? plugin.pickaxe().end(it) : type(it) == null ? Long.MAX_VALUE : end(it); }
+    /** Ozel Pisan esyasi mi, ya da icinde var mi (shulker, kese): yalniz /ah'ta satilir; takas ve sandik dukkani almaz. */
+    boolean special(ItemStack it) { return it != null && (type(it) != null || plugin.pickaxe().is(it) || inside(it).stream().anyMatch(this::special)); }
+    /** Shulker, sandik ya da kese esyasinin icindekiler. */
+    static List<ItemStack> inside(ItemStack it) {
+        ItemMeta m = it.hasItemMeta() ? it.getItemMeta() : null; List<ItemStack> l = new ArrayList<>();
+        if (m instanceof org.bukkit.inventory.meta.BlockStateMeta b && b.hasBlockState() && b.getBlockState() instanceof org.bukkit.block.Container c) for (ItemStack x : c.getInventory().getContents()) if (x != null) l.add(x);
+        if (m instanceof org.bukkit.inventory.meta.BundleMeta b) l.addAll(b.getItems());
+        return l;
+    }
 
     private void stamp(ItemStack it, Gear g, long end) {
         ItemMeta m = it.getItemMeta();

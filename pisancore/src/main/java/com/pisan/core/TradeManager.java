@@ -148,6 +148,8 @@ public final class TradeManager implements Listener, CommandExecutor, TabComplet
         t.inv.setItem(RESET_B, icon(Material.BARRIER, "&cCoin'i sıfırla", "&7Teklif: &6" + PisanCore.fmt(t.coinsB)));
     }
 
+    private void no(Player p) { p.sendMessage(pre() + "§cPisan eşyaları takas edilemez, sadece pazarda satılır. §7(/ah sat <fiyat>)"); }
+
     private ItemStack readyIcon(String name, boolean ready, double coins) {
         return icon(ready ? Material.LIME_DYE : Material.GRAY_DYE,
                 (ready ? "&a&lONAYLADI" : "&7Onay bekleniyor") + " &8- &f" + name,
@@ -184,6 +186,7 @@ public final class TradeManager implements Listener, CommandExecutor, TabComplet
                 e.setCancelled(true);
                 ItemStack it = e.getCurrentItem();
                 if (it == null || it.getType().isAir()) return;
+                if (plugin.gear().special(it)) { no(p); return; }
                 for (int s = 0; s < 45; s++) {
                     if (own(t, p, s) && (t.inv.getItem(s) == null || t.inv.getItem(s).getType().isAir())) {
                         t.inv.setItem(s, it.clone());
@@ -208,6 +211,7 @@ public final class TradeManager implements Listener, CommandExecutor, TabComplet
                 changed(t);
                 return;
             }
+            if (act != InventoryAction.PICKUP_ALL && plugin.gear().special(e.getCursor())) { e.setCancelled(true); no(p); return; }
             switch (act) {
                 case PICKUP_ALL, PICKUP_HALF, PICKUP_ONE, PICKUP_SOME, PLACE_ALL, PLACE_ONE, PLACE_SOME, SWAP_WITH_CURSOR -> changed(t);
                 default -> e.setCancelled(true);
@@ -246,6 +250,7 @@ public final class TradeManager implements Listener, CommandExecutor, TabComplet
                 if (!own(t, p, s)) { e.setCancelled(true); return; }
             }
         }
+        if (touchesTop && plugin.gear().special(e.getOldCursor())) { e.setCancelled(true); no(p); return; }
         if (touchesTop) changed(t);
     }
 

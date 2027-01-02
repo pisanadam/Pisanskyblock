@@ -113,6 +113,7 @@ public final class ChestShopManager implements Listener {
         ItemStack tpl = null;
         for (ItemStack it : ct.getInventory().getContents()) if (it != null && !it.getType().isAir()) { tpl = it.clone(); break; }
         if (tpl == null) { p.sendMessage(pre() + "§cÖnce sandığa " + (sell ? "satacağın" : "alacağın") + " eşyadan bir tane koy."); e.setCancelled(true); return; }
+        if (plugin.gear().special(tpl)) { p.sendMessage(pre() + "§cPisan eşyaları sadece pazarda satılır. §7(/ah sat <fiyat>)"); e.setCancelled(true); return; }
         tpl.setAmount(1);
         String name = Util.itemName(tpl);
         e.setLine(0, PisanCore.color(sell ? "&1&l[Satış]" : "&2&l[Alış]"));
@@ -155,6 +156,7 @@ public final class ChestShopManager implements Listener {
             p.sendMessage(pre() + "§7Senin dükkanın. Stok: §f" + count(s.chest().getInventory(), s.item()) + " §7adet " + Util.itemName(s.item()));
             return;
         }
+        if (plugin.gear().special(s.item())) { p.sendMessage(pre() + "§cPisan eşyaları artık sadece pazarda satılır. §7(/ah)"); return; }
         if (s.sell()) buyFromShop(p, s); else sellToShop(p, s);
     }
 

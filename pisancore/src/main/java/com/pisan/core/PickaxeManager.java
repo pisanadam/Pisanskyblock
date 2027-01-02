@@ -44,7 +44,7 @@ public final class PickaxeManager implements Listener, CommandExecutor, TabCompl
     private long minutes() { return plugin.getConfig().getLong("pisan-kazma.minutes", 60); }
 
     /** Kazmanin bitis zamani (ms); Pisan Kazma degilse 0. */
-    private long end(ItemStack it) {
+    long end(ItemStack it) {
         if (it == null || !it.hasItemMeta()) return 0;
         Long t = it.getItemMeta().getPersistentDataContainer().get(until, PersistentDataType.LONG);
         return t == null ? 0 : t;

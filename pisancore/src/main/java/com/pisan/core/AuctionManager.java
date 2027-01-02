@@ -121,6 +121,11 @@ public final class AuctionManager implements Listener, CommandExecutor, TabCompl
             Listing l = i.next();
             if (l.expires() > now) continue;
             i.remove();
+            if (plugin.gear().ends(l.item()) <= now) { // sureli Pisan esyasi satilmadan bitti
+                Player o = plugin.in(l.mode(), l.seller());
+                if (o != null) o.sendMessage(pre() + "§7Pazardaki §f" + name(l.item()) + " §7satılmadan süresi bitti, eşya silindi.");
+                dirty = true; continue;
+            }
             mail(l.seller(), l.mode(), l.item());
             Player s = plugin.in(l.mode(), l.seller());
             if (s != null) s.sendMessage(pre() + "§7Pazardaki §f" + name(l.item()) + " §7ilanının süresi doldu. §e/ah §7» Teslim Kutusu");
@@ -141,12 +146,8 @@ public final class AuctionManager implements Listener, CommandExecutor, TabCompl
     // ======================= yasakli esyalar =======================
     private boolean blocked(ItemStack it) {
         if (it == null) return false;
-        List<String> mats = plugin.getConfig().getStringList("auction.blocked-materials");
-        if (mats.contains(it.getType().name()) || plugin.pickaxe().is(it) || plugin.gear().timed(it)) return true; // sureli kiralik esya satilamaz
-        ItemMeta meta = it.getItemMeta();
-        if (meta instanceof BlockStateMeta bsm && bsm.hasBlockState() && bsm.getBlockState() instanceof org.bukkit.block.Container c)
-            for (ItemStack in : c.getInventory().getContents()) if (blocked(in)) return true;
-        if (meta instanceof BundleMeta bm) for (ItemStack in : bm.getItems()) if (blocked(in)) return true;
+        if (plugin.getConfig().getStringList("auction.blocked-materials").contains(it.getType().name())) return true;
+        for (ItemStack in : GearManager.inside(it)) if (blocked(in) || plugin.gear().ends(in) != Long.MAX_VALUE) return true; // sureli esya kutu icinde saklanip satilamaz
         return false;
     }
 
@@ -190,6 +191,8 @@ public final class AuctionManager implements Listener, CommandExecutor, TabCompl
         lore.add(PisanCore.color("&7Satıcı: &f" + l.sellerName()));
         long left = Math.max(0, l.expires() - System.currentTimeMillis()) / 60000;
         lore.add(PisanCore.color("&7Kalan süre: &f" + (left / 60) + "sa " + (left % 60) + "dk"));
+        long end = plugin.gear().ends(l.item());
+        if (end != Long.MAX_VALUE) lore.add(PisanCore.color("&c⌛ Süreli eşya: &f" + Util.time(Math.max(0, end - System.currentTimeMillis()) / 1000) + " &csonra silinir"));
         for (String s : extra) lore.add(PisanCore.color(s));
         meta.setLore(lore);
         it.setItemMeta(meta);
@@ -358,16 +361,19 @@ public final class AuctionManager implements Listener, CommandExecutor, TabCompl
         ItemStack hand = p.getInventory().getItemInMainHand();
         if (hand == null || hand.getType().isAir()) { p.sendMessage(pre() + "§cElinde satılacak eşya yok."); return; }
         if (blocked(hand)) { p.sendMessage(pre() + "§cBu eşya pazarda satılamaz."); return; }
+        long end = plugin.gear().ends(hand), now = System.currentTimeMillis(); // sureli Pisan esyasinin suresi pazarda da isler
+        if (end - now < 5 * 60_000L) { p.sendMessage(pre() + "§cBu eşyanın bitmesine 5 dakikadan az kalmış, satılamaz."); return; }
         String mode = mode(p);
         if (visible(mode, p.getUniqueId()).size() >= maxListings() && !p.hasPermission("pisancore.admin")) {
             p.sendMessage(pre() + "§cEn fazla " + maxListings() + " ilanın olabilir."); return;
         }
         ItemStack item = hand.clone();
         p.getInventory().setItemInMainHand(null);
-        Listing l = new Listing(UUID.randomUUID(), p.getUniqueId(), p.getName(), mode, price, item, System.currentTimeMillis() + durationMs());
+        Listing l = new Listing(UUID.randomUUID(), p.getUniqueId(), p.getName(), mode, price, item, Math.min(end, now + durationMs()));
         listings.put(l.id(), l);
         dirty = true;
         save();
+        if (end != Long.MAX_VALUE) p.sendMessage(pre() + "§eSüreli eşya: §7süresi pazarda da işler, §f" + Util.time((end - now) / 1000) + " §7içinde satılmazsa silinir.");
         p.sendMessage(pre() + "§f" + name(item) + " §a" + PisanCore.fmt(price) + " Coin'e " + PisanCore.color(modeTitle(mode)) + " §apazarına konuldu.");
         for (Player o : Bukkit.getOnlinePlayers())
             if (!o.equals(p) && mode(o).equals(mode))
