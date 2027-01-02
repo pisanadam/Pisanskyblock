@@ -139,4 +139,25 @@ def worn():
     eq = {'layers': {'humanoid': [{'texture': 'pisan:pisan'}], 'humanoid_leggings': [{'texture': 'pisan:pisan'}]}}
     put_json('pisan/equipment/pisan.json', eq); put_json('pisan/models/equipment/pisan.json', eq)       # 1.21.4+ / 1.21.2-3
 
-def all(): tools(); bows(); armor(); worn(); kasa()
+def toplar():
+    """At Tasima Topu: eyer derisi kure, altin kusak, onunde at nali. Dolu olunca nal altinlasir, ici parlar, ustunde at kulaklari ve yele cikar."""
+    mat('eyer', '#9a5a2c', 'noise'); mat('koyueyer', '#5a3118', 'noise'); mat('yele', '#2a1a14', 'cloth')
+    for dolu in (False, True):
+        s = Shape(); ust, alt = ('eyer', 'koyueyer'); nal, ic = ('altin', 'enerji') if dolu else ('demir', 'siyah')
+        for w, h, d in ((12, 5, 5), (5, 12, 5), (5, 5, 12), (11, 8.4, 5), (11, 5, 8.4), (8.4, 11, 5), (5, 11, 8.4), (8.4, 5, 11), (5, 8.4, 11), (9.6, 7.6, 7.6), (7.6, 9.6, 7.6), (7.6, 7.6, 9.6)):
+            s.box(-w / 2, 0, -d / 2, w / 2, h / 2, d / 2, ust, skip=('down',)); s.box(-w / 2, -h / 2, -d / 2, w / 2, 0, d / 2, alt, skip=('up',))
+        for w, d in ((12.7, 5.6), (5.6, 12.7), (11.7, 9), (9, 11.7), (10.3, 10.3)): s.box(-w / 2, -.9, -d / 2, w / 2, .9, d / 2, 'altin2')                     # kusak
+        s.box(-3, -3.4, -6.6, 3, 3.4, -5.2, 'koyueyer'); s.box(-2.4, -2.9, -6.8, 2.4, 2.9, -6.2, ic, glow=14 if dolu else 0)                                 # nalin ici
+        for k in (1, -1):
+            s.box(k * 2.3, -2, -7.5, k * 4, 2.1, -6.3, nal); s.box(k * 1.5, -4.1, -7.5, k * 3.3, -2, -6.3, nal); s.box(k * 1.4, 2.1, -7.5, k * 3.4, 3.5, -6.3, nal)   # nal kollari
+            for x, y in ((2.8, -1.4), (2.8, .7), (2, -3.2), (2, 2.4)): s.box(k * x, y, -7.7, k * (x + .7), y + .7, -7.3, 'siyah')                            # civiler
+        s.box(-1.4, 2.8, -7.5, 1.4, 4.4, -6.3, nal)
+        for k in (1, -1): s.box(k * 6, -1.6, -1.6, k * 6.9, 1.6, 1.6, 'altin')                                                                               # yan tokalar
+        if dolu:
+            for k in (1, -1): s.box(k * 1.5, 4.6, -3, k * 3.9, 8.6, -1.4, 'eyer', rot=('z', -22.5 * k, (k * 2.7, 5, 0))); s.box(k * 2, 5, -3.3, k * 3.4, 7.8, -2.9, 'pembe', rot=('z', -22.5 * k, (k * 2.7, 5, 0)))
+            for z, h in ((-3.6, 7), (-1.6, 8.4), (.4, 8), (2.4, 7.2), (4.2, 6.2)): s.box(-.9, 2, z - 1.1, .9, h, z + 1, 'yele')
+            s.box(-.8, 5, -5.2, .8, 6.6, -4.2, 'yele')
+        else: s.box(-1.2, 5.6, -1.2, 1.2, 6.9, 1.2, 'altin')                                                                                                 # bos: tepe dugmesi
+        model('at_topu_dolu' if dolu else 'at_topu', s, 'heart_of_the_sea', center=(0, 0, 0))
+
+def all(): tools(); bows(); armor(); worn(); kasa(); toplar()

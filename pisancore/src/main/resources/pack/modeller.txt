@@ -317,3 +317,5 @@ efsane_capa 7315 diamond_hoe 1
 kozmik_balta 7316 netherite_axe 1
 kozmik_kurek 7317 netherite_shovel 1
 kozmik_capa 7318 netherite_hoe 1
+at_topu 7319 heart_of_the_sea 1
+at_topu_dolu 7320 heart_of_the_sea 1
