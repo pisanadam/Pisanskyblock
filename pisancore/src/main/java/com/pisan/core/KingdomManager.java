@@ -269,7 +269,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         if (warOf(e) != null) return e.name + " şu an başka bir savaşta.";
         if (e.shieldUntil > System.currentTimeMillis()) return e.name + " koruma altında: " + Util.time((e.shieldUntil - System.currentTimeMillis()) / 1000);
         if (!online(e)) return e.name + " krallığından kimse çevrimiçi değil. Savaş için en az bir kişi oyunda olmalı.";
-        if (k.treasury < cfg("war-cost", 5000)) return "Savaş için hazinede " + PisanCore.fmt(cfg("war-cost", 5000)) + " Coin olmalı.";
+        if (k.treasury < cfg("war-cost", 2000)) return "Savaş için hazinede " + PisanCore.fmt(cfg("war-cost", 2000)) + " Coin olmalı.";
         return null;
     }
 
@@ -277,7 +277,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         String err = warError(p, e);
         if (err != null) { p.sendMessage(pre() + "§c" + err); return false; }
         Kingdom k = of(p.getUniqueId());
-        k.treasury -= cfg("war-cost", 5000);
+        k.treasury -= cfg("war-cost", 2000);
         k.shieldUntil = 0; // saldiran kendi korumasini kaybeder
         War w = new War();
         w.att = k; w.def = e;
@@ -623,12 +623,21 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         guard(a, e.getEntity().getLocation(), e);
     }
 
-    private void explode(List<Block> blocks, Player by) {
-        blocks.removeIf(b -> { Kingdom k = ownerOf(provinceAt(b.getLocation())); return k != null && (by == null || !k.members.contains(by.getUniqueId()) && !raids(by, k)); });
-    }
+    private void explode(List<Block> blocks, java.util.function.Predicate<Kingdom> may) { blocks.removeIf(b -> { Kingdom k = ownerOf(provinceAt(b.getLocation())); return k != null && !may.test(k); }); }
 
-    @EventHandler(ignoreCancelled = true) public void onExplode(EntityExplodeEvent e) { explode(e.blockList(), source(e.getEntity())); }
-    @EventHandler(ignoreCancelled = true) public void onExplode(BlockExplodeEvent e) { explode(e.blockList(), null); }
+    @EventHandler(ignoreCancelled = true)
+    public void onExplode(EntityExplodeEvent e) {
+        Player by = source(e.getEntity());
+        if (by != null) { explode(e.blockList(), k -> k.members.contains(by.getUniqueId()) || raids(by, k)); return; }
+        if (!(e.getEntity() instanceof TNTPrimed || e.getEntity() instanceof org.bukkit.entity.minecart.ExplosiveMinecart || e.getEntity() instanceof EnderCrystal)) { explode(e.blockList(), k -> false); return; }
+        // Redstone, firlatici, vagon: atesleyeni belli degil, yakildigi yere bakilir. Baris zamani yabanci bu topraga TNT koyamaz; disaridan atilansa ancak savasta, dusman yakindaysa kirar.
+        Location from = e.getEntity().getOrigin() == null ? e.getLocation() : e.getEntity().getOrigin();
+        Kingdom home = ownerOf(provinceAt(from));
+        explode(e.blockList(), k -> k == home || fighting(k, home) || home == null && raiderNear(from, k));
+    }
+    private boolean fighting(Kingdom a, Kingdom b) { War w = a == null || b == null ? null : warOf(a); return w != null && w.other(a) == b && w.active() && System.currentTimeMillis() < w.end; }
+    private boolean raiderNear(Location l, Kingdom k) { for (Player p : l.getWorld().getPlayers()) if (p.getLocation().distanceSquared(l) < 128 * 128 && raids(p, k)) return true; return false; }
+    @EventHandler(ignoreCancelled = true) public void onExplode(BlockExplodeEvent e) { explode(e.blockList(), k -> false); }
 
     // Sinirin disindan piston ile toprak karistirma
     private boolean crosses(Block piston, List<Block> moved, org.bukkit.block.BlockFace dir) {
@@ -667,7 +676,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
                     k.shieldUntil > System.currentTimeMillis() ? "&aKoruma: " + Util.time((k.shieldUntil - System.currentTimeMillis()) / 1000) : "&7Koruma: &cyok", "", "&7Müttefik: &b" + (k.allies.isEmpty() ? "-" : String.join(", ", k.allies))));
             h.inv.setItem(13, Util.icon(Material.GOLD_BLOCK, "&6&lHazine: " + PisanCore.fmt(Math.floor(k.treasury)) + " Coin", "&7Gelir: &a+" + PisanCore.fmt(income(k)) + " &7/ " + (int) cfg("income-minutes", 30) + " dk",
                     "&7Sonraki bölge: &6" + PisanCore.fmt(claimCost(k)) + " Coin", "", "&eSol tık: &f1.000 yatır", "&eSağ tık: &f10.000 yatır", "&8/krallik yatir | cek <miktar>"));
-            h.inv.setItem(14, Util.icon(Material.IRON_SWORD, "&c&lSavaş", w == null ? "&7Şu an barıştasın." : "&cDüşman: " + w.other(k).title(), "", "&f/krallik savas <krallık>", "&7Ücret: &6" + PisanCore.fmt(cfg("war-cost", 5000)) + " Coin"));
+            h.inv.setItem(14, Util.icon(Material.IRON_SWORD, "&c&lSavaş", w == null ? "&7Şu an barıştasın." : "&cDüşman: " + w.other(k).title(), "", "&f/krallik savas <krallık>", "&7Ücret: &6" + PisanCore.fmt(cfg("war-cost", 2000)) + " Coin"));
             h.inv.setItem(15, Util.icon(Material.ENDER_PEARL, "&d&lMerkeze Git", "&7Krallık merkezine ışınlan."));
         }
         h.inv.setItem(22, Util.icon(Material.BOOK, "&e&lNasıl oynanır?", "&71) Krallık kur, hazineye para yatır.", "&72) Haritadan komşu bölgeleri al.", "&73) Bölgeler düzenli vergi getirir.",

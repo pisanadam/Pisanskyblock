@@ -69,7 +69,7 @@ kingdoms:
   move-capital-cost: 10000
   new-shield-hours: 48         # yeni kralliga savas acilamaz
   after-war-shield-hours: 24
-  war-cost: 5000
+  war-cost: 2000
   war-prepare-minutes: 5
   war-minutes: 45
   capture-seconds: 120         # tek kisiyle; fazla saldiran hizlandirir (en cok 3x), baskent 2 kat uzun
