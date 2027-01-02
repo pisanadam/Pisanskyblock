@@ -226,7 +226,6 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
         KingdomManager.Kingdom o = km().ownerOf(id), k = km().of(s.p.getUniqueId());
         String t = "§f" + map().name(id) + " §7(" + map().centerX(id) + ", " + map().centerZ(id) + ") §8• §7" + map().terrain(id).title + " §e+" + PisanCore.fmt(Math.round(km().income(o, id))) + " §8• ";
         if (o == null) {
-            if (km().isSpawn(id)) return t + "§aSpawn";
             BossLands.Land l = plugin.bossLands() == null ? null : plugin.bossLands().byProvince(id);
             if (l != null) return l.el.land() + " §7(" + l.x + ", " + l.z + ") §8• §7Boss: " + l.el.title() + " §8• " + plugin.bossLands().status(l);
             if (k == null) return t + "§7Sahipsiz";
@@ -356,7 +355,6 @@ public final class MapViewer implements Listener, CommandExecutor, TabCompleter 
             }
             if (o != null) c = edge ? WorldMap.scale(o.color().rgb(), 0.55) : blend(c, o.color().rgb(), 0.62);
             if (line && !edge) c = WorldMap.scale(c, thick ? 0.72 : s.zoom == 0 ? 0.93 : 0.86); // ince: ayni buyuk bolgenin parcalari arasi
-            if (km().isSpawn(id)) c = blend(c, 0xffffff, 0.45);
             BossLands.Land l = plugin.bossLands() == null ? null : plugin.bossLands().byProvince(id);
             if (l != null) { boolean rim = false; // kendi rengiyle cerceve + capraz tarama
                 for (int n = 0; n < 4; n++) { int nx = x + (n == 0 ? 1 : n == 1 ? -1 : 0), ny = y + (n == 2 ? 1 : n == 3 ? -1 : 0); if (nx >= 0 && ny >= 0 && nx < PX && ny < PX && WorldMap.base(s.prov[ny * PX + nx]) != WorldMap.base(id)) rim = true; }

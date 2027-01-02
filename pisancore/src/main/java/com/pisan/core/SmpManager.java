@@ -28,6 +28,7 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
 
     public SmpManager(PisanCore plugin) {
         this.plugin = plugin;
+        this.spawns = new RandomSpawn(plugin);
         this.LAST = new NamespacedKey(plugin, "smp_last");
     }
 
@@ -54,6 +55,7 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
         border(world, size());
         border(nether, size() / 8.0);
         border(end, size());
+        spawns.start();
         plugin.getLogger().info("SMP dunyasi hazir: " + WORLD + " (" + (long) size() + "x" + (long) size() + ")");
     }
 
@@ -96,7 +98,13 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
         b.setDamageBuffer(2);
     }
 
-    public Location spawn() {
+    private RandomSpawn spawns;
+    RandomSpawn spawns() { return spawns; }
+    /** Rastgele dogma yeri. */
+    public Location spawn() { return spawns.next(); }
+
+    /** Dunyanin ortasi (hazir rastgele yer yoksa). */
+    Location center() {
         Location l = world.getSpawnLocation().clone();
         if (!world.getWorldBorder().isInside(l)) l = new Location(world, 0.5, 0, 0.5);
         Location top = world.getHighestBlockAt(l).getLocation();
@@ -131,7 +139,7 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
         return l.getWorld().equals(nether) ? new Location(world, l.getX() * 8, l.getY(), l.getZ() * 8, l.getYaw(), 0) : l;
     }
 
-    /** Oyuncuyu SMP dunyasina (son konumuna, yoksa spawn'a) gonderir. */
+    /** Oyuncuyu SMP dunyasina (son konumuna, ilk seferde rastgele bir yere) gonderir. */
     public void enter(Player p) {
         if (world == null) { p.sendMessage(pre() + "§cSMP dünyası henüz yüklenmedi."); return; }
         if (isSmp(p.getWorld())) { p.sendMessage(pre() + "§7Zaten SMP dünyasındasın."); return; }
@@ -165,7 +173,10 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
         if (BossManager.arenaMode(e.getPlayer().getWorld()) != null) return; // boss arenasi kendi dogma noktasini kullanir
         boolean diedInSmp = isSmp(e.getPlayer().getWorld());
         boolean toSmp = isSmp(e.getRespawnLocation().getWorld());
-        if (diedInSmp && !toSmp) e.setRespawnLocation(spawn());          // SMP'de yatak yoksa SMP spawn
+        if (diedInSmp && (!toSmp || !e.isBedSpawn() && !e.isAnchorSpawn())) { // SMP'de yatak yoksa rastgele bir yer
+            e.setRespawnLocation(spawn());
+            e.getPlayer().sendMessage(pre() + "§7Rastgele bir yerde doğdun. Evine §e/home §7ile dönersin; yatakta uyursan orada doğarsın.");
+        }
         else if (!diedInSmp && toSmp) e.setRespawnLocation(plugin.lobby().skySpawn()); // skyblock'ta olup SMP yatagina dogmasin
     }
 
@@ -235,14 +246,6 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
         if (!(s instanceof Player p)) { s.sendMessage("Sadece oyuncular."); return true; }
         if (a.length >= 1 && p.hasPermission("pisancore.admin")) {
             switch (a[0].toLowerCase(Locale.ROOT)) {
-                case "spawnayarla" -> {
-                    if (!p.getWorld().equals(world)) { p.sendMessage(pre() + "§cSMP ana dünyasında olmalısın."); return true; }
-                    Location l = p.getLocation();
-                    world.setSpawnLocation(l);
-                    p.sendMessage(pre() + "§aSMP spawn noktası ayarlandı.");
-                    return true;
-                }
-                case "spawn" -> { p.teleportAsync(spawn()); return true; }
                 case "bilgi" -> {
                     p.sendMessage(pre() + "§7Dünya: §f" + WORLD + " §7Sınır: §f" + (long) world.getWorldBorder().getSize() + " §7Seed: §f" + world.getSeed());
                     return true;
@@ -257,6 +260,6 @@ public final class SmpManager implements Listener, CommandExecutor, TabCompleter
     @Override
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         if (!s.hasPermission("pisancore.admin") || a.length != 1) return List.of();
-        return List.of("spawnayarla", "spawn", "bilgi").stream().filter(x -> x.startsWith(a[0].toLowerCase(Locale.ROOT))).toList();
+        return List.of("bilgi").stream().filter(x -> x.startsWith(a[0].toLowerCase(Locale.ROOT))).toList();
     }
 }

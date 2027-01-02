@@ -1,7 +1,6 @@
 package com.pisan.core;
 
 import org.bukkit.*;
-import org.bukkit.block.Block;
 import org.bukkit.command.*;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -15,7 +14,6 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * SMP evleri (/sethome /home /delhome /homes), oyuncuya isinlanma (/tpa /tpahere /tpkabul /tpred)
@@ -122,28 +120,11 @@ public final class HomeManager implements Listener, CommandExecutor, TabComplete
         }
         if (plugin.combat() != null && plugin.combat().inCombat(p)) { p.sendMessage(pre() + "§cSavaştayken ışınlanamazsın."); return; }
         p.sendMessage(pre() + "§7Güvenli bir yer aranıyor...");
-        findSafe(w, p, 0);
-    }
-
-    private void findSafe(World w, Player p, int tries) {
-        if (tries >= 12 || !p.isOnline()) { if (p.isOnline()) p.sendMessage(pre() + "§cGüvenli yer bulunamadı, tekrar dene."); return; }
-        double half = w.getWorldBorder().getSize() / 2.0 - 200;
-        int min = plugin.getConfig().getInt("homes.rtp-min-distance", 500);
-        ThreadLocalRandom r = ThreadLocalRandom.current();
-        int x, z;
-        do { x = (int) (r.nextDouble(-half, half)); z = (int) (r.nextDouble(-half, half)); } while (Math.abs(x) < min && Math.abs(z) < min);
-        if (plugin.bossLands() != null && plugin.bossLands().isLand(new Location(w, x, 0, z))) { findSafe(w, p, tries); return; }
-        final int fx = x, fz = z;
-        w.getChunkAtAsync(fx >> 4, fz >> 4).thenAccept(ch -> {
-            Block top = w.getHighestBlockAt(fx, fz);
-            Material m = top.getType();
-            if (!m.isSolid() || top.isLiquid() || m.name().contains("LEAVES") || m == Material.MAGMA_BLOCK || m == Material.CACTUS
-                    || top.getY() < w.getSeaLevel() - 2 || !top.getRelative(0, 1, 0).isPassable() || !top.getRelative(0, 2, 0).isPassable()) {
-                findSafe(w, p, tries + 1); return;
-            }
-            Location to = top.getLocation().add(0.5, 1, 0.5);
-            rtpCd.put(p.getUniqueId(), System.currentTimeMillis() + plugin.getConfig().getLong("homes.rtp-cooldown-seconds", 300) * 1000);
-            warmup(p, "Rastgele konuma §f(" + fx + ", " + fz + ")", () -> to);
+        smp().spawns().find(0, false, to -> {
+            if (!p.isOnline()) return;
+            if (to == null) { p.sendMessage(pre() + "§cGüvenli yer bulunamadı, tekrar dene."); return; }
+            rtpCd.put(p.getUniqueId(), System.currentTimeMillis() + cd);
+            warmup(p, "Rastgele konuma §f(" + to.getBlockX() + ", " + to.getBlockZ() + ")", () -> to);
         });
     }
 

@@ -98,12 +98,12 @@ public final class PisanBots extends JavaPlugin implements Listener {
     private boolean free(int id) { int q = com.pisan.core.WorldMap.base(id) * com.pisan.core.WorldMap.PARTS; for (int i = q; i < q + com.pisan.core.WorldMap.PARTS; i++) if (realm.owner(i) != null || realm.homes(i)) return false; return true; }
 
     int freeProvince(Bot b) {
-        var map = realm.map(); int sp = realm.province(spawn); if (sp < 0) return -1;
+        var map = realm.map(); int sp = realm.province(b.player().getLocation()); if (sp < 0) return -1;
         Map<Integer, Integer> hop = new HashMap<>(Map.of(sp, 0)); Deque<Integer> q = new ArrayDeque<>(List.of(sp)); int best = -1; double bs = 1e9;
         while (!q.isEmpty()) {
             int i = q.poll(), h = hop.get(i); if (h > 8) continue;
             for (int n : map.neighbours(i)) if (hop.putIfAbsent(n, h + 1) == null) q.add(n);
-            if (realm.km().isSpawn(i) || !free(i) || map.terrain(i) == com.pisan.core.WorldMap.Terrain.DENIZ) continue;
+            if (!free(i) || map.terrain(i) == com.pisan.core.WorldMap.Terrain.DENIZ) continue;
             int near = 0; for (int n : map.neighbours(i)) if (realm.owner(n) != null) near++;
             double s = h * 0.75 + near * 2 + rnd.nextDouble() * 2; if (s < bs) { bs = s; best = i; }
         }
@@ -123,7 +123,7 @@ public final class PisanBots extends JavaPlugin implements Listener {
 
     // ======================= giris / cikis =======================
     Bot join(Persona p) {
-        if (spawn == null) spawn = realm.core.smp().spawn();
+        if (spawn == null) spawn = realm.core.smp().world().getSpawnLocation();
         if (online.containsKey(p.id) || Bukkit.getPlayerExact(p.name) != null) return null;
         String[] sk = skins.get(p.name);
         PropertyMap pm = sk == null ? PropertyMap.EMPTY : new PropertyMap(ImmutableMultimap.of("textures", new Property("textures", sk[0], sk[1])));
@@ -263,7 +263,7 @@ public final class PisanBots extends JavaPlugin implements Listener {
             case "is" -> { if (b != null) { b.life.force = a.length > 2 ? a[2] : null; b.cut = true; } }
             case "ayrinti" -> { debug = !debug; s.sendMessage("ayrıntı: " + debug); }
             default -> {
-                if (spawn == null) spawn = realm.core.smp().spawn();
+                if (spawn == null) spawn = realm.core.smp().world().getSpawnLocation();
                 s.sendMessage("SMP saati " + spawn.getWorld().getTime() + ". Oyunda " + online.size() + "/" + target(clock()) + ", " + (getConfig().getBoolean("acik", true) ? "açık" : "kapalı") + String.format(", tik ort %.2f ms en çok %.1f ms (yol %.2f ms)", tickNanos / 1e6 / Math.max(1, ticks), worst / 1e6, Nav.nanos / 1e6 / Math.max(1, ticks)));
                 tickNanos = ticks = worst = 0; Nav.nanos = 0;
                 for (Bot x : online.values()) s.sendMessage(" " + x.name() + " [" + x.doing + "] b" + province(x) + (realm.owner(province(x)) == null ? "" : ":" + realm.owner(province(x)).name()) + " " + x.body.getBlockX() + "," + x.body.getBlockY() + "," + x.body.getBlockZ() + " can=" + (int) x.body.getHealth() + " aclik=" + x.body.getFoodData().getFoodLevel() + " coin=" + (int) realm.coins(x.who.id) + (debug ? " hal=" + x.habits.log + " nav=" + x.nav.debug() + " " + inv(x) : ""));

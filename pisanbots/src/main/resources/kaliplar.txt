@@ -100,7 +100,7 @@ rica ederim; ne demek; lafı olmaz; eyvallah; estağfurullah; her zaman {isim}; 
 sakin ol; ayıp oluyor; güzel konuşalım; tamam sinirlenme; olur mu öyle {isim}; kavga etmeyelim oyun oynuyoruz; hadi sen kazandın; bir su iç geç; bunu duymamış olayım; öyle deme
 
 [konu.krallikkur] krallik\w* (nasil|kur\w*|yap\w*)|nasil krallik|kralligi kur
-/krallik kur isim etiket yazıyorsun 5000 coin istiyor; 5000 coin lazım, spawndan uzak boş bölgeye git /krallik kur yaz; başkasının evi olmayan bölgede kuruluyor, 5000 coin; spawn bölgesinde olmuyor biraz uzaklaş, sonra /krallik kur; kurunca iki gün kalkanın oluyor saldıramıyorlar
+/krallik kur isim etiket yazıyorsun 5000 coin istiyor; 5000 coin lazım, boş bir bölgeye git /krallik kur yaz; başkasının evi olmayan bölgede kuruluyor, 5000 coin; sahipsiz bir bölgede dur, sonra /krallik kur; kurunca iki gün kalkanın oluyor saldıramıyorlar
 [konu.katil] (kralli\w*|krallik\w*|ekib\w*|sizin) .*(al|gel|katil|gir|davet)\w*( |$)|beni (davet|al)|uye al|krallik ariyorum|davet (at|et)
 {kral} bakıyor o işlere ona yaz; ben kralı değilim {kral} davet atıyor; {uyeyim}kral çevrimiçiyken ona söyle; {kralsiz}ben de krallık arıyorum aslında; {kralsiz}krallığım yok ki; yer var mı bakmam lazım; liderler davet edebiliyor sadece; zaten bir krallıktaysan önce çıkman lazım
 [konu.krallik] (^| )(krallik\w*|kralli\w*|hangi krallik|kiminlesin|kral kim)( |$)

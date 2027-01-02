@@ -13,7 +13,7 @@ import java.util.*;
  * SMP dunyasinin haritasi ve bolgeleri. Dunya once GRID x GRID adet duzensiz (Voronoi) "buyuk bolgeye" ayrilir:
  * her izgara hucresinde dunya tohumundan turetilen sabit bir merkez vardir, bir konum en yakin merkezin bolgesidir.
  * Her buyuk bolge kendi sinirlari icinde PARTS parcaya bolunur; oyundaki "bolge" bu parcadir: no = buyuk bolge x PARTS + parca.
- * Spawn ve boss topraklari buyuk bolgenin tamamidir.
+ * Boss topraklari buyuk bolgenin tamamidir.
  * PARTS, GRID, SIZE ve RES degisirse kayitli krallik topraklari kayar - degistirme.
  * Arazi goruntusu biyomlardan hesaplanir (chunk yuklemeden) ve smp-map.png dosyasinda saklanir.
  */

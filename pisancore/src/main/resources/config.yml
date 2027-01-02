@@ -8,6 +8,7 @@ hub:
 
 # SMP dunyasi (pisan_smp + pisan_smp_nether + pisan_smp_the_end)
 smp:
+  random-spawn-spots: 100 # sabit dogma yeri yok; ilk giris ve yataksiz olum rastgele bir yere. Bu kadar farkli yerden sonra eskiler yeniden kullanilir
   border-size: 25000   # 25.000 x 25.000 (nether: 1/8)
   difficulty: NORMAL
   end-reset: { enabled: true, day: SUNDAY, hour: 20 }   # haftalik End sifirlama (Istanbul saati)

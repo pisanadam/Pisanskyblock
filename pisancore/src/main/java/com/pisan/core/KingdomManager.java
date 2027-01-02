@@ -101,9 +101,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         return map().provinceAt(l.getBlockX(), l.getBlockZ());
     }
 
-    private int spawnProvince() { return map().provinceAt(plugin.smp().world().getSpawnLocation().getBlockX(), plugin.smp().world().getSpawnLocation().getBlockZ()); }
     public boolean bossLand(int id) { return plugin.bossLands() != null && plugin.bossLands().byProvince(id) != null; }
-    public boolean isSpawn(int id) { return id >= 0 && WorldMap.base(id) == WorldMap.base(spawnProvince()); }
 
     public String label(UUID id) { Kingdom k = byPlayer.get(id); return k == null ? "&8yok" : k.title() + " &7(" + k.land.size() + ")"; }
     public String chatTag(UUID id) { return chatTags.getOrDefault(id, ""); }
@@ -218,7 +216,6 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         if (k == null) return "Önce krallık kur: /krallik kur <isim> <etiket>";
         if (!k.leads(p.getUniqueId())) return "Bölgeyi sadece kral ve bakanlar alabilir.";
         if (owner[id] != null) return owner[id] == k ? "Burası zaten sizin." : "Bu bölge " + owner[id].name + " krallığının.";
-        if (isSpawn(id)) return "Spawn bölgesi alınamaz.";
         if (bossLand(id)) return "Burası boss toprağı, krallıklar alamaz. /bosslar";
         if (k.land.size() >= maxLand(k)) return "Bölge sınırına ulaştın (" + maxLand(k) + "). Üye sayısı arttıkça artar.";
         if (map().neighbours(id).stream().noneMatch(n -> owner[n] == k)) return "Sadece topraklarına komşu bölgeleri alabilirsin.";
@@ -383,7 +380,7 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         Kingdom k = owner[id], old = from < 0 ? null : owner[from], mine = of(p.getUniqueId());
         if (from >= 0 && k == old) { p.sendActionBar("§7⚑ " + (k == null ? "§fSahipsiz" : k.title()) + " §8• §f" + map().name(id)); return; }
         if (bossLand(id)) return; // girisi BossLands yazar
-        if (k == null) { p.sendActionBar(isSpawn(id) ? "§aSpawn bölgesi §8• §f" + map().name(id) : "§7Sahipsiz topraklar §8• §f" + map().name(id)); return; }
+        if (k == null) { p.sendActionBar("§7Sahipsiz topraklar §8• §f" + map().name(id)); return; }
         String rel = k == mine ? "§aKendi toprağın" : atWar(mine, k) ? "§4§lDÜŞMAN TOPRAĞI" : mine != null && mine.allies.contains(key(k.name)) ? "§bMüttefik toprağı" : "§7Yabancı toprak";
         p.sendTitle(k.title(), rel + " §8• §f" + map().name(id) + (id == k.capital ? " §6★ Başkent" : ""), 5, 30, 10);
     }
@@ -750,7 +747,6 @@ public final class KingdomManager implements Listener, CommandExecutor, TabCompl
         if (all.containsKey(key(name)) || all.values().stream().anyMatch(x -> x.tag.equals(tag))) { p.sendMessage(pre() + "§cBu isim ya da etiket alınmış."); return; }
         int id = provinceAt(p.getLocation());
         if (id < 0) { p.sendMessage(pre() + "§cKrallığı SMP ana dünyasında, başkent olacak bölgede kurmalısın."); return; }
-        if (isSpawn(id)) { p.sendMessage(pre() + "§cSpawn bölgesinde krallık kurulamaz. §7Biraz uzaklaş ya da /rtp kullan."); return; }
         if (bossLand(id)) { p.sendMessage(pre() + "§cBoss toprağında krallık kurulamaz. §7Biraz uzaklaş."); return; }
         if (owner[id] != null) { p.sendMessage(pre() + "§cBu bölge " + owner[id].name + " krallığının."); return; }
         Kingdom k = new Kingdom();

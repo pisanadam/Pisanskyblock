@@ -105,8 +105,6 @@ public final class MinionManager implements Listener {
             if (id >= 0 && km.bossLand(id)) return "§cBoss toprağına minyon konmaz.";
             if (!km.canBuild(p, l)) return "§cBurası başka bir krallığın toprağı.";
         }
-        Location s = plugin.smp().world().getSpawnLocation();
-        if (l.getWorld().equals(s.getWorld()) && Math.hypot(l.getX() - s.getX(), l.getZ() - s.getZ()) < 48) return "§cDoğma noktasına bu kadar yakına minyon konmaz.";
         return null;
     }
 
