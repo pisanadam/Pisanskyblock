@@ -237,7 +237,12 @@ generator:
     kozmik:  { chance: 0.001, name: "&d&lKozmik Anahtar",   broadcast: true }
 
 # Jenerator disi anahtar kaynaklari. Sans = jenerator anahtar sansi x carpan.
+# Ors: ayni seviyeden iki buyu birlesince bir ust seviye olur, en cok bu seviyeye kadar
+anvil:
+  max-level: 10
+
 key-sources:
+  fortune: 1.1       # jeneratorde kazmadaki HER Servet seviyesi sansi bununla carpar (Servet 10 = x2.6)
   mobs: 1.5          # dusman yaratik oldurme
   spawner-mobs: 0.25 # spawner'dan cikan yaratiklar icin ek carpan (1.5 x 0.25)
   crops: 0.4         # olgun ekin / kavun / balkabagi hasadi

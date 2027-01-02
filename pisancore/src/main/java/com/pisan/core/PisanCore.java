@@ -68,6 +68,8 @@ public final class PisanCore extends JavaPlugin {
         getCommand("kasa").setTabCompleter(menu);
         Bukkit.getPluginManager().registerEvents(menu, this);
         Bukkit.getPluginManager().registerEvents(new KeyProtectListener(this, menu), this);
+        Bukkit.getPluginManager().registerEvents(new AnvilManager(this), this);
+        Bukkit.getPluginManager().registerEvents(new MarketExtras(this), this);
         invs = new InventoryManager(this);
         Bukkit.getPluginManager().registerEvents(invs, this);
         smp = new SmpManager(this);

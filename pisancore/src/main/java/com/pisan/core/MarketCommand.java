@@ -138,6 +138,8 @@ public final class MarketCommand implements CommandExecutor, TabCompleter {
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
         if (!(s instanceof Player p)) { s.sendMessage("Sadece oyuncular."); return true; }
         if (a.length == 0) { p.performCommand("shop"); return true; }
+        String ozel = String.join(" ", a).toLowerCase(Locale.forLanguageTag("tr"));
+        if (ozel.startsWith("özel") || ozel.startsWith("ozel") || ozel.startsWith("pisan") || ozel.endsWith("ghast")) { p.performCommand("pisan"); return true; }
         if (!hook()) { p.sendMessage(pre() + "§cMarket şu an kullanılamıyor."); return true; }
         // buyu kitabi mi? (/market efficiency [seviye])
         indexBooks();

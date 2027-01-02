@@ -119,7 +119,9 @@ public final class GeneratorListener implements Listener {
 
         Location drop = b.getLocation().add(0.5, 0.5, 0.5);
 
-        ItemStack key = rollKey(p, 1.0);
+        // kazmadaki her Servet seviyesi anahtar sansini 1.1 ile carpar
+        int luck = p.getInventory().getItemInMainHand().getEnchantmentLevel(org.bukkit.enchantments.Enchantment.FORTUNE);
+        ItemStack key = rollKey(p, Math.pow(plugin.getConfig().getDouble("key-sources.fortune", 1.1), luck));
         if (key != null) {
             e.setDropItems(false); // kirik tas yok olur, yerine anahtar duser
             b.getWorld().dropItemNaturally(drop, key);
