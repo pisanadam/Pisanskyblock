@@ -48,6 +48,9 @@ final class Util {
         catch (Throwable t) { return null; }
     }
 
+    /** Derlenen API'de henuz olmayan yeni esya; sunucuda da yoksa yedegi. */
+    static Material mat(String n, Material or) { Material m = Material.matchMaterial(n); return m == null ? or : m; }
+
     static void writeLoc(ConfigurationSection y, String k, Location l) {
         y.set(k + ".world", l.getWorld().getName());
         y.set(k + ".x", l.getX()); y.set(k + ".y", l.getY()); y.set(k + ".z", l.getZ());

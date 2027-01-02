@@ -292,7 +292,7 @@ pages:
         sell: 0.05
       black_harness:
         material: BLACK_HARNESS
-        buy: 120
+        buy: 780
         sell: 9.6
       black_wool_slab:
         material: BLACK_WOOL_SLAB
@@ -320,7 +320,7 @@ pages:
         sell: 0.05
       blue_harness:
         material: BLUE_HARNESS
-        buy: 120
+        buy: 780
         sell: 9.6
       blue_wool_slab:
         material: BLUE_WOOL_SLAB
@@ -348,7 +348,7 @@ pages:
         sell: 0.05
       brown_harness:
         material: BROWN_HARNESS
-        buy: 120
+        buy: 780
         sell: 9.6
       brown_wool_slab:
         material: BROWN_WOOL_SLAB
@@ -482,7 +482,7 @@ pages:
         sell: 0.05
       cyan_harness:
         material: CYAN_HARNESS
-        buy: 120
+        buy: 780
         sell: 9.6
       cyan_wool_slab:
         material: CYAN_WOOL_SLAB
@@ -504,7 +504,7 @@ pages:
         sell: 14.09
       dried_ghast:
         material: DRIED_GHAST
-        buy: 600
+        buy: 15000
         sell: 48.0
       exposed_copper_bars:
         material: EXPOSED_COPPER_BARS
@@ -556,7 +556,7 @@ pages:
         sell: 0.05
       gray_harness:
         material: GRAY_HARNESS
-        buy: 120
+        buy: 780
         sell: 9.6
       gray_wool_slab:
         material: GRAY_WOOL_SLAB
@@ -580,7 +580,7 @@ pages:
         sell: 0.05
       green_harness:
         material: GREEN_HARNESS
-        buy: 120
+        buy: 780
         sell: 9.6
       green_wool_slab:
         material: GREEN_WOOL_SLAB
@@ -626,7 +626,7 @@ pages:
         sell: 0.05
       light_blue_harness:
         material: LIGHT_BLUE_HARNESS
-        buy: 120
+        buy: 780
         sell: 9.6
       light_blue_wool_slab:
         material: LIGHT_BLUE_WOOL_SLAB
@@ -650,7 +650,7 @@ pages:
         sell: 0.05
       light_gray_harness:
         material: LIGHT_GRAY_HARNESS
-        buy: 120
+        buy: 780
         sell: 9.6
       light_gray_wool_slab:
         material: LIGHT_GRAY_WOOL_SLAB
@@ -674,7 +674,7 @@ pages:
         sell: 0.05
       lime_harness:
         material: LIME_HARNESS
-        buy: 120
+        buy: 780
         sell: 9.6
       lime_wool_slab:
         material: LIME_WOOL_SLAB
@@ -698,7 +698,7 @@ pages:
         sell: 0.05
       magenta_harness:
         material: MAGENTA_HARNESS
-        buy: 120
+        buy: 780
         sell: 9.6
       magenta_wool_slab:
         material: MAGENTA_WOOL_SLAB
@@ -764,7 +764,7 @@ pages:
         sell: 0.05
       orange_harness:
         material: ORANGE_HARNESS
-        buy: 120
+        buy: 780
         sell: 9.6
       orange_poplar_leaves:
         material: ORANGE_POPLAR_LEAVES
@@ -878,7 +878,7 @@ pages:
         sell: 0.05
       pink_harness:
         material: PINK_HARNESS
-        buy: 120
+        buy: 780
         sell: 9.6
       pink_wool_slab:
         material: PINK_WOOL_SLAB
@@ -1012,7 +1012,7 @@ pages:
         sell: 0.05
       purple_harness:
         material: PURPLE_HARNESS
-        buy: 120
+        buy: 780
         sell: 9.6
       purple_wool_slab:
         material: PURPLE_WOOL_SLAB
@@ -1036,7 +1036,7 @@ pages:
         sell: 0.05
       red_harness:
         material: RED_HARNESS
-        buy: 120
+        buy: 780
         sell: 9.6
       red_poplar_leaves:
         material: RED_POPLAR_LEAVES
@@ -1284,7 +1284,7 @@ pages:
         sell: 0.05
       white_harness:
         material: WHITE_HARNESS
-        buy: 120
+        buy: 780
         sell: 9.6
       white_wool_slab:
         material: WHITE_WOOL_SLAB
@@ -1318,7 +1318,7 @@ pages:
         sell: 0.05
       yellow_harness:
         material: YELLOW_HARNESS
-        buy: 120
+        buy: 780
         sell: 9.6
       yellow_poplar_leaves:
         material: YELLOW_POPLAR_LEAVES

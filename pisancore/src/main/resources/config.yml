@@ -41,6 +41,8 @@ pisan-set:
     kurek: 5000
     capa: 5000
     sonsuz: 500000      # Sonsuz Pisan Kazma: tek blok, hep kalici
+    ghast: 35000        # Hizli Mutlu Ghast (binek)
+  ghast-speed: 2        # normal ghastin kac kati hizli
 
 # 3B kaynak paketi (pisanpack/). Zorunlu degil: yuklemeyen oyuncu normal gorunumu gorur. url bos ise jar icindeki adres kullanilir.
 texture-pack:

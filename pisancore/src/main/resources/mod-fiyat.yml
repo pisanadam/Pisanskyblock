@@ -6,6 +6,7 @@
 # Skyblock: toprak, kum, agac, dogal tas, Nether ve End bloklari zor bulunur -> degerli. Kirik tas, cevher ve ekin jeneratorle/minyonla akar -> ucuz.
 # SMP: toprak, tas, agac her yerde -> ucuz. Elmas, altin, netherite, yaratik ganimeti ve ekin emek ister -> degerli.
 kurallar:
+  - { ad: ghast-binek,    esya: "DRIED_GHAST|GHAST_TEAR|.*_HARNESS",                                         skyblock: 1.0,  smp: 1.0 } # ucan binek iki modda ayni fiyat
   - { ad: netherite,      esya: "(NETHERITE|ANCIENT).*",                                                   skyblock: 0.9,  smp: 1.6 }
   - { ad: elmas-zumrut,   esya: "(DEEPSLATE_)?(DIAMOND|EMERALD)(_.*)?",                                    skyblock: 0.85, smp: 1.6 }
   - { ad: altin,          esya: "(DEEPSLATE_|RAW_)?GOLD(EN)?(_.*)?|CLOCK|POWERED_RAIL|LIGHT_WEIGHTED.*|NETHER_GOLD_ORE", skyblock: 0.85, smp: 1.35 }
@@ -18,7 +19,7 @@ kurallar:
   - { ad: dogal-tas,      esya: "(POLISHED_)?(ANDESITE|DIORITE|GRANITE|TUFF|DEEPSLATE|CALCITE)(_.*)?|(CHISELED_|CRACKED_)?(COBBLED_)?(DEEPSLATE|TUFF).*|(POLISHED_|CHISELED_|POTENT_)?(SULFUR|CINNABAR)(_(BRICK|SLAB|STAIRS|WALL|SPIKE).*)?|CALCITE|DRIPSTONE.*|POINTED_DRIPSTONE", skyblock: 1.4, smp: 0.7 }
   - { ad: agac,           esya: "(STRIPPED_|RED_|ORANGE_|YELLOW_)?(OAK|SPRUCE|BIRCH|JUNGLE|ACACIA|DARK_OAK|PALE_OAK|POPLAR|MANGROVE|CHERRY|BAMBOO)_.*|(FLOWERING_)?AZALEA.*|STICK|CHEST|TRAPPED_CHEST|BARREL|CRAFTING_TABLE|LADDER|BOOKSHELF|COMPOSTER|(WOODEN)_.*|CAMPFIRE|CHARCOAL|TORCH|BOWL", skyblock: 1.35, smp: 0.7 }
   - { ad: ekin,           esya: "WHEAT.*|HAY_BLOCK|BREAD|CARROT|POTATO|BAKED_POTATO|BEETROOT.*|(GLISTERING_)?MELON.*|PUMPKIN.*|CARVED_PUMPKIN|JACK_O_LANTERN|SUGAR.*|CACTUS.*|COCOA_BEANS|COOKIE|BAMBOO|KELP|DRIED_KELP.*|NETHER_WART|SWEET_BERRIES|GLOW_BERRIES|PAPER|BOOK|.*MUSHROOM.*", skyblock: 0.8, smp: 1.3 }
-  - { ad: hayvan,         esya: "(COOKED_)?(BEEF|PORKCHOP|CHICKEN|MUTTON|RABBIT|COD|SALMON)|TROPICAL_FISH|PUFFERFISH|LEATHER.*|RABBIT_.*|FEATHER|(BLUE_|BROWN_)?EGG|.*_WOOL(_SLAB|_STAIRS)?|.*_CUSHION|.*_HARNESS|.*_CARPET|.*_BED|INK_SAC|GLOW_INK_SAC|HONEY.*|BEE.*|(ARMADILLO_|TURTLE_)?SCUTE", skyblock: 1.2, smp: 1.05 }
+  - { ad: hayvan,         esya: "(COOKED_)?(BEEF|PORKCHOP|CHICKEN|MUTTON|RABBIT|COD|SALMON)|TROPICAL_FISH|PUFFERFISH|LEATHER.*|RABBIT_.*|FEATHER|(BLUE_|BROWN_)?EGG|.*_WOOL(_SLAB|_STAIRS)?|.*_CUSHION|.*_CARPET|.*_BED|INK_SAC|GLOW_INK_SAC|HONEY.*|BEE.*|(ARMADILLO_|TURTLE_)?SCUTE", skyblock: 1.2, smp: 1.05 }
   - { ad: yaratik,        esya: "ROTTEN_FLESH|BONE|BONE_BLOCK|BONE_MEAL|STRING|SPIDER_EYE|FERMENTED_SPIDER_EYE|GUNPOWDER|TNT.*|ENDER_(PEARL|EYE)|BLAZE_.*|BREEZE_ROD|GHAST_TEAR|MAGMA_CREAM|SLIME.*|PHANTOM_MEMBRANE|SHULKER_SHELL|.*SHULKER_BOX|.*_(SKULL|HEAD)|ARROW|SPECTRAL_ARROW", skyblock: 0.95, smp: 1.35 }
   - { ad: dogurma,        esya: "SPAWNER|.*_SPAWN_EGG",                                                     skyblock: 1.0,  smp: 1.6 }
   - { ad: buyu,           esya: "ENCHANTED_BOOK|EXPERIENCE_BOTTLE|ENCHANTING_TABLE",                         skyblock: 1.0,  smp: 1.25 }

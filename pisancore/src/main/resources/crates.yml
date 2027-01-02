@@ -137,6 +137,7 @@ crates:
       key1:     { weight: 5,  commands: ["kasa ver %player% sovalye 1"], display: "&91x Şövalye Anahtarı" }
       key2:     { weight: 6,  commands: ["kasa ver %player% kasif 2"], display: "&b2x Kaşif Anahtarı" }
       minion:   { weight: 4,  commands: ["minyon ver %player% demir 1"], display: "&fDemir Minyonu [I]", broadcast: true }
+      ghast:    { weight: 3,  commands: ["pisan ver %player% ghast"], display: "&d&lHızlı Mutlu Ghast (2x)", broadcast: true }
   # ---------------- 8. EJDER ----------------
   ejder:
     name: "&4&lEjder Sandığı"
